@@ -17,8 +17,15 @@ Presets['green-island'] = {
         islets = 6,         -- smaller islands in the sea around it, for a boat or a long swim
         least = 150,        -- metres from the middle of the smallest to its coast
         most = 380,         -- and of the largest
-        green = 3,          -- so many of them are green, the others are wasteland
+        green = 4,          -- so many of them are green, the others are wasteland: more dangerous, with oil shale
         buildings = 5,      -- so many of them have a building, if one fits
+    },
+
+    coast = {
+        beach = true,       -- sand at the sea, at lakes and at the mouths of rivers
+        least = 15,         -- metres of it at capes
+        most = 60,          -- and in bays
+        cliffs = 0.25,      -- so much of the coast is steep, without a beach
     },
 
     -- Real mountains, on top of the hills. height: metres above the land around it, radius: from the ridge to its foot,
@@ -39,11 +46,12 @@ Presets['green-island'] = {
         lakes = 1,          -- on the way of each river, if there is room
     },
 
-    -- The strip: wasteland around the green, with its weather and its zombies. It does no harm by itself.
+    -- Where there is wasteland, with its weather and its zombies. It does no harm by itself.
     edge = {
         on = true,
-        place = 'coast',    -- 'coast': the coast itself is the strip. 'beyond': green to the beach, dead land across the water
-        width = 250,        -- metres of strip
+        place = 'map',      -- 'map': green to the beach, wasteland only on small islands. 'coast': a strip along the coast.
+                            -- 'beyond': dead land across the water, all the way round
+        width = 250,        -- 'coast', 'beyond': metres of strip
         rough = 60,         -- how many metres the border of the strip goes to and fro
         water = 350,        -- 'beyond': metres of water between the island and the dead land
         roads = false,      -- true: highways and towns may lie in the strip too. false: only single buildings and gravel tracks
@@ -55,12 +63,13 @@ Presets['green-island'] = {
     -- These also count for a world that is there already.
     rim = {
         on = true,
-        chunks = 5,         -- so many chunks of 16 m are deadly. Less than 5 is never reached: the game stops you before
-        warning = 5,        -- and so many before them give the warning
+        chunks = 8,         -- so many chunks of 16 m are deadly, from the edge of the map. The game itself stops a walker at 54 m
+                            -- and a vehicle at 66 m, so with less than 5 nobody ever gets there
+        warning = 6,        -- and so many before them give the warning
         warn = true,
-        seconds = 15,       -- so long you can stay in the deadly chunks before it does harm
+        seconds = 10,       -- so long you can stay in the deadly chunks before it does harm
         recover = 2,        -- outside them that time comes back this many times as fast
-        harm = 10,          -- health a player loses each second when the time is up
+        harm = 7,           -- health a player loses each second when the time is up: 15 seconds for a healthy one
     },
 
     towns = {

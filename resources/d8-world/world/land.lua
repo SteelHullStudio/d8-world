@@ -23,7 +23,7 @@ local function laid(strip, small)
     local rules = {}
     for _, i in ipairs(small) do rules[#rules + 1] = { biome = i.green and 'forest' or 'wasteland', place = around(i), coast = { -30, false } } end
     rules[#rules + 1] = strip
-    if only then rules[#rules + 1] = { biome = 'forest' } end
+    if only or #rules == 0 then rules[#rules + 1] = { biome = 'forest' } end
     return rules
 end
 
@@ -59,6 +59,9 @@ AddWorldStep('land', function(w)
         local margin = math.min(most, math.max(island.margin, kept + 100))
         local shape = { margin = margin, rough = island.rough, bays = island.bays, capes = island.capes, islets = island.islets,
             isletSize = { math.min(island.least, island.most), island.most }, free = math.min(margin, kept + 30) }
+        local coast = P.coast or {}
+        if coast.beach then shape.beach = { math.min(coast.least, coast.most), coast.most } end
+        shape.cliffs = coast.cliffs
         if edge and edge.place == 'beyond' then
             local water, width = edge.water, edge.width
             local more = math.max(kept, 150)
@@ -77,7 +80,10 @@ AddWorldStep('land', function(w)
             local all = islands(w)
             -- no road leads to a small island, so no town either
             for _, i in ipairs(all) do avoid[#avoid + 1] = { avoid = 'roads', place = around(i) } end
-            if edge then
+            if edge and edge.place == 'map' then
+                w:biomes(laid(nil, all))
+                if not edge.roads then avoid[#avoid + 1] = { avoid = 'roads', coast = { false, 80 } } end
+            elseif edge then
                 w:biomes(laid({ biome = 'wasteland', coast = { false, edge.width }, rough = edge.rough }, all))
                 if not edge.roads then avoid[#avoid + 1] = { avoid = 'roads', coast = { false, edge.width }, rough = edge.rough } end
             end
@@ -106,7 +112,7 @@ if island then
     end
 
     AddWorldStep('first', function(w)
-        local strip = edge and edge.place ~= 'beyond' and edge.width + edge.rough or 30
+        local strip = edge and edge.place == 'coast' and edge.width + edge.rough or 80
         local middle, most, near = nil, 0, {}
         for x = -w.size / 2 + 75, w.size / 2, 150 do
             for z = -w.size / 2 + 75, w.size / 2, 150 do
