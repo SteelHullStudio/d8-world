@@ -1,8 +1,8 @@
 -- On the first start Day8Core copies this file to config.lua. The world is made with it when the server makes a NEW world. Of a
 -- world that is there already only these change:
--- edge.warn, edge.seconds, edge.recover, edge.harm, and edge.oil in places where nobody has been yet.
+-- everything of rim, and edge.oil in places where nobody has been yet.
 Config = {
-    -- 'green-island': one green island, no snow, and an edge you cannot live in
+    -- 'green-island': one green island with smaller ones around it, no snow, and a deadly rim
     -- 'vanilla':      the world the game makes by itself
     Preset = 'green-island',
 
@@ -14,11 +14,11 @@ Config = {
     -- as JSON in base64. It goes over everything above.
     Settings = '',
 
-    -- What players read at the edge. {seconds} is the time that is left.
+    -- What players read at the rim of the world. {seconds} is the time that is left.
     Texts = {
         title = 'TURN BACK',
-        strip = 'Dead land. You can stay here for {seconds} seconds.',
-        late = 'Your time is up. This land is killing you.',
-        far = 'Too far. Nobody lives out here.',
+        near = 'The air gets deadly just ahead.',
+        deadly = 'Deadly air. You have {seconds} seconds to get out.',
+        late = 'This air is killing you. Get out now.',
     },
 }

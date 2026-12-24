@@ -8,7 +8,7 @@ html,body{margin:0;background:transparent;font-family:sans-serif;overflow:hidden
 #bar{height:6px;width:100%;background:#e3a01a}
 #edge.bad{border-color:#d8331f}
 #edge.bad #title{color:#ff5a43}
-#edge.bad #line{display:none}
+#edge.bad #line,#edge.near #line{display:none}
 </style></head><body><div id="edge"><div id="title"></div><div id="text"></div><div id="line"><div id="bar"></div></div></div>
 <script>
 const at = id => document.getElementById(id);
@@ -23,12 +23,12 @@ function show() {
 window.addEventListener("message", e => {
   const m = e.data;
   if (!m || m.type !== "edge") return;
-  clearInterval(timer);                       // nothing runs while you are in the green
+  clearInterval(timer);                       // nothing runs while there is no countdown
   if (m.state === "safe") { at("edge").className = ""; return; }
   at("title").textContent = m.title; words = m.text; all = m.seconds; end = Date.now() + m.left * 1000; last = -1;
-  at("edge").className = m.state === "strip" ? "on" : "on bad";
+  at("edge").className = { near: "on near", deadly: "on", late: "on bad" }[m.state];
   show();
-  if (m.state === "strip") timer = setInterval(show, 250);
+  if (m.state === "deadly") timer = setInterval(show, 250);
 });
 fetch(`https://${GetParentResourceName()}/ready`, { method: "POST", body: "{}" });
 </script></body></html>

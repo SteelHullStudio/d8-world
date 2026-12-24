@@ -9,11 +9,15 @@ Presets['green-island'] = {
 
     island = {
         on = true,
-        margin = 500,       -- metres of sea there is at least at the edge of the world
+        margin = 600,       -- metres of sea there is at least at the edge of the world
         rough = 0.5,        -- 0 = a round coast, 1 = very ragged
         bays = 3,           -- large bays
         capes = 2,          -- points of land that stick out into the sea
-        islets = 2,         -- small islands just off the coast, part of the strip
+        islets = 6,         -- smaller islands in the sea around it, for a boat or a long swim
+        least = 150,        -- metres from the middle of the smallest to its coast
+        most = 380,         -- and of the largest
+        green = 3,          -- so many of them are green, the others are wasteland
+        buildings = 5,      -- so many of them have a building, if one fits
     },
 
     -- Real mountains, on top of the hills. height: metres above the land around it, radius: from the ridge to its foot,
@@ -23,22 +27,28 @@ Presets['green-island'] = {
         { height = 110, radius = 450, length = 400 },
     },
 
-    -- How far you can go. Three belts: the green, the strip (dead land, for a while), and too far (deadly).
+    -- The strip: wasteland around the green, with its weather and its zombies. It does no harm by itself.
     edge = {
         on = true,
         place = 'coast',    -- 'coast': the coast itself is the strip. 'beyond': green to the beach, dead land across the water
         width = 250,        -- metres of strip
         rough = 60,         -- how many metres the border of the strip goes to and fro
-        swim = 80,          -- 'coast': this far into the sea is still the strip
         water = 350,        -- 'beyond': metres of water between the island and the dead land
         roads = false,      -- true: highways and towns may lie in the strip too. false: only single buildings and gravel tracks
         -- buildings = 40,  -- single buildings in the strip. Not given: as the game has it at the coast, only 8 beyond the water
         oil = true,         -- oil shale in the ground of the strip
-        -- For players. These also count for a world that is there already.
-        warn = true,        -- a warning at the border, and how long you can stay
-        seconds = 120,      -- so long you can stay in the strip before it does harm
-        recover = 2,        -- in the green that time comes back this many times as fast
-        harm = 5,           -- health a player loses each second when the time is up
+    },
+
+    -- The outermost chunks of the world, all the way round: first a warning, then a countdown, then harm.
+    -- These also count for a world that is there already.
+    rim = {
+        on = true,
+        chunks = 5,         -- so many chunks of 16 m are deadly. Less than 5 is never reached: the game stops you before
+        warning = 5,        -- and so many before them give the warning
+        warn = true,
+        seconds = 15,       -- so long you can stay in the deadly chunks before it does harm
+        recover = 2,        -- outside them that time comes back this many times as fast
+        harm = 10,          -- health a player loses each second when the time is up
     },
 
     towns = {

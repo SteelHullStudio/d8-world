@@ -1,12 +1,30 @@
 local P, name = WorldSettings(print)
 local island = P.island and P.island.on and P.island
 local edge = P.edge and P.edge.on and P.edge
+local rim = P.rim and P.rim.on and P.rim
+local kept = rim and (rim.chunks + rim.warning) * 16 or 0      -- metres at the edge of the world where nothing is: the deadly rim and its warning
 
--- The strip lies over everything. When the forest is the only biome, say so for every place; else the generator's own stay.
-local function laid(strip)
+-- Which of the small islands are green, and which have a building: the largest first, every other one green.
+local function islands(w)
+    local all = w:islands()
+    local green = 0
+    for start = 1, 2 do for i = start, #all, 2 do if green < (island.green or 0) then green = green + 1; all[i].green = true end end end
+    for i = 1, math.min(#all, island.buildings or 0) do w:building{ x = all[i].x, z = all[i].z } end
+    return all
+end
+
+local function around(i) return { x = i.x, z = i.z, radius = i.radius * 1.2 + 40 } end
+
+-- The strip lies over everything but the small islands. When the forest is the only biome, say so for every place; else the
+-- generator's own stay.
+local function laid(strip, small)
     local only = true
     for _, b in ipairs{ 'burnt_forest', 'desert', 'snow', 'wasteland' } do if not P.biomes or P.biomes[b] ~= 0 then only = false end end
-    return only and { strip, { biome = 'forest' } } or { strip }
+    local rules = {}
+    for _, i in ipairs(small) do rules[#rules + 1] = { biome = i.green and 'forest' or 'wasteland', place = around(i), coast = { -30, false } } end
+    rules[#rules + 1] = strip
+    if only then rules[#rules + 1] = { biome = 'forest' } end
+    return rules
 end
 
 AddWorldStep('setup', function(w)
@@ -29,31 +47,43 @@ end)
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
-    if not island then return end
-    local most = math.floor(w.size / 4)                  -- more sea than this leaves no island
-    if island.margin > most then print(('island.margin %d is too much for a world of %d m: %d'):format(island.margin, w.size, most)) end
-    local shape = { margin = math.min(island.margin, most), rough = island.rough, bays = island.bays, capes = island.capes, islets = island.islets }
-    if not edge then w:island(shape) return end
-    local first, last                                    -- the strip, in metres inland (below 0: outside the coast)
-    if edge.place == 'beyond' then
-        local water, width = edge.water, edge.width
-        local needs = water * 1.25 + width + 150         -- the water is a quarter wider or narrower here and there
-        if needs > most then
-            local less = (most - 150) / (needs - 150); water, width = math.floor(water * less), math.floor(width * less)
-            print(('edge: %d m of water and %d m of strip are too much for a world of %d m: %d and %d'):format(edge.water, edge.width, w.size, water, width))
-        end
-        first, last = -water * 1.25 - width, -water * 0.75
-        shape.margin, shape.beyond = math.min(most, math.max(shape.margin, math.ceil(water * 1.25 + width + 150))), water
-        w:island(shape)
-        w:biomes(laid{ biome = 'wasteland', coast = { false, -water / 2 } })
-        if not edge.roads then w:avoid{ { avoid = 'roads', coast = { false, 30 } } } end
-    else
-        first, last = -edge.swim, edge.width
-        w:island(shape)
-        w:biomes(laid{ biome = 'wasteland', coast = { false, edge.width }, rough = edge.rough })
-        if not edge.roads then w:avoid{ { avoid = 'roads', coast = { false, edge.width }, rough = edge.rough } } end
+    local avoid = {}
+    if rim then
+        avoid[1] = { avoid = 'everything', border = { 0, kept } }
+        -- Not a full 1: that is the game's own radiation, which has no warning. What the rim does is in server/edge.lua.
+        w:danger{ { danger = 0.99, border = { 0, rim.chunks * 16 } } }
     end
-    w:danger{ { danger = 1, coast = { false, first } }, { danger = 0.5, coast = { first, last } } }
+    if island then
+        local most = math.floor(w.size / 4)                  -- more sea than this leaves no island
+        if island.margin > most then print(('island.margin %d is too much for a world of %d m: %d'):format(island.margin, w.size, most)) end
+        local margin = math.min(most, math.max(island.margin, kept + 100))
+        local shape = { margin = margin, rough = island.rough, bays = island.bays, capes = island.capes, islets = island.islets,
+            isletSize = { math.min(island.least, island.most), island.most }, free = math.min(margin, kept + 30) }
+        if edge and edge.place == 'beyond' then
+            local water, width = edge.water, edge.width
+            local more = math.max(kept, 150)
+            local needs = water * 1.25 + width + more        -- the water is a quarter wider or narrower here and there
+            if needs > most then
+                local less = (most - more) / (needs - more); water, width = math.floor(water * less), math.floor(width * less)
+                print(('edge: %d m of water and %d m of strip are too much for a world of %d m: %d and %d'):format(edge.water, edge.width, w.size, water, width))
+            end
+            shape.margin, shape.beyond = math.min(most, math.max(shape.margin, math.ceil(water * 1.25 + width + more))), water
+            shape.free = nil
+            w:island(shape)
+            w:biomes(laid({ biome = 'wasteland', coast = { false, -water / 2 } }, {}))
+            if not edge.roads then avoid[#avoid + 1] = { avoid = 'roads', coast = { false, 30 } } end
+        else
+            w:island(shape)
+            local all = islands(w)
+            -- no road leads to a small island, so no town either
+            for _, i in ipairs(all) do avoid[#avoid + 1] = { avoid = 'roads', place = around(i) } end
+            if edge then
+                w:biomes(laid({ biome = 'wasteland', coast = { false, edge.width }, rough = edge.rough }, all))
+                if not edge.roads then avoid[#avoid + 1] = { avoid = 'roads', coast = { false, edge.width }, rough = edge.rough } end
+            end
+        end
+    end
+    if #avoid > 0 then w:avoid(avoid) end
 end)
 
 -- The city in the middle of the island, where most room is, and villages near the coast, far from each other.

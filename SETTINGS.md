@@ -47,25 +47,31 @@ Made from `d8-world/shared/options.lua`, which also does the checking.
 | `borders.south` | choice | sea, land, any | the game's | the game's | What is at this side of the world. any = the seed decides. An island makes its own |
 | `borders.west` | choice | sea, land, any | the game's | the game's | What is at this side of the world. any = the seed decides. An island makes its own |
 | `island.on` | yes | true, false | `true` | `false` | The world is one island |
-| `island.margin` | number | 100 to 1500 | `500` | `500` | Metres of sea there is at least at the edge of the world |
+| `island.margin` | number | 100 to 1500 | `600` | `600` | Metres of sea there is at least at the edge of the world |
 | `island.rough` | number | 0 to 1, may have a fraction | `0.5` | `0.5` | How ragged the coast is: 0 = round, 1 = very ragged |
 | `island.bays` | number | 0 to 12 | `3` | `3` | Large bays |
 | `island.capes` | number | 0 to 12 | `2` | `2` | Points of land that stick out into the sea |
-| `island.islets` | number | 0 to 12 | `2` | `2` | Small islands just off the coast, part of the strip. Not with the edge beyond the water |
+| `island.islets` | number | 0 to 12 | `6` | `6` | Smaller islands in the sea around it, near enough for a boat or a long swim. Not with the edge beyond the water |
+| `island.least` | number | 100 to 800 | `150` | `150` | Metres from the middle of the smallest of them to its coast |
+| `island.most` | number | 100 to 800 | `380` | `380` | The same for the largest. One that finds no room gets smaller |
+| `island.green` | number | 0 to 12 | `3` | `3` | How many of them are green. The others are wasteland, with oil shale |
+| `island.buildings` | number | 0 to 12 | `5` | `5` | On how many of them a building is tried |
 | `mountains` | list | list of { height 20-190, radius 100-1500, length 0-4000, across true/false }, 10 at most | `[{"height":150,"radius":600,"length":1000,"across":true},{"height":110,"radius":450,"length":400}]` | the game's | Real mountains on top of the hills, 10 at most. The place is looked for |
-| `edge.on` | yes | true, false | `true` | `false` | You can only go so far: a strip of dead land, and behind it you die. Needs an island |
+| `edge.on` | yes | true, false | `true` | `false` | A strip of wasteland around the green. It does no harm by itself. Needs an island |
 | `edge.place` | choice | coast, beyond | `"coast"` | `"coast"` | coast = the coast itself is the strip. beyond = green to the beach, dead land across the water |
 | `edge.width` | number | 50 to 1000 | `250` | `250` | Metres of strip |
 | `edge.rough` | number | 0 to 200 | `60` | `60` | coast: how many metres the border of the strip goes to and fro |
-| `edge.swim` | number | 0 to 300 | `80` | `80` | coast: how many metres of sea still belong to the strip |
 | `edge.water` | number | 100 to 1000 | `350` | `350` | beyond: metres of water between the island and the dead land |
 | `edge.roads` | yes | true, false | `false` | `false` | Highways and towns may lie in the strip too. false = only single buildings and gravel tracks |
 | `edge.buildings` | number | 0 to 300 | the game's | the game's | How many single buildings are tried in the strip (and in all other wasteland). Not given: as the game has it at the coast, 8 beyond the water |
 | `edge.oil` | yes | true, false | `true` | `true` | Oil shale in the ground of the strip (and of all other wasteland there is) |
-| `edge.warn` | yes | true, false | `true` | `true` | Players get a warning and see how long they can stay in the strip |
-| `edge.seconds` | number | 10 to 3600 | `120` | `120` | Seconds a player can stay in the strip before it does harm |
-| `edge.recover` | number | 0.1 to 20, may have a fraction | `2` | `2` | In the green that time comes back this many times as fast |
-| `edge.harm` | number | 0 to 100 | `5` | `5` | Health a player loses each second when the time is up. 0 = only the warning |
+| `rim.on` | yes | true, false | `true` | `false` | The outermost chunks of the world are deadly, all the way round |
+| `rim.chunks` | number | 5 to 60 | `5` | `5` | How many chunks of 16 m are deadly. The game itself stops vehicles 66 m and walkers about 54 m from the edge, so less than 5 would never be reached |
+| `rim.warning` | number | 1 to 60 | `5` | `5` | How many chunks before that the warning comes. No building or small island lies in these or in the deadly ones |
+| `rim.warn` | yes | true, false | `true` | `true` | Players get the warning and see the seconds that are left |
+| `rim.seconds` | number | 0 to 3600 | `15` | `15` | Seconds a player can stay in the deadly chunks before it does harm |
+| `rim.recover` | number | 0.1 to 20, may have a fraction | `2` | `2` | Outside them that time comes back this many times as fast |
+| `rim.harm` | number | 0 to 100 | `10` | `10` | Health a player loses each second when the time is up. 0 = only the warning |
 | `towns.allow.forest` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | `["forest_countrytown","countrytown","town","city","citybig"]` | the game's | Kinds of town the forest may have. The game itself only allows forest_countrytown |
 | `towns.allow.burnt_forest` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | the game's | the game's | Kinds of town the burnt forest may have |
 | `towns.allow.desert` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | the game's | the game's | Kinds of town the desert may have |
