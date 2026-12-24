@@ -22,6 +22,7 @@ add('island.rough', 'number', 0, 1, 'How ragged the coast is: 0 = round, 1 = ver
 add('island.bays', 'number', 0, 12, 'Large bays')
 add('island.capes', 'number', 0, 12, 'Points of land that stick out into the sea')
 add('island.islets', 'number', 0, 12, 'Smaller islands in the sea around it, near enough for a boat or a long swim. Not with the edge beyond the water')
+add('island.relief', 'number', 0, 20, 'Metres the plains go gently up and down')
 add('coast.beach', 'yes', nil, nil, 'Sand at the sea, at lakes and at the mouths of rivers')
 add('coast.least', 'number', 0, 150, 'Metres of sand at capes')
 add('coast.most', 'number', 0, 150, 'Metres of sand in bays')

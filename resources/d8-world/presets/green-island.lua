@@ -11,6 +11,7 @@ Presets['green-island'] = {
     island = {
         on = true,
         margin = 600,       -- metres of sea there is at least at the edge of the world
+        relief = 7,         -- metres the plains go gently up and down
         rough = 0.5,        -- 0 = a round coast, 1 = very ragged
         bays = 3,           -- large bays
         capes = 2,          -- points of land that stick out into the sea
@@ -31,16 +32,16 @@ Presets['green-island'] = {
     -- Real mountains, on top of the hills. height: metres above the land around it, radius: from the ridge to its foot,
     -- length: of the ridge. The place is looked for, away from water and the coast; x and z choose it. {} = none.
     mountains = {
-        { height = 150, radius = 600, length = 1000, across = true },   -- from the coast inland: a railway round the island needs a tunnel
-        { height = 110, radius = 450, length = 700 },
-        { height = 80, radius = 350, length = 900 },
+        { height = 180, radius = 650, length = 1000, across = true },   -- the high one, from the coast inland: a railway round the island needs a tunnel
+        { height = 100, radius = 480, length = 700 },
+        { height = 70, radius = 380, length = 900 },
     },
 
     -- Rivers from the foot of a mountain to the sea. Highways go round the spring: the game cannot build a road over water.
     rivers = {
         count = 2,
-        width = 16,         -- metres near the end; it begins as a brook of 4 m
-        mouth = 40,         -- metres where it reaches the sea
+        width = 22,         -- metres near the end; it begins as a dry bed and a brook of 4 m
+        mouth = 55,         -- metres where it reaches the sea
         bends = 0.5,        -- 0 = hardly any, 1 = many
         brooks = 3,         -- that join each river, if there is room
         lakes = 1,          -- on the way of each river, if there is room

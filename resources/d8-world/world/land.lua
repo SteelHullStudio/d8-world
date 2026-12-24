@@ -61,6 +61,7 @@ AddWorldStep('land', function(w)
             isletSize = { math.min(island.least, island.most), island.most }, free = math.min(margin, kept + 30) }
         local coast = P.coast or {}
         if coast.beach then shape.beach = { math.min(coast.least, coast.most), coast.most } end
+        shape.relief = island.relief
         shape.cliffs = coast.cliffs
         if edge and edge.place == 'beyond' then
             local water, width = edge.water, edge.width
