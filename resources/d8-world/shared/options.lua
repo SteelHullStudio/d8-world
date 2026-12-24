@@ -22,7 +22,11 @@ add('island.rough', 'number', 0, 1, 'How ragged the coast is: 0 = round, 1 = ver
 add('island.bays', 'number', 0, 12, 'Large bays')
 add('island.capes', 'number', 0, 12, 'Points of land that stick out into the sea')
 add('island.islets', 'number', 0, 12, 'Smaller islands in the sea around it, near enough for a boat or a long swim. Not with the edge beyond the water')
-add('island.relief', 'number', 0, 20, 'Metres the plains go gently up and down')
+add('island.relief', 'number', 0, 20, 'Metres the plains go gently up and down. Also in a world with large lakes in place of an island')
+add('lakes.count', 'number', 0, 6, 'Large lakes in a world without an island. Rivers end in them')
+add('lakes.least', 'number', 100, 800, 'Metres from the middle of the smallest of them to its shore')
+add('lakes.most', 'number', 100, 800, 'The same for the largest')
+add('lakes.rough', 'number', 0, 1, 'How ragged their shores are: 0 = an oval', false)
 add('coast.beach', 'yes', nil, nil, 'Sand at the sea, at lakes and at the mouths of rivers')
 add('coast.least', 'number', 0, 150, 'Metres of sand at capes')
 add('coast.most', 'number', 0, 150, 'Metres of sand in bays')
@@ -39,16 +43,17 @@ m.fields = {
     { path = 'length', kind = 'number', low = 0, high = 4000, whole = true, text = 'Metres of ridge' },
     { path = 'across', kind = 'yes', text = 'The ridge runs from the coast inland, so a railway round the island needs a tunnel. Needs an island' },
 }
-add('rivers.count', 'number', 0, 10, 'Rivers from the foot of a mountain to the sea. Needs an island. (water.rivers are the loose pieces of river the game has)')
+add('rivers.count', 'number', 0, 10, 'Rivers from the foot of a mountain to the sea or to a large lake. Needs an island or lakes. (water.rivers are the loose pieces of river the game has)')
 add('rivers.width', 'number', 6, 60, 'Metres from bank to bank near the end')
 add('rivers.mouth', 'number', 6, 200, 'The same where it reaches the sea')
 add('rivers.bends', 'number', 0, 1, 'How much they wind on flat land', false)
 add('rivers.brooks', 'number', 0, 12, 'Brooks that join each river, if there is room')
 add('rivers.lakes', 'number', 0, 5, 'Lakes on the way of each river, if there is room')
-add('edge.on', 'yes', nil, nil, 'A strip of wasteland around the green. It does no harm by itself. Needs an island')
-add('edge.place', 'choice', { 'map', 'coast', 'beyond' }, nil, 'map = green to the sea, wasteland only on some of the small islands. coast = the coast itself is the strip. beyond = green to the beach, dead land across the water')
-add('edge.width', 'number', 50, 1000, 'Metres of strip')
-add('edge.rough', 'number', 0, 200, 'coast: how many metres the border of the strip goes to and fro')
+add('edge.on', 'yes', nil, nil, 'A strip of wasteland around the green. It does no harm by itself. Needs an island, but for border')
+add('edge.place', 'choice', { 'map', 'coast', 'beyond', 'border' }, nil, 'border = no sea: a strip along the four edges of the map, an island is not needed. map = green to the sea, wasteland only on some of the small islands. coast = the coast itself is the strip. beyond = green to the beach, dead land across the water')
+add('edge.width', 'number', 50, 1500, 'Metres of strip. border: on a world of 8192 m, on a smaller one less in proportion')
+add('edge.deadly', 'number', 0, 1, 'border: this part of the strip, the outer one, is deadly, in place of rim.chunks. 0 = rim.chunks counts', false)
+add('edge.rough', 'number', 0, 200, 'coast, border: how many metres the border of the strip goes to and fro')
 add('edge.water', 'number', 100, 1000, 'beyond: metres of water between the island and the dead land')
 add('edge.roads', 'yes', nil, nil, 'Highways and towns may lie in the strip too. false = only single buildings and gravel tracks')
 add('edge.buildings', 'number', 0, 300, 'How many single buildings are tried in the strip (and in all other wasteland). Not given: as the game has it at the coast, 8 beyond the water')
@@ -60,6 +65,7 @@ add('rim.warn', 'yes', nil, nil, 'Players get the warning and see the seconds th
 add('rim.seconds', 'number', 0, 3600, 'Seconds a player can stay in the deadly chunks before it does harm')
 add('rim.recover', 'number', 0.1, 20, 'Outside them that time comes back this many times as fast', false)
 add('rim.harm', 'number', 0, 100, 'Health a player loses each second when the time is up. 0 = only the warning')
+add('rim.rise', 'number', 0, 10, 'How much more harm it does further out and the longer it takes: 0 = the same everywhere, 2 = three times as much at the end, and as much again after 20 seconds', false)
 add('towns.allow.forest', 'names', TOWNS, nil, 'Kinds of town the forest may have. The game itself only allows forest_countrytown')
 add('towns.allow.burnt_forest', 'names', TOWNS, nil, 'Kinds of town the burnt forest may have')
 add('towns.allow.desert', 'names', TOWNS, nil, 'Kinds of town the desert may have')
@@ -156,6 +162,17 @@ local function base64(text)
     return table.concat(out)
 end
 
+-- Metres of strip along the edges of a map ('border'), and metres of deadly ground, both from the edge of the world.
+function StripWidth(P, size)
+    if not (P.edge and P.edge.on and P.edge.place == 'border') then return 0 end
+    return math.floor(P.edge.width * math.min(1, size / 8192) / 32 + 0.5) * 32
+end
+function DeadlyWidth(P, size)
+    local strip = StripWidth(P, size)
+    if strip > 0 and (P.edge.deadly or 0) > 0 then return math.max(80, math.floor(strip * P.edge.deadly / 32 + 0.5) * 32) end
+    return P.rim.chunks * 16
+end
+
 -- The settings that count: the preset, then Config.Change, then the line from day8.cfg.
 function WorldSettings(say)
     local name, over = Config.Preset, nil
@@ -188,6 +205,6 @@ function WorldSettings(say)
     for kind, t in pairs(settings.towns and settings.towns.tiles or {}) do
         if (t.least or 1) > (t.most or 100) then say('towns.tiles.' .. kind .. ': least is more than most: both are ' .. t.most) t.least = t.most end
     end
-    if settings.edge and settings.edge.on and not (settings.island and settings.island.on) then say('edge: it needs an island (island.on): there is no edge') settings.edge = LayOver(settings.edge, { on = false }, '', say, 'edge') end
+    if settings.edge and settings.edge.on and settings.edge.place ~= 'border' and not (settings.island and settings.island.on) then say('edge: it needs an island (island.on): there is no edge') settings.edge = LayOver(settings.edge, { on = false }, '', say, 'edge') end
     return settings, name
 end

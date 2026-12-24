@@ -7,6 +7,7 @@ local rim = WorldSettings(print).rim
 if not (rim and rim.on) then return end
 
 local used = {}         -- seconds in the rim, by Steam id: leaving the server does not give them back
+local over = {}         -- seconds since the time was up
 local shown = {}        -- what a player was told last, by source
 local page = {}         -- players whose game shows it itself
 
@@ -28,6 +29,7 @@ local function look(source)
     if HowDeadly(at.x, at.z) <= 0 then
         time = time - rim.recover
         used[id] = time > 0 and time or nil
+        over[id] = nil
         local far = ToRim(at.x, at.z)
         tell(source, far and far < rim.warning * 16 and 'near' or 'safe', 0)
         return
@@ -39,7 +41,11 @@ local function look(source)
     end
     used[id] = rim.seconds
     tell(source, 'late', 0)
-    if rim.harm > 0 and not IsPlayerDowned(source) then DamagePlayer(source, rim.harm) end
+    over[id] = (over[id] or 0) + 1
+    if rim.harm > 0 and not IsPlayerDowned(source) then
+        local rise = rim.rise or 0      -- more harm further out, and more the longer it takes
+        DamagePlayer(source, math.floor(rim.harm * (1 + rise * HowDeadly(at.x, at.z)) * (1 + rise * (over[id] - 1) / 40) + 0.5))
+    end
 end
 
 CreateThread(function()
@@ -56,6 +62,7 @@ end)
 
 local function again(player)    -- a new life starts with all the time
     used[GetPlayerSteamId(player.source) or ''] = nil
+    over[GetPlayerSteamId(player.source) or ''] = nil
     shown[player.source] = shown[player.source] and 'died'
 end
 AddEventHandler('playerRespawned', again)

@@ -2,9 +2,10 @@
 -- world that is there already only these change:
 -- everything of rim, and edge.oil in places where nobody has been yet.
 Config = {
+    -- 'heartland':    land to the edge of the map: green inside, wasteland all round, and its outer half is deadly
     -- 'green-island': one green island with smaller ones around it, no snow, and a deadly rim
     -- 'vanilla':      the world the game makes by itself
-    Preset = 'green-island',
+    Preset = 'heartland',
 
     -- Anything here goes over the preset, field by field. All settings are in shared/options.lua, with what they may be.
     -- Change = { edge = { place = 'beyond' }, water = { rivers = 5 } },

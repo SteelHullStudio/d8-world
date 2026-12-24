@@ -2,7 +2,8 @@ local P, name = WorldSettings(print)
 local island = P.island and P.island.on and P.island
 local edge = P.edge and P.edge.on and P.edge
 local rim = P.rim and P.rim.on and P.rim
-local kept = rim and (rim.chunks + rim.warning) * 16 or 0      -- metres at the edge of the world where nothing is: the deadly rim and its warning
+local lakes = not island and P.lakes and P.lakes.count > 0 and P.lakes
+local kept = 0       -- metres at the edge of the world where nothing is: the deadly rim and its warning, set in 'land'
 
 -- Which of the small islands are green, and which have a building: the largest first, every other one green.
 local function islands(w)
@@ -48,10 +49,12 @@ AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
     local avoid = {}
+    local strip, deadly = StripWidth(P, w.size), rim and DeadlyWidth(P, w.size) or 0
     if rim then
+        kept = deadly + rim.warning * 16
         avoid[1] = { avoid = 'everything', border = { 0, kept } }
         -- Not a full 1: that is the game's own radiation, which has no warning. What the rim does is in server/edge.lua.
-        w:danger{ { danger = 0.99, border = { 0, rim.chunks * 16 } } }
+        w:danger{ { danger = 0.99, border = { 0, deadly } } }
     end
     if island then
         local most = math.floor(w.size / 4)                  -- more sea than this leaves no island
@@ -90,8 +93,19 @@ AddWorldStep('land', function(w)
             end
         end
     end
+    if strip > 0 and not island then
+        if strip > deadly then w:biomes(laid({ biome = 'wasteland', border = { 0, strip }, rough = math.min(edge.rough, (strip - deadly) / 2) }, {})) else w:biomes(laid({ biome = 'wasteland', border = { 0, strip } }, {})) end
+        if not edge.roads then avoid[#avoid + 1] = { avoid = 'roads', border = { 0, strip + 80 } } end
+    end
+    -- For whoever lets something come in from there: metres from the edge of the world.
+    if rim or strip > 0 then w:rim{ inner = math.max(strip, kept), deadly = deadly, rough = strip > 0 and edge.rough or 0 } end
+    if lakes then
+        local coast = P.coast or {}
+        w:lakes{ count = lakes.count, least = math.min(lakes.least, lakes.most), most = lakes.most, rough = lakes.rough, keep = math.min(math.max(strip + 100, kept), w.size / 4),
+            beach = coast.beach and { math.min(coast.least, coast.most), coast.most } or nil, cliffs = coast.cliffs, relief = P.island and P.island.relief }
+    end
     local rivers = P.rivers
-    if island and rivers then
+    if (island or lakes) and rivers then
         for _ = 1, rivers.count do w:river{ width = rivers.width, mouth = math.max(rivers.width, rivers.mouth), bends = rivers.bends, brooks = rivers.brooks, lakes = rivers.lakes } end
     end
     if #avoid > 0 then w:avoid(avoid) end
