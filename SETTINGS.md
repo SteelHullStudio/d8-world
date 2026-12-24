@@ -50,30 +50,53 @@ Made from `d8-world/shared/options.lua`, which also does the checking.
 | `island.margin` | number | 100 to 1500 | `500` | `500` | Metres of sea there is at least at the edge of the world |
 | `island.rough` | number | 0 to 1, may have a fraction | `0.5` | `0.5` | How ragged the coast is: 0 = round, 1 = very ragged |
 | `island.bays` | number | 0 to 12 | `3` | `3` | Large bays |
-| `mountains` | list | list of { height 20-190, radius 100-1500, length 0-4000 }, 10 at most | `[{"height":120,"radius":600,"length":600},{"height":90,"radius":450,"length":300}]` | the game's | Real mountains on top of the hills, 10 at most. The place is looked for |
+| `island.capes` | number | 0 to 12 | `2` | `2` | Points of land that stick out into the sea |
+| `island.islets` | number | 0 to 12 | `2` | `2` | Small islands just off the coast, part of the strip. Not with the edge beyond the water |
+| `mountains` | list | list of { height 20-190, radius 100-1500, length 0-4000 }, 10 at most | `[{"height":150,"radius":600,"length":700},{"height":110,"radius":450,"length":400}]` | the game's | Real mountains on top of the hills, 10 at most. The place is looked for |
 | `edge.on` | yes | true, false | `true` | `false` | You can only go so far: a strip of dead land, and behind it you die. Needs an island |
 | `edge.place` | choice | coast, beyond | `"coast"` | `"coast"` | coast = the coast itself is the strip. beyond = green to the beach, dead land across the water |
 | `edge.width` | number | 50 to 1000 | `250` | `250` | Metres of strip |
 | `edge.rough` | number | 0 to 200 | `60` | `60` | coast: how many metres the border of the strip goes to and fro |
-| `edge.swim` | number | 0 to 300 | `30` | `30` | coast: how many metres of sea still belong to the strip |
+| `edge.swim` | number | 0 to 300 | `80` | `80` | coast: how many metres of sea still belong to the strip |
 | `edge.water` | number | 100 to 1000 | `350` | `350` | beyond: metres of water between the island and the dead land |
+| `edge.roads` | yes | true, false | `false` | `false` | Highways and towns may lie in the strip too. false = only single buildings and gravel tracks |
 | `edge.oil` | yes | true, false | `true` | `true` | Oil shale in the ground of the strip (and of all other wasteland there is) |
 | `edge.warn` | yes | true, false | `true` | `true` | Players get a warning and see how long they can stay in the strip |
 | `edge.seconds` | number | 10 to 3600 | `120` | `120` | Seconds a player can stay in the strip before it does harm |
 | `edge.recover` | number | 0.1 to 20, may have a fraction | `2` | `2` | In the green that time comes back this many times as fast |
 | `edge.harm` | number | 0 to 100 | `5` | `5` | Health a player loses each second when the time is up. 0 = only the warning |
-| `towns.allow.forest` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | `["forest_countrytown","countrytown","town","city"]` | the game's | Kinds of town the forest may have. The game itself only allows forest_countrytown |
+| `towns.allow.forest` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | `["forest_countrytown","countrytown","town","city","citybig"]` | the game's | Kinds of town the forest may have. The game itself only allows forest_countrytown |
 | `towns.allow.burnt_forest` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | the game's | the game's | Kinds of town the burnt forest may have |
 | `towns.allow.desert` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | the game's | the game's | Kinds of town the desert may have |
 | `towns.allow.snow` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | the game's | the game's | Kinds of town the snow may have |
 | `towns.allow.wasteland` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | `[]` | the game's | Kinds of town the wasteland may have |
-| `towns.count.forest_countrytown` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.count.forest_countrytown` | number | 0 to 100 | `6` | the game's | How many of this kind of town are tried |
+| `towns.tiles.forest_countrytown.least` | number | 1 to 100 | `2` | the game's | Its smallest size, in street tiles of 150 by 150 m, without the farms around it |
+| `towns.tiles.forest_countrytown.most` | number | 1 to 100 | `3` | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
 | `towns.count.bforest_countrytown` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.tiles.bforest_countrytown.least` | number | 1 to 100 | the game's | the game's | Its smallest size, in street tiles of 150 by 150 m, without the farms around it |
+| `towns.tiles.bforest_countrytown.most` | number | 1 to 100 | the game's | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
 | `towns.count.bforest_town` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
-| `towns.count.countrytown` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
-| `towns.count.town` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
-| `towns.count.city` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.tiles.bforest_town.least` | number | 1 to 100 | the game's | the game's | Its smallest size, in street tiles of 150 by 150 m, without the farms around it |
+| `towns.tiles.bforest_town.most` | number | 1 to 100 | the game's | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
+| `towns.count.countrytown` | number | 0 to 100 | `3` | the game's | How many of this kind of town are tried |
+| `towns.tiles.countrytown.least` | number | 1 to 100 | `4` | the game's | Its smallest size, in street tiles of 150 by 150 m, without the farms around it |
+| `towns.tiles.countrytown.most` | number | 1 to 100 | `6` | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
+| `towns.count.town` | number | 0 to 100 | `3` | the game's | How many of this kind of town are tried |
+| `towns.tiles.town.least` | number | 1 to 100 | `6` | the game's | Its smallest size, in street tiles of 150 by 150 m, without the farms around it |
+| `towns.tiles.town.most` | number | 1 to 100 | `9` | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
+| `towns.count.city` | number | 0 to 100 | `2` | the game's | How many of this kind of town are tried |
+| `towns.tiles.city.least` | number | 1 to 100 | `11` | the game's | Its smallest size, in street tiles of 150 by 150 m, without the farms around it |
+| `towns.tiles.city.most` | number | 1 to 100 | `16` | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
 | `towns.count.wasteland_city` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
-| `towns.count.citybig` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.tiles.wasteland_city.least` | number | 1 to 100 | the game's | the game's | Its smallest size, in street tiles of 150 by 150 m, without the farms around it |
+| `towns.tiles.wasteland_city.most` | number | 1 to 100 | the game's | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
+| `towns.count.citybig` | number | 0 to 100 | `1` | the game's | How many of this kind of town are tried |
+| `towns.tiles.citybig.least` | number | 1 to 100 | `24` | the game's | Its smallest size, in street tiles of 150 by 150 m, without the farms around it |
+| `towns.tiles.citybig.most` | number | 1 to 100 | `32` | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
 | `towns.count.oldwest` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.tiles.oldwest.least` | number | 1 to 100 | the game's | the game's | Its smallest size, in street tiles of 150 by 150 m, without the farms around it |
+| `towns.tiles.oldwest.most` | number | 1 to 100 | the game's | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
+| `towns.count.roadside` | number | 0 to 100 | `6` | the game's | Single street tiles along a highway |
+| `towns.coastal` | number | 0 to 20 | `4` | the game's | How many of the villages (forest_countrytown) are looked a place for near the coast. Needs an island |
 | `traders` | choice | everywhere, own biome | `"everywhere"` | `"own biome"` | everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome |

@@ -20,6 +20,8 @@ add('island.on', 'yes', nil, nil, 'The world is one island')
 add('island.margin', 'number', 100, 1500, 'Metres of sea there is at least at the edge of the world')
 add('island.rough', 'number', 0, 1, 'How ragged the coast is: 0 = round, 1 = very ragged', false)
 add('island.bays', 'number', 0, 12, 'Large bays')
+add('island.capes', 'number', 0, 12, 'Points of land that stick out into the sea')
+add('island.islets', 'number', 0, 12, 'Small islands just off the coast, part of the strip. Not with the edge beyond the water')
 local m = add('mountains', 'list', nil, nil, 'Real mountains on top of the hills, 10 at most. The place is looked for')
 m.most = 10
 m.fields = {
@@ -33,6 +35,7 @@ add('edge.width', 'number', 50, 1000, 'Metres of strip')
 add('edge.rough', 'number', 0, 200, 'coast: how many metres the border of the strip goes to and fro')
 add('edge.swim', 'number', 0, 300, 'coast: how many metres of sea still belong to the strip')
 add('edge.water', 'number', 100, 1000, 'beyond: metres of water between the island and the dead land')
+add('edge.roads', 'yes', nil, nil, 'Highways and towns may lie in the strip too. false = only single buildings and gravel tracks')
 add('edge.oil', 'yes', nil, nil, 'Oil shale in the ground of the strip (and of all other wasteland there is)')
 add('edge.warn', 'yes', nil, nil, 'Players get a warning and see how long they can stay in the strip')
 add('edge.seconds', 'number', 10, 3600, 'Seconds a player can stay in the strip before it does harm')
@@ -43,7 +46,13 @@ add('towns.allow.burnt_forest', 'names', TOWNS, nil, 'Kinds of town the burnt fo
 add('towns.allow.desert', 'names', TOWNS, nil, 'Kinds of town the desert may have')
 add('towns.allow.snow', 'names', TOWNS, nil, 'Kinds of town the snow may have')
 add('towns.allow.wasteland', 'names', TOWNS, nil, 'Kinds of town the wasteland may have')
-for _, t in ipairs(TOWNS) do add('towns.count.' .. t, 'number', 0, 100, 'How many of this kind of town are tried') end
+for _, t in ipairs(TOWNS) do
+    add('towns.count.' .. t, 'number', 0, 100, 'How many of this kind of town are tried')
+    add('towns.tiles.' .. t .. '.least', 'number', 1, 100, 'Its smallest size, in street tiles of 150 by 150 m, without the farms around it')
+    add('towns.tiles.' .. t .. '.most', 'number', 1, 100, 'Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets')
+end
+add('towns.count.roadside', 'number', 0, 100, 'Single street tiles along a highway')
+add('towns.coastal', 'number', 0, 20, 'How many of the villages (forest_countrytown) are looked a place for near the coast. Needs an island')
 add('traders', 'choice', { 'everywhere', 'own biome' }, nil, 'everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome')
 
 local function sorted(t) local keys = {} for k in pairs(t) do keys[#keys + 1] = k end table.sort(keys, function(a, b) return tostring(a) < tostring(b) end) return keys end
@@ -156,6 +165,9 @@ function WorldSettings(say)
             if key and (not all or all[key] ~= 0) then any = true end     -- what is not said is the game's own, and more than 0
         end
         if not any then say(group .. ': at least one must be more than 0: left as the preset has it') settings[group] = Presets[name][group] end
+    end
+    for kind, t in pairs(settings.towns and settings.towns.tiles or {}) do
+        if (t.least or 1) > (t.most or 100) then say('towns.tiles.' .. kind .. ': least is more than most: both are ' .. t.most) t.least = t.most end
     end
     if settings.edge and settings.edge.on and not (settings.island and settings.island.on) then say('edge: it needs an island (island.on): there is no edge') settings.edge = LayOver(settings.edge, { on = false }, '', say, 'edge') end
     return settings, name
