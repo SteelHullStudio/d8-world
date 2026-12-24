@@ -1,0 +1,79 @@
+# d8-world: the settings, for the launcher (24 December 2026)
+
+Tested outside the game through a real day8.cfg (24 Dec). Not yet used by a server. `d8-world/` in this folder is the resource.
+
+## How to write them
+One line in `day8.cfg`:
+```
+d8-world.Settings "eyJwcmVzZXQiOiJncmVlbi1pc2xhbmQiLCJjaGFuZ2UiOnsid2F0ZXIiOnsicml2ZXJzIjo1fX19"
+```
+- The value is **JSON in base64** (UTF-8, the normal alphabet; the URL one is read as well). **Always between double quotes**: base64 can hold `//`,
+  and outside quotes that begins a comment. Plain JSON cannot be used here: day8.cfg takes the double quotes out and has no way to escape one.
+- The JSON: `{ "preset": "green-island", "change": { "water": { "rivers": 5 }, "edge": { "place": "beyond" } } }`. Both parts may be left out.
+  `change` is nested as the paths below: `water.rivers` is `{ "water": { "rivers": 5 } }`. A list (`mountains`, `towns.allow.*`) replaces the whole list.
+- Order: the preset, then `Change` in the owner's config.lua, then this line. So write only what the owner changed in the launcher, not every setting.
+- The name of the line is the usual `<resource>.<field>` of day8.cfg; the core needed no change. An empty value or no line = no changes.
+- Wrong or unknown: a line in the server log that names the setting, what it may be and what was given; the value that was there stays. Checking
+  before writing is still better: `d8-world-options.json` in this folder has the same list for a program (path, kind, low, high, whole, choices, default, text).
+- `number`: whole unless it says it may have a fraction. `names`: a list of names; `[]` = none. "the game's" = d8-world asks nothing.
+
+## When they count
+Only when the server makes a **new** world. For a world that is there already just `edge.warn`, `edge.seconds`, `edge.recover` and `edge.harm` change
+something (after a restart), and `edge.oil` in places where nobody has been yet. The size and the seed are not here: those are `world_size` and `world_seed` in day8.cfg.
+
+## Presets
+`green-island` (the default), `vanilla` (the game's own world, nothing asked).
+
+## The list
+Made from `d8-world/shared/options.lua`, which also does the checking.
+
+| Path | Kind | May be | green-island | vanilla | What it does |
+|---|---|---|---|---|---|
+| `biomes.forest` | number | 0 to 1000 | `100` | the game's | How often this biome is chosen. 0 = never |
+| `biomes.burnt_forest` | number | 0 to 1000 | `0` | the game's | How often this biome is chosen. 0 = never |
+| `biomes.desert` | number | 0 to 1000 | `0` | the game's | How often this biome is chosen. 0 = never |
+| `biomes.snow` | number | 0 to 1000 | `0` | the game's | How often this biome is chosen. 0 = never |
+| `biomes.wasteland` | number | 0 to 1000 | `0` | the game's | How often this biome is chosen. 0 = never |
+| `land.plains` | number | 0 to 1000 | `5` | the game's | How often this kind of land is chosen. 0 = never |
+| `land.hills` | number | 0 to 1000 | `4` | the game's | How often this kind of land is chosen. 0 = never |
+| `land.mountains` | number | 0 to 1000 | `1` | the game's | How often this kind of land is chosen. 0 = never |
+| `water.rivers` | number | 0 to 100 | `3` | the game's | How many of them |
+| `water.lakes` | number | 0 to 100 | `3` | the game's | How many of them |
+| `water.craters` | number | 0 to 100 | `0` | the game's | How many of them |
+| `water.canyons` | number | 0 to 100 | `0` | the game's | How many of them |
+| `water.height` | number | 10 to 33 | the game's | the game's | Height of the sea and the lakes in metres. The land begins at 35 |
+| `borders.north` | choice | sea, land, any | the game's | the game's | What is at this side of the world. any = the seed decides. An island makes its own |
+| `borders.east` | choice | sea, land, any | the game's | the game's | What is at this side of the world. any = the seed decides. An island makes its own |
+| `borders.south` | choice | sea, land, any | the game's | the game's | What is at this side of the world. any = the seed decides. An island makes its own |
+| `borders.west` | choice | sea, land, any | the game's | the game's | What is at this side of the world. any = the seed decides. An island makes its own |
+| `island.on` | yes | true, false | `true` | `false` | The world is one island |
+| `island.margin` | number | 100 to 1500 | `500` | `500` | Metres of sea there is at least at the edge of the world |
+| `island.rough` | number | 0 to 1, may have a fraction | `0.5` | `0.5` | How ragged the coast is: 0 = round, 1 = very ragged |
+| `island.bays` | number | 0 to 12 | `3` | `3` | Large bays |
+| `mountains` | list | list of { height 20-190, radius 100-1500, length 0-4000 }, 10 at most | `[{"height":120,"radius":600,"length":600},{"height":90,"radius":450,"length":300}]` | the game's | Real mountains on top of the hills, 10 at most. The place is looked for |
+| `edge.on` | yes | true, false | `true` | `false` | You can only go so far: a strip of dead land, and behind it you die. Needs an island |
+| `edge.place` | choice | coast, beyond | `"coast"` | `"coast"` | coast = the coast itself is the strip. beyond = green to the beach, dead land across the water |
+| `edge.width` | number | 50 to 1000 | `250` | `250` | Metres of strip |
+| `edge.rough` | number | 0 to 200 | `60` | `60` | coast: how many metres the border of the strip goes to and fro |
+| `edge.swim` | number | 0 to 300 | `30` | `30` | coast: how many metres of sea still belong to the strip |
+| `edge.water` | number | 100 to 1000 | `350` | `350` | beyond: metres of water between the island and the dead land |
+| `edge.oil` | yes | true, false | `true` | `true` | Oil shale in the ground of the strip (and of all other wasteland there is) |
+| `edge.warn` | yes | true, false | `true` | `true` | Players get a warning and see how long they can stay in the strip |
+| `edge.seconds` | number | 10 to 3600 | `120` | `120` | Seconds a player can stay in the strip before it does harm |
+| `edge.recover` | number | 0.1 to 20, may have a fraction | `2` | `2` | In the green that time comes back this many times as fast |
+| `edge.harm` | number | 0 to 100 | `5` | `5` | Health a player loses each second when the time is up. 0 = only the warning |
+| `towns.allow.forest` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | `["forest_countrytown","countrytown","town","city"]` | the game's | Kinds of town the forest may have. The game itself only allows forest_countrytown |
+| `towns.allow.burnt_forest` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | the game's | the game's | Kinds of town the burnt forest may have |
+| `towns.allow.desert` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | the game's | the game's | Kinds of town the desert may have |
+| `towns.allow.snow` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | the game's | the game's | Kinds of town the snow may have |
+| `towns.allow.wasteland` | names | forest_countrytown, bforest_countrytown, bforest_town, countrytown, town, city, wasteland_city, citybig, oldwest | `[]` | the game's | Kinds of town the wasteland may have |
+| `towns.count.forest_countrytown` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.count.bforest_countrytown` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.count.bforest_town` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.count.countrytown` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.count.town` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.count.city` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.count.wasteland_city` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.count.citybig` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `towns.count.oldwest` | number | 0 to 100 | the game's | the game's | How many of this kind of town are tried |
+| `traders` | choice | everywhere, own biome | `"everywhere"` | `"own biome"` | everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome |

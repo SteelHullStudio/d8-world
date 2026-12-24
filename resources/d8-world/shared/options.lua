@@ -1,0 +1,162 @@
+-- Every setting there is: what it may be and what it does. Checks what an owner writes, and the list for the launcher is made from it.
+-- kind: 'number' (low, high, whole), 'choice' (choices), 'yes' (true or false), 'names' (a list out of choices), 'list' (of tables with fields)
+local BIOMES = { 'forest', 'burnt_forest', 'desert', 'snow', 'wasteland' }
+local TOWNS = { 'forest_countrytown', 'bforest_countrytown', 'bforest_town', 'countrytown', 'town', 'city', 'wasteland_city', 'citybig', 'oldwest' }
+
+Options = {}
+local function add(path, kind, low, high, text, whole)
+    local o = { path = path, kind = kind, text = text }
+    if kind == 'number' then o.low, o.high, o.whole = low, high, whole ~= false else o.choices = low end
+    Options[#Options + 1] = o
+    return o
+end
+
+for _, b in ipairs(BIOMES) do add('biomes.' .. b, 'number', 0, 1000, 'How often this biome is chosen. 0 = never') end
+for _, l in ipairs{ 'plains', 'hills', 'mountains' } do add('land.' .. l, 'number', 0, 1000, 'How often this kind of land is chosen. 0 = never') end
+for _, l in ipairs{ 'rivers', 'lakes', 'craters', 'canyons' } do add('water.' .. l, 'number', 0, 100, 'How many of them') end
+add('water.height', 'number', 10, 33, 'Height of the sea and the lakes in metres. The land begins at 35')
+for _, s in ipairs{ 'north', 'east', 'south', 'west' } do add('borders.' .. s, 'choice', { 'sea', 'land', 'any' }, nil, 'What is at this side of the world. any = the seed decides. An island makes its own') end
+add('island.on', 'yes', nil, nil, 'The world is one island')
+add('island.margin', 'number', 100, 1500, 'Metres of sea there is at least at the edge of the world')
+add('island.rough', 'number', 0, 1, 'How ragged the coast is: 0 = round, 1 = very ragged', false)
+add('island.bays', 'number', 0, 12, 'Large bays')
+local m = add('mountains', 'list', nil, nil, 'Real mountains on top of the hills, 10 at most. The place is looked for')
+m.most = 10
+m.fields = {
+    { path = 'height', kind = 'number', low = 20, high = 190, whole = true, text = 'Metres above the land around it' },
+    { path = 'radius', kind = 'number', low = 100, high = 1500, whole = true, text = 'Metres from the ridge to the foot' },
+    { path = 'length', kind = 'number', low = 0, high = 4000, whole = true, text = 'Metres of ridge' },
+}
+add('edge.on', 'yes', nil, nil, 'You can only go so far: a strip of dead land, and behind it you die. Needs an island')
+add('edge.place', 'choice', { 'coast', 'beyond' }, nil, 'coast = the coast itself is the strip. beyond = green to the beach, dead land across the water')
+add('edge.width', 'number', 50, 1000, 'Metres of strip')
+add('edge.rough', 'number', 0, 200, 'coast: how many metres the border of the strip goes to and fro')
+add('edge.swim', 'number', 0, 300, 'coast: how many metres of sea still belong to the strip')
+add('edge.water', 'number', 100, 1000, 'beyond: metres of water between the island and the dead land')
+add('edge.oil', 'yes', nil, nil, 'Oil shale in the ground of the strip (and of all other wasteland there is)')
+add('edge.warn', 'yes', nil, nil, 'Players get a warning and see how long they can stay in the strip')
+add('edge.seconds', 'number', 10, 3600, 'Seconds a player can stay in the strip before it does harm')
+add('edge.recover', 'number', 0.1, 20, 'In the green that time comes back this many times as fast', false)
+add('edge.harm', 'number', 0, 100, 'Health a player loses each second when the time is up. 0 = only the warning')
+add('towns.allow.forest', 'names', TOWNS, nil, 'Kinds of town the forest may have. The game itself only allows forest_countrytown')
+add('towns.allow.burnt_forest', 'names', TOWNS, nil, 'Kinds of town the burnt forest may have')
+add('towns.allow.desert', 'names', TOWNS, nil, 'Kinds of town the desert may have')
+add('towns.allow.snow', 'names', TOWNS, nil, 'Kinds of town the snow may have')
+add('towns.allow.wasteland', 'names', TOWNS, nil, 'Kinds of town the wasteland may have')
+for _, t in ipairs(TOWNS) do add('towns.count.' .. t, 'number', 0, 100, 'How many of this kind of town are tried') end
+add('traders', 'choice', { 'everywhere', 'own biome' }, nil, 'everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome')
+
+local function sorted(t) local keys = {} for k in pairs(t) do keys[#keys + 1] = k end table.sort(keys, function(a, b) return tostring(a) < tostring(b) end) return keys end
+local function show(v) return type(v) == 'table' and 'a table' or type(v) == 'string' and "'" .. v .. "'" or tostring(v) end
+
+-- nil when the value fits, else what it should have been
+local function wrong(o, v)
+    if o.kind == 'number' then
+        if type(v) == 'number' and v >= o.low and v <= o.high and (not o.whole or v == math.floor(v)) then return nil end
+        return (o.whole and 'a whole number' or 'a number') .. ' from ' .. o.low .. ' to ' .. o.high
+    elseif o.kind == 'yes' then
+        return type(v) ~= 'boolean' and 'true or false' or nil
+    elseif o.kind == 'choice' then
+        for _, c in ipairs(o.choices) do if c == v then return nil end end
+        return "'" .. table.concat(o.choices, "' or '") .. "'"
+    elseif o.kind == 'names' then
+        local fits = type(v) == 'table'
+        if fits then
+            for k, name in pairs(v) do
+                local known = false
+                for _, c in ipairs(o.choices) do if c == name then known = true end end
+                if type(k) ~= 'number' or not known then fits = false end
+            end
+        end
+        return not fits and 'a list out of ' .. table.concat(o.choices, ', ') or nil
+    end
+    local many = type(v) == 'table' and #v or -1
+    if many < 0 or many > o.most then return 'a list of ' .. o.most .. ' at most' end
+    for k, item in pairs(v) do
+        if type(k) ~= 'number' or type(item) ~= 'table' then return 'a list of tables' end
+        for name, value in pairs(item) do
+            local field
+            for _, f in ipairs(o.fields) do if f.path == name then field = f end end
+            if not field then return "a list of tables without '" .. tostring(name) .. "'" end
+            local why = wrong(field, value)
+            if why then return 'a list with for ' .. name .. ' ' .. why end
+        end
+    end
+    return nil
+end
+
+local known, groups = {}, {}
+for _, o in ipairs(Options) do
+    known[o.path] = o
+    local at = o.path:find('.', 1, true)
+    while at do groups[o.path:sub(1, at - 1)] = true; at = o.path:find('.', at + 1, true) end
+end
+
+-- Lays changes over a preset. What does not fit is told and left out: the value that was there stays.
+function LayOver(under, over, from, say, path)
+    if type(over) ~= 'table' then say(from .. ': ' .. (path or 'the changes') .. ' must be a table, not ' .. show(over) .. ': left as it was') return under end
+    local t = {}
+    for k, v in pairs(under or {}) do t[k] = v end
+    for _, k in ipairs(sorted(over)) do
+        local v, p = over[k], (path and path .. '.' or '') .. tostring(k)
+        if known[p] then
+            local why = wrong(known[p], v)
+            if why then say(from .. ': ' .. p .. ' must be ' .. why .. ', not ' .. show(v) .. ': left as it was') else t[k] = v end
+        elseif groups[p] then
+            t[k] = LayOver(t[k], v, from, say, p)
+        else
+            say(from .. ': there is no setting ' .. p .. ': left out')
+        end
+    end
+    return t
+end
+
+local LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+local function base64(text)
+    local out, bits, have = {}, 0, 0
+    text = text:gsub('%s', ''):gsub('-', '+'):gsub('_', '/'):gsub('=+$', '')
+    for i = 1, #text do
+        local at = LETTERS:find(text:sub(i, i), 1, true)
+        if not at then return nil end
+        bits, have = bits * 64 + at - 1, have + 6
+        if have >= 8 then
+            have = have - 8
+            local byte = math.floor(bits / 2 ^ have)
+            out[#out + 1] = string.char(byte); bits = bits - byte * 2 ^ have
+        end
+    end
+    return table.concat(out)
+end
+
+-- The settings that count: the preset, then Config.Change, then the line from day8.cfg.
+function WorldSettings(say)
+    local name, over = Config.Preset, nil
+    local text = Config.Settings or ''
+    if text ~= '' then
+        local from = 'd8-world.Settings'
+        if text:sub(1, 1) ~= '{' then text = base64(text) end
+        local good, got = pcall(function() return json.decode(text) end)
+        if not text or not good or type(got) ~= 'table' then
+            say(from .. ' in day8.cfg cannot be read (it is JSON in base64): the preset ' .. show(name) .. ' is used as it is')
+        else
+            for _, k in ipairs(sorted(got)) do if k ~= 'preset' and k ~= 'change' then say(from .. ': there is no ' .. tostring(k) .. ' (only preset and change): left out') end end
+            if got.preset ~= nil then
+                if type(got.preset) == 'string' and Presets[got.preset] then name = got.preset else say(from .. ': there is no preset ' .. show(got.preset) .. ': ' .. show(name) .. ' is used') end
+            end
+            over = got.change
+        end
+    end
+    if not Presets[name] then say('config.lua: there is no preset ' .. show(name) .. ": 'green-island' is used"); name = 'green-island' end
+    local settings = LayOver(Presets[name], Config.Change or {}, 'config.lua, Change', say)
+    if over ~= nil then settings = LayOver(settings, over, 'd8-world.Settings', say) end
+    for _, group in ipairs{ 'biomes', 'land' } do
+        local any, all = false, settings[group]
+        for _, o in ipairs(Options) do
+            local key = o.path:match('^' .. group .. '%.(.+)$')
+            if key and (not all or all[key] ~= 0) then any = true end     -- what is not said is the game's own, and more than 0
+        end
+        if not any then say(group .. ': at least one must be more than 0: left as the preset has it') settings[group] = Presets[name][group] end
+    end
+    if settings.edge and settings.edge.on and not (settings.island and settings.island.on) then say('edge: it needs an island (island.on): there is no edge') settings.edge = LayOver(settings.edge, { on = false }, '', say, 'edge') end
+    return settings, name
+end
