@@ -32,7 +32,7 @@ Presets['greatlake'] = {
             { x = 4424, z = -2703, radius = 260, kind = 'forest_countrytown' },
             { x = -4669, z = -369, radius = 260, kind = 'forest_countrytown' },
             { x = -4301, z = 3932, radius = 260, kind = 'forest_countrytown' },
-            { x = 3318, z = 4731, radius = 260, kind = 'forest_countrytown' },
+            { x = 3081, z = 4431, radius = 260, kind = 'forest_countrytown' },
             { x = 4178, z = -1352, radius = 260, kind = 'countrytown' },
         },
     },
