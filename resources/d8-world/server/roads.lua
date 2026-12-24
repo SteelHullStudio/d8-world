@@ -53,9 +53,9 @@ end
 local function lay(p, boxes, closed) return PlaceTrackLine(p, { track = false, tolerance = 0.03, closed = closed or nil, build = boxes }) end
 
 -- a pole on the right with an arm over the lane, for who comes along the line
-local function lights(p, half)
+local function lights(p, half, back)
     local k = #p - 3
-    local h = rad(p[k + 3]) local x, z = p[k] - sin(h) * 1.5, p[k + 2] - cos(h) * 1.5
+    local h = rad(p[k + 3]) local x, z = p[k] - sin(h) * back, p[k + 2] - cos(h) * back
     local short = { x, p[k + 1], z, p[k + 3], x + sin(h) * 0.6, p[k + 1], z + cos(h) * 0.6, p[k + 3] }
     local b, pole = {}, half + 0.9
     local function box(m, x_, w, top, tall, long) b[#b + 1] = { material = m, x = x_, width = w, top = top, height = tall, from = 0.3, to = 0.3, every = 1, long = long } end
@@ -67,6 +67,25 @@ local function lights(p, half)
     return lay(short, b)
 end
 
+-- the four round corners of a crossing, 6 m, along the short line over its middle
+local function corners(line)
+    local n = #line
+    local mx, y, mz = (line[1] + line[n - 2]) / 2, line[2], (line[3] + line[n]) / 2
+    local h = atan2(line[n - 2] - line[1], line[n] - line[3])
+    local fx, fz, rx, rz = sin(h), cos(h), cos(h), -sin(h)
+    for _, f in ipairs({ -1, 1 }) do for _, r in ipairs({ -1, 1 }) do
+        local x, z = mx + fx * f * 9.5 + rx * r * 9, mz + fz * f * 9.5 + rz * r * 9
+        local middle, p = atan2(mz - z, mx - x), {}
+        for i = 0, 8 do
+            local a = middle + rad(-50 + i * 12.5)
+            local k = #p p[k + 1], p[k + 2], p[k + 3], p[k + 4] = x + cos(a) * 7.4, y, z + sin(a) * 7.4, deg(atan2(-sin(a), cos(a)))
+        end
+        local b, l = {}, 7.4 * rad(100)
+        band(b, 'asphalt', -1.4, 1.4, UP - 0.012, 0, l) kerb(b, -1.4, 0.6, l - 0.6)
+        lay(p, b)
+    end end
+end
+
 CreateThread(function()
     local laid, metres = 0, 0
     for i, r in ipairs(file.roads or {}) do
@@ -76,15 +95,16 @@ CreateThread(function()
             Look[r.kind](b, l)
             local half = r.kind == 'main' and 3.5 or 3
             if r.zebra then for x = -half + 0.5, half - 0.4, 1 do paint(b, x, 0.5, l - 8, l - 5) end end
-            local stop = r.zebra and l - 9.5 or l - 2
+            local stop = r.zebra and l - 9.5 or l - 5.5
             if r.finish == 'lights' then paint(b, half / 2 + 0.05, half - 0.4, stop, stop + 0.4)
             elseif r.finish == 'teeth' then for x = 0.4, half - 0.3, 0.6 do paint(b, x, 0.35, l - 1.4, l - 0.7) end end
             local pieces, wrong = lay(p, b, r.closed)
             if pieces then laid, metres = laid + 1, metres + l else print(('road %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
             if r.finish == 'lights' then
-                local ok, why = lights(p, half)
+                local ok, why = lights(p, half, l - stop + 0.6)
                 if not ok then print(('no traffic light at road %d: %s'):format(i, tostring(why))) end
             end
+            if r.kind == 'patch' then corners(r.line) end
             Wait(0)
         end
     end
