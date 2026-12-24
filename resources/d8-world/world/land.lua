@@ -17,6 +17,11 @@ AddWorldStep('setup', function(w)
         for kind, t in pairs(P.towns.tiles or {}) do tiles[kind] = { t.least or 1, t.most or math.max(t.least or 1, 8) } end
         ask.towns = { allow = P.towns.allow, count = P.towns.count, tiles = tiles }
     end
+    local buildings = edge and (edge.buildings or edge.place == 'beyond' and island and 8)
+    if buildings then
+        ask.towns = ask.towns or {}
+        ask.towns.wild = { wasteland = buildings }
+    end
     if P.traders == 'everywhere' then ask.prefabs = { { match = 'trader_*', biomes = 'any', min = 2 } } end
     w:set(ask)
 end)

@@ -28,6 +28,7 @@ m.fields = {
     { path = 'height', kind = 'number', low = 20, high = 190, whole = true, text = 'Metres above the land around it' },
     { path = 'radius', kind = 'number', low = 100, high = 1500, whole = true, text = 'Metres from the ridge to the foot' },
     { path = 'length', kind = 'number', low = 0, high = 4000, whole = true, text = 'Metres of ridge' },
+    { path = 'across', kind = 'yes', text = 'The ridge runs from the coast inland, so a railway round the island needs a tunnel. Needs an island' },
 }
 add('edge.on', 'yes', nil, nil, 'You can only go so far: a strip of dead land, and behind it you die. Needs an island')
 add('edge.place', 'choice', { 'coast', 'beyond' }, nil, 'coast = the coast itself is the strip. beyond = green to the beach, dead land across the water')
@@ -36,6 +37,7 @@ add('edge.rough', 'number', 0, 200, 'coast: how many metres the border of the st
 add('edge.swim', 'number', 0, 300, 'coast: how many metres of sea still belong to the strip')
 add('edge.water', 'number', 100, 1000, 'beyond: metres of water between the island and the dead land')
 add('edge.roads', 'yes', nil, nil, 'Highways and towns may lie in the strip too. false = only single buildings and gravel tracks')
+add('edge.buildings', 'number', 0, 300, 'How many single buildings are tried in the strip (and in all other wasteland). Not given: as the game has it at the coast, 8 beyond the water')
 add('edge.oil', 'yes', nil, nil, 'Oil shale in the ground of the strip (and of all other wasteland there is)')
 add('edge.warn', 'yes', nil, nil, 'Players get a warning and see how long they can stay in the strip')
 add('edge.seconds', 'number', 10, 3600, 'Seconds a player can stay in the strip before it does harm')

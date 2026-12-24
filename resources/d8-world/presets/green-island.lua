@@ -19,7 +19,7 @@ Presets['green-island'] = {
     -- Real mountains, on top of the hills. height: metres above the land around it, radius: from the ridge to its foot,
     -- length: of the ridge. The place is looked for, away from water and the coast; x and z choose it. {} = none.
     mountains = {
-        { height = 150, radius = 600, length = 700 },   -- wide enough for a long railway tunnel
+        { height = 150, radius = 600, length = 1000, across = true },   -- from the coast inland: a railway round the island needs a tunnel
         { height = 110, radius = 450, length = 400 },
     },
 
@@ -32,6 +32,7 @@ Presets['green-island'] = {
         swim = 80,          -- 'coast': this far into the sea is still the strip
         water = 350,        -- 'beyond': metres of water between the island and the dead land
         roads = false,      -- true: highways and towns may lie in the strip too. false: only single buildings and gravel tracks
+        -- buildings = 40,  -- single buildings in the strip. Not given: as the game has it at the coast, only 8 beyond the water
         oil = true,         -- oil shale in the ground of the strip
         -- For players. These also count for a world that is there already.
         warn = true,        -- a warning at the border, and how long you can stay

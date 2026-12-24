@@ -52,7 +52,7 @@ Made from `d8-world/shared/options.lua`, which also does the checking.
 | `island.bays` | number | 0 to 12 | `3` | `3` | Large bays |
 | `island.capes` | number | 0 to 12 | `2` | `2` | Points of land that stick out into the sea |
 | `island.islets` | number | 0 to 12 | `2` | `2` | Small islands just off the coast, part of the strip. Not with the edge beyond the water |
-| `mountains` | list | list of { height 20-190, radius 100-1500, length 0-4000 }, 10 at most | `[{"height":150,"radius":600,"length":700},{"height":110,"radius":450,"length":400}]` | the game's | Real mountains on top of the hills, 10 at most. The place is looked for |
+| `mountains` | list | list of { height 20-190, radius 100-1500, length 0-4000, across true/false }, 10 at most | `[{"height":150,"radius":600,"length":1000,"across":true},{"height":110,"radius":450,"length":400}]` | the game's | Real mountains on top of the hills, 10 at most. The place is looked for |
 | `edge.on` | yes | true, false | `true` | `false` | You can only go so far: a strip of dead land, and behind it you die. Needs an island |
 | `edge.place` | choice | coast, beyond | `"coast"` | `"coast"` | coast = the coast itself is the strip. beyond = green to the beach, dead land across the water |
 | `edge.width` | number | 50 to 1000 | `250` | `250` | Metres of strip |
@@ -60,6 +60,7 @@ Made from `d8-world/shared/options.lua`, which also does the checking.
 | `edge.swim` | number | 0 to 300 | `80` | `80` | coast: how many metres of sea still belong to the strip |
 | `edge.water` | number | 100 to 1000 | `350` | `350` | beyond: metres of water between the island and the dead land |
 | `edge.roads` | yes | true, false | `false` | `false` | Highways and towns may lie in the strip too. false = only single buildings and gravel tracks |
+| `edge.buildings` | number | 0 to 300 | the game's | the game's | How many single buildings are tried in the strip (and in all other wasteland). Not given: as the game has it at the coast, 8 beyond the water |
 | `edge.oil` | yes | true, false | `true` | `true` | Oil shale in the ground of the strip (and of all other wasteland there is) |
 | `edge.warn` | yes | true, false | `true` | `true` | Players get a warning and see how long they can stay in the strip |
 | `edge.seconds` | number | 10 to 3600 | `120` | `120` | Seconds a player can stay in the strip before it does harm |
