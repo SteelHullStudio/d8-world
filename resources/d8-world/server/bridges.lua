@@ -161,7 +161,7 @@ CreateThread(function()
         local kind = file.kinds[bridge.kind]
         if kind and kind.cover then
             local places, length = BridgePlaces(bridge.line, bridge.top, set.Over)
-            local boxes = BridgeBoxes(bridge, kind, length, function(m) return BridgeAt(places, m) end, GetTerrainHeightAt)
+            local boxes = BridgeBoxes(bridge, kind, length, function(m) return BridgeAt(places, m) end, function(x, z) return tonumber((GetTerrainHeight(x, z))) end)
             local pieces, wrong = PlaceTrackLine(places, { track = false, tolerance = 0.03, build = boxes })
             if pieces then laid, metres = laid + 1, metres + length else print(('bridge %d is not there: %s'):format(i, tostring(wrong))) end
             Wait(0)
