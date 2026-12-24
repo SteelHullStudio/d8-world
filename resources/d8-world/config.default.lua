@@ -20,6 +20,11 @@ Config = {
     -- Pier = thickness of the pillars, Dash = metres from one white dash to the next. Bridges = false when the world is made: plain blocks.
     Bridges = { Over = 2.5, Wall = 0.8, Rail = 1.15, Posts = 2.5, Lamps = 32, LampHeight = 7, Pier = 1.5, Dash = 9 },
 
+    -- The smooth models of drawn roads (asphalt, lines, kerbs, cycle paths, guard rails, lights). false: only the ground.
+    Roads = true,
+    -- A test stretch with an exit, a bridge, a roundabout and traffic lights: { x = , y = , z = } is its middle, 560 by 800 m of open land. Before the world is made.
+    Stretch = false,
+
     -- What players read at the rim of the world. {seconds} is the time that is left.
     Texts = {
         title = 'TURN BACK',
