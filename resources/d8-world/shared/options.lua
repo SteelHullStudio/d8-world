@@ -34,6 +34,12 @@ m.fields = {
     { path = 'length', kind = 'number', low = 0, high = 4000, whole = true, text = 'Metres of ridge' },
     { path = 'across', kind = 'yes', text = 'The ridge runs from the coast inland, so a railway round the island needs a tunnel. Needs an island' },
 }
+add('rivers.count', 'number', 0, 10, 'Rivers from the foot of a mountain to the sea. Needs an island. (water.rivers are the loose pieces of river the game has)')
+add('rivers.width', 'number', 6, 60, 'Metres from bank to bank near the end')
+add('rivers.mouth', 'number', 6, 200, 'The same where it reaches the sea')
+add('rivers.bends', 'number', 0, 1, 'How much they wind on flat land', false)
+add('rivers.brooks', 'number', 0, 12, 'Brooks that join each river, if there is room')
+add('rivers.lakes', 'number', 0, 5, 'Lakes on the way of each river, if there is room')
 add('edge.on', 'yes', nil, nil, 'A strip of wasteland around the green. It does no harm by itself. Needs an island')
 add('edge.place', 'choice', { 'coast', 'beyond' }, nil, 'coast = the coast itself is the strip. beyond = green to the beach, dead land across the water')
 add('edge.width', 'number', 50, 1000, 'Metres of strip')

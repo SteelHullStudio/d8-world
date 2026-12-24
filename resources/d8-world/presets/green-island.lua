@@ -3,9 +3,10 @@ Presets['green-island'] = {
     -- How often each biome is chosen. Only what is more than 0 exists; the edge below is laid over it.
     biomes = { forest = 100, burnt_forest = 0, desert = 0, snow = 0, wasteland = 0 },
     -- How often each kind of land is chosen.
-    land = { plains = 5, hills = 4, mountains = 1 },
+    land = { plains = 5, hills = 4, mountains = 0 },         -- the game's mountains are loose lumps; the real ones are below
     -- How many of each. What is left out stays as the size of the world has it.
-    water = { rivers = 3, lakes = 3, craters = 0, canyons = 0 },
+    -- The game's rivers and lakes are finished pictures it puts anywhere; those of this world are below.
+    water = { rivers = 0, lakes = 0, craters = 0, canyons = 0 },
 
     island = {
         on = true,
@@ -24,7 +25,18 @@ Presets['green-island'] = {
     -- length: of the ridge. The place is looked for, away from water and the coast; x and z choose it. {} = none.
     mountains = {
         { height = 150, radius = 600, length = 1000, across = true },   -- from the coast inland: a railway round the island needs a tunnel
-        { height = 110, radius = 450, length = 400 },
+        { height = 110, radius = 450, length = 700 },
+        { height = 80, radius = 350, length = 900 },
+    },
+
+    -- Rivers from the foot of a mountain to the sea. Highways go round the spring: the game cannot build a road over water.
+    rivers = {
+        count = 2,
+        width = 16,         -- metres near the end; it begins as a brook of 4 m
+        mouth = 40,         -- metres where it reaches the sea
+        bends = 0.5,        -- 0 = hardly any, 1 = many
+        brooks = 3,         -- that join each river, if there is room
+        lakes = 1,          -- on the way of each river, if there is room
     },
 
     -- The strip: wasteland around the green, with its weather and its zombies. It does no harm by itself.

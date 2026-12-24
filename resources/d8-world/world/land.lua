@@ -83,11 +83,28 @@ AddWorldStep('land', function(w)
             end
         end
     end
+    local rivers = P.rivers
+    if island and rivers then
+        for _ = 1, rivers.count do w:river{ width = rivers.width, mouth = math.max(rivers.width, rivers.mouth), bends = rivers.bends, brooks = rivers.brooks, lakes = rivers.lakes } end
+    end
     if #avoid > 0 then w:avoid(avoid) end
 end)
 
 -- The city in the middle of the island, where most room is, and villages near the coast, far from each other.
 if island then
+    -- Dry and level enough for the first streets of a town.
+    local function flat(w, x, z)
+        local low, high = 1e9, 0
+        for dx = -150, 150, 75 do
+            for dz = -150, 150, 75 do
+                if w:water(x + dx, z + dz) then return false end
+                local h = w:height(x + dx, z + dz)
+                low, high = math.min(low, h), math.max(high, h)
+            end
+        end
+        return high - low < 14
+    end
+
     AddWorldStep('first', function(w)
         local strip = edge and edge.place ~= 'beyond' and edge.width + edge.rough or 30
         local middle, most, near = nil, 0, {}
@@ -97,7 +114,7 @@ if island then
                 if inland > strip + 200 and not w:water(x, z) then
                     for _, m in ipairs(w:mountains()) do inland = math.min(inland, math.sqrt((m.x - x) ^ 2 + (m.z - z) ^ 2) - m.length / 2 - m.radius) end
                     if inland > most then middle, most = { x = x, z = z }, inland end
-                    if w:toCoast(x, z) < strip + 450 then near[#near + 1] = { x = x, z = z, free = 1e9 } end
+                    if w:toCoast(x, z) < strip + 450 and flat(w, x, z) then near[#near + 1] = { x = x, z = z, free = 1e9 } end
                 end
             end
         end

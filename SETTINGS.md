@@ -36,9 +36,9 @@ Made from `d8-world/shared/options.lua`, which also does the checking.
 | `biomes.wasteland` | number | 0 to 1000 | `0` | the game's | How often this biome is chosen. 0 = never |
 | `land.plains` | number | 0 to 1000 | `5` | the game's | How often this kind of land is chosen. 0 = never |
 | `land.hills` | number | 0 to 1000 | `4` | the game's | How often this kind of land is chosen. 0 = never |
-| `land.mountains` | number | 0 to 1000 | `1` | the game's | How often this kind of land is chosen. 0 = never |
-| `water.rivers` | number | 0 to 100 | `3` | the game's | How many of them |
-| `water.lakes` | number | 0 to 100 | `3` | the game's | How many of them |
+| `land.mountains` | number | 0 to 1000 | `0` | the game's | How often this kind of land is chosen. 0 = never |
+| `water.rivers` | number | 0 to 100 | `0` | the game's | How many of them |
+| `water.lakes` | number | 0 to 100 | `0` | the game's | How many of them |
 | `water.craters` | number | 0 to 100 | `0` | the game's | How many of them |
 | `water.canyons` | number | 0 to 100 | `0` | the game's | How many of them |
 | `water.height` | number | 10 to 33 | the game's | the game's | Height of the sea and the lakes in metres. The land begins at 35 |
@@ -56,7 +56,13 @@ Made from `d8-world/shared/options.lua`, which also does the checking.
 | `island.most` | number | 100 to 800 | `380` | `380` | The same for the largest. One that finds no room gets smaller |
 | `island.green` | number | 0 to 12 | `3` | `3` | How many of them are green. The others are wasteland, with oil shale |
 | `island.buildings` | number | 0 to 12 | `5` | `5` | On how many of them a building is tried |
-| `mountains` | list | list of { height 20-190, radius 100-1500, length 0-4000, across true/false }, 10 at most | `[{"height":150,"radius":600,"length":1000,"across":true},{"height":110,"radius":450,"length":400}]` | the game's | Real mountains on top of the hills, 10 at most. The place is looked for |
+| `mountains` | list | list of { height 20-190, radius 100-1500, length 0-4000, across true/false }, 10 at most | `[{"height":150,"radius":600,"length":1000,"across":true},{"height":110,"radius":450,"length":700},{"height":80,"radius":350,"length":900}]` | the game's | Real mountains on top of the hills, 10 at most. The place is looked for |
+| `rivers.count` | number | 0 to 10 | `2` | `0` | Rivers from the foot of a mountain to the sea. Needs an island. (water.rivers are the loose pieces of river the game has) |
+| `rivers.width` | number | 6 to 60 | `16` | `16` | Metres from bank to bank near the end |
+| `rivers.mouth` | number | 6 to 200 | `40` | `40` | The same where it reaches the sea |
+| `rivers.bends` | number | 0 to 1, may have a fraction | `0.5` | `0.5` | How much they wind on flat land |
+| `rivers.brooks` | number | 0 to 12 | `3` | `3` | Brooks that join each river, if there is room |
+| `rivers.lakes` | number | 0 to 5 | `1` | `1` | Lakes on the way of each river, if there is room |
 | `edge.on` | yes | true, false | `true` | `false` | A strip of wasteland around the green. It does no harm by itself. Needs an island |
 | `edge.place` | choice | coast, beyond | `"coast"` | `"coast"` | coast = the coast itself is the strip. beyond = green to the beach, dead land across the water |
 | `edge.width` | number | 50 to 1000 | `250` | `250` | Metres of strip |
