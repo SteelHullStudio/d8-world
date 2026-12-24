@@ -114,10 +114,17 @@ AddWorldStep('land', function(w)
     if #avoid > 0 then w:avoid(avoid) end
 end)
 
+-- The Dutch way: a village street has a cycle lane and a pavement on both sides. 'highway' and 'provincial' come with the core.
+if drawing and drawing.roads and RegisterRoadKind then
+    RegisterRoadKind('village', { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } }, { radius = 40, climb = 0.08 })
+end
+
 -- A drawn world has its towns where the drawing has them.
 if drawing and drawing.towns then
     AddWorldStep('first', function(w)
         for _, t in ipairs(drawing.towns) do w:town{ x = t.x, z = t.z, radius = t.radius, kind = t.kind } end
+        -- its own roads take the place of the generator's; a core that cannot draw them keeps those
+        if w.road then for _, r in ipairs(drawing.roads or {}) do w:road{ kind = r.kind, points = r.points, closed = r.closed } end end
     end)
 end
 
