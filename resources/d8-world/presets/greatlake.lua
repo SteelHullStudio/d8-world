@@ -14,6 +14,21 @@ Presets['greatlake'] = {
         water = 'land/water.png',       -- the surface, the same way; 0 = dry
         snow = 168,                     -- metres: the snow biome lies only above this
         ragged = 9,                     -- metres its border goes up and down
+        -- The railway, for d8-rails: a ring past the towns, and the line from Havenstad to Hoofdstad that joins it.
+        rails = {
+            { closed = true, points = { { -3502, 0 }, { -3379, -737 }, { -3502, -2028 }, { -2888, -3011 }, { -1720, -3256 }, { -123, -2765 }, { 1229, -3379 }, { 2580, -3256 }, { 3564, -2642 }, { 3957, -1229 }, { 3748, 492 }, { 3564, 1843 }, { 3011, 3133 }, { 1597, 3871 }, { 246, 3256 }, { -1229, 3072 }, { -2642, 3195 }, { -3502, 2458 }, { -3686, 1229 } } },
+            { points = { { 676, 3502 }, { 553, 2765 }, { 37, 1905 }, { -135, 983 }, { -135, 123 }, { -135, -860 }, { 61, -1966 }, { 307, -2642 }, { 799, -3133 } } },
+        },
+        stations = {
+            { name = 'Hoofdstad', x = -123, z = -2888 },
+            { name = 'Havenstad', x = 246, z = 2826 },
+            { name = 'Weststad', x = -3625, z = -246 },
+            { name = 'Ooststad', x = 3871, z = 369 },
+            { name = 'Spoordorp', x = -1782, z = -3379 },
+            { name = 'Rivierdorp', x = 3502, z = -3011 },
+            { name = 'Bergdorp', x = 3133, z = 3133 },
+            { name = 'Meerdorp', x = -2458, z = 3342 },
+        },
         towns = {
             { name = 'Hoofdstad', x = -123, z = -2888, radius = 830, kind = 'citybig' },
             { name = 'Havenstad', x = 246, z = 2826, radius = 399, kind = 'city' },
