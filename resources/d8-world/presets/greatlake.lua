@@ -29,6 +29,7 @@ Presets['greatlake'] = {
             { name = 'Rivierdorp', x = 3502, z = -3011 },
             { name = 'Bergdorp', x = 3133, z = 3133 },
             { name = 'Meerdorp', x = -2458, z = 3342 },
+            { name = 'Meerzicht', x = 150, z = 1560 },
         },
         towns = {
             { name = 'Hoofdstad', x = -123, z = -2888, radius = 830, kind = 'citybig' },
