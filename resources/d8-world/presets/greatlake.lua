@@ -15,9 +15,10 @@ Presets['greatlake'] = {
         snow = 168,                     -- metres: the snow biome lies only above this
         ragged = 9,                     -- metres its border goes up and down
         -- The railway, for d8-rails: a ring past the towns, and the line from Havenstad to Hoofdstad that joins it.
+        -- They pass beside the towns: a town finds no room where a railway runs, and then stands somewhere else.
         rails = {
-            { closed = true, points = { { -3502, 0 }, { -3379, -737 }, { -3502, -2028 }, { -2888, -3011 }, { -1720, -3256 }, { -123, -2765 }, { 1229, -3379 }, { 2580, -3256 }, { 3564, -2642 }, { 3957, -1229 }, { 3748, 492 }, { 3564, 1843 }, { 3011, 3133 }, { 1597, 3871 }, { 246, 3256 }, { -1229, 3072 }, { -2642, 3195 }, { -3502, 2458 }, { -3686, 1229 } } },
-            { points = { { 676, 3502 }, { 553, 2765 }, { 37, 1905 }, { -135, 983 }, { -135, 123 }, { -135, -860 }, { 61, -1966 }, { 307, -2642 }, { 799, -3133 } } },
+            { closed = true, points = { { -3230, -60 }, { -3270, -760 }, { -3502, -2028 }, { -2888, -3011 }, { -1720, -3130 }, { -123, -2330 }, { 1229, -3330 }, { 2580, -3256 }, { 3564, -2642 }, { 3880, -1229 }, { 3500, 430 }, { 3480, 1760 }, { 2860, 2930 }, { 1597, 3790 }, { 246, 3256 }, { -1229, 3072 }, { -2642, 3195 }, { -3502, 2458 }, { -3686, 1229 } } },
+            { points = { { -680, 3480 }, { -650, 2765 }, { -620, 2350 }, { -380, 1850 }, { -135, 983 }, { -135, 123 }, { -135, -860 }, { 61, -1640 }, { 330, -2230 }, { 760, -2990 } } },
         },
         stations = {
             { name = 'Hoofdstad', x = -123, z = -2888 },
@@ -101,7 +102,7 @@ Presets['greatlake'] = {
             city = { least = 11, most = 16 },
             town = { least = 6, most = 9 },
             countrytown = { least = 4, most = 6 },
-            forest_countrytown = { least = 2, most = 3 },
+            forest_countrytown = { least = 4, most = 5 },    -- from 4 on the generator tries again with less room instead of leaving it out
         },
     },
     traders = 'everywhere',     -- all five: the game gives every biome one trader of its own

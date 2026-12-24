@@ -15,6 +15,11 @@ Config = {
     -- as JSON in base64. It goes over everything above.
     Settings = '',
 
+    -- How the bridges of the roads look (server/bridges.lua). Change them whenever you like: they are laid again at every start.
+    -- Over = metres of deck past both ends, Wall and Rail = heights at the sides, Posts and Lamps = metres between two of them (Lamps 0: none),
+    -- Pier = thickness of the pillars, Dash = metres from one white dash to the next. Bridges = false when the world is made: plain blocks.
+    Bridges = { Over = 2.5, Wall = 0.8, Rail = 1.15, Posts = 2.5, Lamps = 32, LampHeight = 7, Pier = 1.5, Dash = 9 },
+
     -- What players read at the rim of the world. {seconds} is the time that is left.
     Texts = {
         title = 'TURN BACK',

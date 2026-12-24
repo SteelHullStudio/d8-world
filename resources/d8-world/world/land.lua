@@ -117,6 +117,14 @@ end)
 
 -- The Dutch way: a village street has a cycle lane and a pavement on both sides. 'highway' and 'provincial' come with the core.
 if drawing and drawing.roads and RegisterRoadKind then
+    -- plain blocks only, inside the bridge that server/bridges.lua lays over them (an older Day8Core refuses the word cover: it keeps its own bridges)
+    if RegisterBridgeKind and Config.Bridges ~= false then
+        pcall(function()
+            RegisterBridgeKind('highway', { cover = true, clear = 4, thick = 2, span = 24, between = 13, walk = 3 })
+            RegisterBridgeKind('provincial', { cover = true, clear = 4, thick = 1, span = 20, between = 16, walk = 2 })
+            RegisterBridgeKind('low', { cover = true, clear = 1, thick = 1, span = 14, between = 16, walk = 1 })
+        end)
+    end
     RegisterRoadKind('village', { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } }, { radius = 40, climb = 0.08 })
 end
 
