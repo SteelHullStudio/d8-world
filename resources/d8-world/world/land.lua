@@ -1,8 +1,9 @@
 local P, name = WorldSettings(print)
-local island = P.island and P.island.on and P.island
+local drawing = P.drawing
+local island = not drawing and P.island and P.island.on and P.island
 local edge = P.edge and P.edge.on and P.edge
 local rim = P.rim and P.rim.on and P.rim
-local lakes = not island and P.lakes and P.lakes.count > 0 and P.lakes
+local lakes = not island and not drawing and P.lakes and P.lakes.count > 0 and P.lakes
 local kept = 0       -- metres at the edge of the world where nothing is: the deadly rim and its warning, set in 'land'
 
 -- Which of the small islands are green, and which have a building: the largest first, every other one green.
@@ -23,7 +24,8 @@ local function laid(strip, small)
     for _, b in ipairs{ 'burnt_forest', 'desert', 'snow', 'wasteland' } do if not P.biomes or P.biomes[b] ~= 0 then only = false end end
     local rules = {}
     for _, i in ipairs(small) do rules[#rules + 1] = { biome = i.green and 'forest' or 'wasteland', place = around(i), coast = { -30, false } } end
-    rules[#rules + 1] = strip
+    rules[#rules + 1] = strip       -- the first rule that fits counts: the strip goes before the snow
+    if drawing and drawing.snow then rules[#rules + 1] = { biome = 'snow', above = drawing.snow, rough = drawing.ragged } end
     if only or #rules == 0 then rules[#rules + 1] = { biome = 'forest' } end
     return rules
 end
@@ -47,6 +49,7 @@ end)
 
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
+    if drawing then w:land{ height = drawing.height, water = drawing.water } end
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
     local avoid = {}
     local strip, deadly = StripWidth(P, w.size), rim and DeadlyWidth(P, w.size) or 0
@@ -110,6 +113,13 @@ AddWorldStep('land', function(w)
     end
     if #avoid > 0 then w:avoid(avoid) end
 end)
+
+-- A drawn world has its towns where the drawing has them.
+if drawing and drawing.towns then
+    AddWorldStep('first', function(w)
+        for _, t in ipairs(drawing.towns) do w:town{ x = t.x, z = t.z, radius = t.radius, kind = t.kind } end
+    end)
+end
 
 -- The city in the middle of the island, where most room is, and villages near the coast, far from each other.
 if island then

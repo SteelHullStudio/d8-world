@@ -1,0 +1,79 @@
+Presets = Presets or {}
+Presets['greatlake'] = {
+    -- How often each biome is chosen. Only what is more than 0 exists; the strip below is laid over it.
+    biomes = { forest = 100, burnt_forest = 0, desert = 0, snow = 0, wasteland = 0 },
+    land = { plains = 5, hills = 4, mountains = 0 },         -- the game's mountains are loose lumps; the real ones are below
+    water = { rivers = 0, lakes = 0, craters = 0, canyons = 0 },     -- the game's loose pieces; the real ones are below
+    borders = { north = 'land', east = 'land', south = 'land', west = 'land' },     -- no sea anywhere
+
+    island = { on = false, relief = 7 },    -- relief: metres the plains go gently up and down
+
+    -- The land comes from a drawing instead of from chance: the same world for everybody. Made by tools/land.py out of tools/sketch.py.
+    drawing = {
+        height = 'land/height.png',     -- metres x 256, 16 bit; under water it is the bed
+        water = 'land/water.png',       -- the surface, the same way; 0 = dry
+        snow = 168,                     -- metres: the snow biome lies only above this
+        ragged = 9,                     -- metres its border goes up and down
+        towns = {
+            { name = 'Hoofdstad', x = -123, z = -2888, radius = 830, kind = 'citybig' },
+            { name = 'Havenstad', x = 246, z = 2826, radius = 399, kind = 'city' },
+            { name = 'Weststad', x = -3625, z = -246, radius = 399, kind = 'city' },
+            { name = 'Ooststad', x = 3871, z = 369, radius = 384, kind = 'city' },
+            { name = 'Spoordorp', x = -1782, z = -3379, radius = 260, kind = 'town' },
+            { name = 'Rivierdorp', x = 3502, z = -3011, radius = 260, kind = 'town' },
+            { name = 'Bergdorp', x = 3133, z = 3133, radius = 260, kind = 'town' },
+            { name = 'Meerdorp', x = -2458, z = 3342, radius = 260, kind = 'town' },
+            { x = 1720, z = 4116, radius = 260, kind = 'countrytown' },
+            { x = 2642, z = -246, radius = 260, kind = 'countrytown' },
+            { x = 1229, z = -3625, radius = 260, kind = 'countrytown' },
+            { x = -1413, z = -1659, radius = 260, kind = 'countrytown' },
+            { x = -3256, z = -1659, radius = 260, kind = 'forest_countrytown' },
+            { x = -3011, z = -4485, radius = 260, kind = 'forest_countrytown' },
+            { x = 4424, z = -2703, radius = 260, kind = 'forest_countrytown' },
+            { x = -4669, z = -369, radius = 260, kind = 'forest_countrytown' },
+            { x = -4301, z = 3932, radius = 260, kind = 'forest_countrytown' },
+            { x = 3318, z = 4731, radius = 260, kind = 'forest_countrytown' },
+            { x = 4178, z = -1352, radius = 260, kind = 'countrytown' },
+        },
+    },
+    coast = { beach = true, least = 10, most = 45, cliffs = 0.2 },      -- their shores
+
+    -- The strip: wasteland along the four edges of the map. The dead come from there.
+    edge = {
+        on = true,
+        place = 'border',
+        width = 610,        -- metres of it on a world of 8192 m, on a smaller one less in proportion
+        deadly = 0.5,       -- the outer half is deadly
+        rough = 170,        -- how many metres its border goes to and fro
+        roads = false,      -- true: highways and towns may lie in it too. false: only lone ruins, with a track to them
+        buildings = 12,     -- so many ruins are tried
+        oil = true,
+    },
+    -- What the deadly part does. Who turns round at once is out before the time is up.
+    rim = {
+        on = true,
+        chunks = 22,        -- only counts when edge.deadly is 0
+        warning = 4,        -- so many chunks of 16 m before it give the warning
+        warn = true,
+        seconds = 10,       -- so long you can stay before it does harm
+        recover = 2,        -- outside it that time comes back this many times as fast
+        harm = 4,           -- health a player loses each second when the time is up, at the inner side
+        rise = 2,           -- further out up to three times as much, and more the longer it takes
+    },
+
+    towns = {
+        -- The game only allows the smallest kind of town in the forest, so without this there is no city.
+        allow = { forest = { 'forest_countrytown', 'countrytown', 'town', 'city', 'citybig' }, wasteland = {} },
+        -- From one real city down to hamlets. The largest are planned first; what finds no room is left out or gets smaller.
+        count = { citybig = 1, city = 3, town = 4, countrytown = 5, forest_countrytown = 6, roadside = 0 },
+        -- Street tiles of 150 by 150 m, without the farms around it.
+        tiles = {
+            citybig = { least = 24, most = 32 },
+            city = { least = 11, most = 16 },
+            town = { least = 6, most = 9 },
+            countrytown = { least = 4, most = 6 },
+            forest_countrytown = { least = 2, most = 3 },
+        },
+    },
+    traders = 'everywhere',     -- all five: the game gives every biome one trader of its own
+}
