@@ -21,8 +21,8 @@ local function tell(source, state, left)
 end
 
 local function look(source)
-    local ped = GetPlayerPed(source)
-    local at = ped and GetEntityCoords(ped)
+    local player = GetPlayer(source)
+    local at = player and player.position       -- nil while somebody is still coming in
     local id = at and GetPlayerSteamId(source)
     if not id then return end
     local time = used[id] or 0
@@ -49,9 +49,13 @@ local function look(source)
 end
 
 CreateThread(function()
+    local told
     while true do
         Wait(1000)
-        for _, source in ipairs(GetPlayers()) do look(source) end
+        for _, source in ipairs(GetPlayers()) do
+            local ok, why = pcall(look, source)     -- one player's trouble does not switch the rim off for everybody
+            if not ok and not told then told = true print('^1the rim: ' .. tostring(why)) end
+        end
     end
 end)
 
