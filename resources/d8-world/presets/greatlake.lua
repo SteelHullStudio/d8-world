@@ -12,6 +12,7 @@ Presets['greatlake'] = {
     drawing = {
         height = 'land/height.png',     -- metres x 256, 16 bit; under water it is the bed
         water = 'land/water.png',       -- the surface, the same way; 0 = dry
+        trees = 'land/trees.png',       -- the woods: white = dense, black = open grass
         snow = 168,                     -- metres: the snow biome lies only above this
         ragged = 9,                     -- metres its border goes up and down
         -- The railway, for d8-rails: a ring past the towns, and the line from Havenstad to Hoofdstad that joins it.
@@ -107,5 +108,6 @@ Presets['greatlake'] = {
         },
     },
     repeats = 'last',           -- no building twice before all others that fit were used
+    buildings = 'by place',     -- which ones belong where: shared/buildings.lua
     traders = 'everywhere',     -- all five: the game gives every biome one trader of its own
 }

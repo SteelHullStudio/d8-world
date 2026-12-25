@@ -46,11 +46,15 @@ AddWorldStep('setup', function(w)
     if P.traders == 'everywhere' then ask.prefabs = { { match = 'trader_*', biomes = 'any', min = 2 } } end
     w:set(ask)
     if P.repeats == 'last' and not pcall(w.set, w, { repeats = 'last' }) then print('buildings may stand there twice: that needs Day8Core 0.7.254') end
+    if P.buildings == 'by place' then
+        local done, why = pcall(w.set, w, { buildings = Config.Buildings or BuildingRules })
+        if not done then print('the rules for buildings are not used: ' .. tostring(why)) end
+    end
 end)
 
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
-    if drawing then w:land{ height = drawing.height, water = drawing.water } end
+    if drawing and not (drawing.trees and pcall(w.land, w, { height = drawing.height, water = drawing.water, trees = drawing.trees })) then w:land{ height = drawing.height, water = drawing.water } end
     if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = drawing.stations, roads = drawing.roads }) end     -- d8-rails lays them, when it is there
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
     local avoid = {}
