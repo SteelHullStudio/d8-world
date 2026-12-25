@@ -54,7 +54,7 @@ end)
 
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
-    if drawing and not (drawing.trees and pcall(w.land, w, { height = drawing.height, water = drawing.water, trees = drawing.trees })) then w:land{ height = drawing.height, water = drawing.water } end
+    if drawing and not (drawing.trees and pcall(w.land, w, { height = drawing.height, water = drawing.water, trees = drawing.trees, densest = drawing.densest })) then w:land{ height = drawing.height, water = drawing.water } end
     for _, p in ipairs(drawing and drawing.places or {}) do
         local how = { name = p.name, x = p.x, z = p.z, reach = p.reach or 350, at = 'shore' }
         for k, v in pairs(p.shape and Docks[p.shape] or {}) do how[k] = v end

@@ -13,6 +13,7 @@ Presets['greatlake'] = {
         height = 'land/height.png',     -- metres x 256, 16 bit; under water it is the bed
         water = 'land/water.png',       -- the surface, the same way; 0 = dry
         trees = 'land/trees.png',       -- the woods: white = dense, black = open grass
+        densest = 1,                    -- 0 to 1: lower makes every wood thinner, for slower PCs
         snow = 168,                     -- metres: the snow biome lies only above this
         ragged = 9,                     -- metres its border goes up and down
         -- The railway, for d8-rails: a ring past the towns, and the line from Havenstad to Hoofdstad that joins it.

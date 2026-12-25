@@ -166,7 +166,7 @@ def main(a):
         if spare: bad += 1
         lines.append(f'  {k} x {n} ({", ".join(sorted({r[4] or "wild" for r in where[n]}))}), nearest {near:.0f} m' + (f'; {len(spare)} that fit were never used, such as {sorted(spare)[0]}' if spare else '; all that fit were used'))
     print(f'{len(lines)} buildings stand there more than once, {bad} of them while another one that fits was never used'); print('\n'.join(lines[:25]))
-    if drawn: bad += land(drawn, real, all_, max(1024, 1024 * round(max(abs(v) for r in placed for v in (r[2], r[4])) * 2 / 1024 + 0.49)))
+    if drawn: bad += land(drawn, real, all_, int(re.search(r'HeightMapSize" value="(\d+)', open(os.path.join(a[1], 'map_info.xml')).read()).group(1)))
     if names: print('\n'.join(f'  {n} at {x}, {z} in {t or "wild"}' for n, p, x, z, t in real if names in n))
     return 1 if bad else 0
 
