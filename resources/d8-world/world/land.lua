@@ -55,6 +55,12 @@ end)
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
     if drawing and not (drawing.trees and pcall(w.land, w, { height = drawing.height, water = drawing.water, trees = drawing.trees })) then w:land{ height = drawing.height, water = drawing.water } end
+    for _, p in ipairs(drawing and drawing.places or {}) do
+        local how = { name = p.name, x = p.x, z = p.z, reach = p.reach or 350, at = 'shore' }
+        for k, v in pairs(p.shape and Docks[p.shape] or {}) do how[k] = v end
+        local done, why = pcall(w.poi, w, how)
+        if not done then print(p.place .. ' is left out: ' .. tostring(why)) end
+    end
     if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = drawing.stations, roads = drawing.roads }) end     -- d8-rails lays them, when it is there
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
     local avoid = {}

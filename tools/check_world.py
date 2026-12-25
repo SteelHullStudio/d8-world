@@ -3,6 +3,7 @@
     python3 tools/check_world.py <game folder> [<world folder>] [--plots] [--names <part of a name>]
 
 Without a world it only counts how many buildings of the game fit each kind of plot (--plots shows that for a world too).
+With --land <the folder land of d8-world> it also looks at the drawing: lone buildings that do not belong where they stand, and the places at the water.
 Extra buildings of a server are read when their folder is given with --more <folder>.
 """
 import glob, os, re, sys
@@ -82,7 +83,52 @@ def world(folder, all_):
     return out
 
 
+def picture(path):
+    """A grey png as rows from the south, values 0 to 1 of 8 bits or metres of 16."""
+    import struct, zlib
+    d = open(path, 'rb').read(); w, h, bits, kind = struct.unpack('>IIBB', d[16:26]); i, z = 8, b''
+    while i < len(d):
+        n = struct.unpack('>I', d[i:i + 4])[0]
+        if d[i + 4:i + 8] == b'IDAT': z += d[i + 8:i + 8 + n]
+        i += 12 + n
+    raw = zlib.decompress(z); step = bits // 8; s = w * step; last = bytearray(s); rows = []
+    for y in range(h):
+        f = raw[y * (s + 1)]; l = bytearray(raw[y * (s + 1) + 1:(y + 1) * (s + 1)])
+        if f == 1:
+            for x in range(step, s): l[x] = l[x] + l[x - step] & 255
+        elif f == 2: l = bytearray((a + b) & 255 for a, b in zip(l, last))
+        elif f == 3:
+            for x in range(s): l[x] = l[x] + ((l[x - step] if x >= step else 0) + last[x] >> 1) & 255
+        elif f == 4:
+            for x in range(s):
+                a = l[x - step] if x >= step else 0; b = last[x]; c = last[x - step] if x >= step else 0; q = a + b - c; pa, pb, pc = abs(q - a), abs(q - b), abs(q - c)
+                l[x] = l[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c) & 255
+        rows.append([l[2 * x] + l[2 * x + 1] / 256 for x in range(w)] if step == 2 else [v / 255 for v in l]); last = l
+    return rows[::-1]
+
+
+def land(folder, real, all_, size):
+    water, trees = picture(os.path.join(folder, 'water.png')), picture(os.path.join(folder, 'trees.png')); n = len(water); m = size / n
+    dot = lambda g, x, z: g[max(0, min(n - 1, int((z + size / 2) / m)))][max(0, min(n - 1, int((x + size / 2) / m)))]
+    def shore(x, z):
+        for far in range(0, 400, 8):
+            if any(dot(water, x + dx * far, z + dz * far) > 0 for dx, dz in ((1, 0), (.7, .7), (0, 1), (-.7, .7), (-1, 0), (-.7, -.7), (0, -1), (.7, -.7))): return far
+        return 999
+    wrong = []
+    for name, p, x, z, t in real:
+        if t: continue
+        wood = dot(trees, x, z)
+        if re.match('farm|barn|remnant_farm', name) and wood > .5: wrong.append(f'{name} at {x}, {z}: a farm in the woods ({wood:.1f})')
+        elif p.tags & {'downtown', 'commercial', 'industrial', 'residential'} and not p.tags & {'wilderness', 'rural', 'gateway'} and not re.match('gas_station|motel|diner|utility_waterworks', name): wrong.append(f'{name} at {x}, {z}: from the city, alone in the wild')
+    print(f'{len(wrong)} lone buildings do not belong where they stand'); print('\n'.join('  ' + w for w in wrong[:20]))
+    wet = [(n_, x, z, shore(x, z)) for n_, p, x, z, t in real if n_.startswith('docks_') or not t and shore(x, z) <= 80]
+    print(f'{len(wet)} places at the water:'); print('\n'.join(f'  {n_} at {x}, {z}: {s} m from its middle to the water' for n_, x, z, s in sorted(wet)))
+    return len(wrong)
+
+
 def main(a):
+    drawn = None
+    if '--land' in a: i = a.index('--land'); drawn = a[i + 1]; del a[i:i + 2]
     more = [];
     while '--more' in a: i = a.index('--more'); more.append(a[i + 1]); del a[i:i + 2]
     names = None
@@ -120,6 +166,7 @@ def main(a):
         if spare: bad += 1
         lines.append(f'  {k} x {n} ({", ".join(sorted({r[4] or "wild" for r in where[n]}))}), nearest {near:.0f} m' + (f'; {len(spare)} that fit were never used, such as {sorted(spare)[0]}' if spare else '; all that fit were used'))
     print(f'{len(lines)} buildings stand there more than once, {bad} of them while another one that fits was never used'); print('\n'.join(lines[:25]))
+    if drawn: bad += land(drawn, real, all_, max(1024, 1024 * round(max(abs(v) for r in placed for v in (r[2], r[4])) * 2 / 1024 + 0.49)))
     if names: print('\n'.join(f'  {n} at {x}, {z} in {t or "wild"}' for n, p, x, z, t in real if names in n))
     return 1 if bad else 0
 

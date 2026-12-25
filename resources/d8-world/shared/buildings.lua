@@ -1,6 +1,17 @@
--- Which buildings belong where, for presets with buildings = 'by place'. Your own list: Config.Buildings in config.lua, in the same form
+-- Docks: how the game's own docks stand to the water, for the places of a drawing (drawing.places) and your own w:poi.
+-- BuildingRules: which buildings belong where, for presets with buildings = 'by place'. Your own list: Config.Buildings in config.lua, in the same form
 -- (docs of Day8Core, WORLD_STAGE.md, "Buildings that belong"). Only counts when the server makes a new world.
 -- A name is the beginning of the name of a building. The first rule that holds goes first; a building named here comes only where its rule holds.
+Docks = {
+    -- below = blocks of it under the water, land = metres of the ground behind it above the water, over = the part of it that stands over water,
+    -- front = where its front door looks. Measured where the game itself has them.
+    docks_01 = { below = 9, land = 2, over = 0.5, front = 'land' },     -- bait shop with a pier
+    docks_02 = { below = 1, land = 3, over = 0.35, front = 'land' },    -- fishing village
+    docks_03 = { below = 6, land = 4, over = 0.45, front = 'land' },    -- fishery and sheds at a quay
+    docks_04 = { below = 13, over = 1, road = false },                  -- a hut on poles in the water
+    docks_05 = { below = 6, land = 1, over = 0.55, front = 'water' },   -- boats
+}
+
 BuildingRules = {
     -- outside the towns
     { at = 'wild', biome = 'snow', take = { 'lodge', 'cabin', 'ranger_station', 'site_camp', 'cave' } },
