@@ -50,7 +50,7 @@ end)
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
     if drawing then w:land{ height = drawing.height, water = drawing.water } end
-    if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = drawing.stations }) end     -- d8-rails lays them, when it is there
+    if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = drawing.stations, roads = drawing.roads }) end     -- d8-rails lays them, when it is there
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
     local avoid = {}
     local strip, deadly = StripWidth(P, w.size), rim and DeadlyWidth(P, w.size) or 0
