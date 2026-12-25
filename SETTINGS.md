@@ -123,4 +123,5 @@ Made from `d8-world/shared/options.lua`, which also does the checking.
 | `towns.tiles.oldwest.most` | number | 1 to 100 | the game's | the game's | the game's | Its largest size. From 10 on the size is always in the upper half; from 17 on the middle is a full block of streets |
 | `towns.count.roadside` | number | 0 to 100 | `6` | `6` | the game's | Single street tiles along a highway |
 | `towns.coastal` | number | 0 to 20 | the game's | `4` | the game's | How many of the villages (forest_countrytown) are looked a place for near the coast. Needs an island |
+| `repeats` | choice | last, game | the game's | the game's | the game's | last = a building comes back only when all others that fit the plot were used, and then far away. game = the way of the game itself, which only keeps two of the same 1 km apart |
 | `traders` | choice | everywhere, own biome | `"everywhere"` | `"everywhere"` | `"own biome"` | everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome |

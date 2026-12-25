@@ -106,5 +106,6 @@ Presets['greatlake'] = {
             forest_countrytown = { least = 4, most = 5 },    -- from 4 on the generator tries again with less room instead of leaving it out
         },
     },
+    repeats = 'last',           -- no building twice before all others that fit were used
     traders = 'everywhere',     -- all five: the game gives every biome one trader of its own
 }

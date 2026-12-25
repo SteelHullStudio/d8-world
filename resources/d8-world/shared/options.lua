@@ -78,6 +78,7 @@ for _, t in ipairs(TOWNS) do
 end
 add('towns.count.roadside', 'number', 0, 100, 'Single street tiles along a highway')
 add('towns.coastal', 'number', 0, 20, 'How many of the villages (forest_countrytown) are looked a place for near the coast. Needs an island')
+add('repeats', 'choice', { 'last', 'game' }, nil, 'last = a building comes back only when all others that fit the plot were used, and then far away. game = the way of the game itself, which only keeps two of the same 1 km apart')
 add('traders', 'choice', { 'everywhere', 'own biome' }, nil, 'everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome')
 
 local function sorted(t) local keys = {} for k in pairs(t) do keys[#keys + 1] = k end table.sort(keys, function(a, b) return tostring(a) < tostring(b) end) return keys end
