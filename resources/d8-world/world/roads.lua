@@ -11,9 +11,11 @@ local PAD = 34              -- the level ground round a junction: its radius
 local BRIDGE = 23           -- half the bridge over the highway: one row of pillars, in its middle
 local FREE = 6.6            -- the deck lies at least so high over the highway
 local LEAVE = 290           -- a slip road leaves the highway so far from the bridge
+local RAIL = { highway = 13.9, provincial = 8.9, village = 6.6, main = 8.5, lane = 8.5, slip = 3.8 }     -- where a guard rail stands, from the middle
 local LANE, TAPER = 150, 40 -- the extra lane before that, and how long it takes to get its width
 local BESIDE = 11.75        -- the middle of the extra lane, from the middle of the highway
 local STEEP = 9             -- a junction lies at most so much higher or lower than the bridge
+local MIDDLE = { provincial = 2.5 }     -- the middle of the lanes, metres to the right of the line of a road
 local GRADE = 0.055         -- metres up or down per metre: the end of the road that comes to a junction
 
 RegisterRoadKind('overpass', { { 'cycle', 2 }, { 'verge', 1 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 1 }, { 'cycle', 2 } }, { radius = 60, climb = 0.06 })
@@ -190,7 +192,10 @@ end
 --- One crossing. highway: the measured line it lies on; m: the metre; side: the road that comes there, from: at which end.
 local function exit_(w, c, highway, m, road, from, shapes)
     local x, y, z, h = on(highway, m)
-    local ex, ey, ez = road.line[from == 1 and 1 or #road.line - 2], road.line[from == 1 and 2 or #road.line - 1], road.line[from == 1 and 3 or #road.line]
+    local ex, ey, ez, eh = on(road, from == 1 and 0 or road.length)
+    local shift = MIDDLE[road.kind] or 0                                 -- its lanes are not in its middle: the cycle path lies on the left
+    local lx, lz = ex, ez                                                -- the end of its line, and the middle of its lanes there
+    ex, ez = ex + cos(eh) * shift, ez - sin(eh) * shift
     local away = sqrt((ex - x) ^ 2 + (ez - z) ^ 2)
     local ax, az = (ex - x) / away, (ez - z) / away                      -- from the highway to the road
     local near = ax * cos(h) - az * sin(h) > 0 and 1 or -1               -- 1: the road comes from the right of the highway's line
@@ -275,13 +280,30 @@ local function exit_(w, c, highway, m, road, from, shapes)
         table.insert(shapes[1], 1, { line = { px, py, pz, px + 0.5, py, pz }, bed = PAD * 2 + 2, side = 2.5, blend = 10 })
         -- the main road, up to the bridge
         local main = over(far - stop, py, BRIDGE, PAD - stop, sign)
-        build(main) add('main', backwards(main), { bridge = 'first', finish = circleHere and 'teeth' or 'lights', zebra = 'finish' })
-        -- and the road that comes from the land
+        build(main) add('main', backwards(main), { bridge = 'first', finish = circleHere and 'round' or 'lights' })
+        -- and the road that comes from the land goes on to the edge of the junction, in one bend
         if sign == 1 then
             local a, b = place(far + stop)
-            local join = {}
-            push(join, ex, py, ez) push(join, (ex + a) / 2, py, (ez + b) / 2) push(join, a, py, b)
-            if sqrt((ex - a) ^ 2 + (ez - b) ^ 2) > 1 then add('main', join, { finish = circleHere and 'teeth' or 'lights', zebra = 'finish', short = true }) end
+            local way = from == 1 and -1 or 1                            -- which way its line runs: 1 = to the highway
+            a, b = a + az * way * shift, b - ax * way * shift            -- the line lies left of the lanes, seen the way it runs
+            local back = max(0, min(36, road.length / 3))
+            local qx, _, qz, qh = on(road, from == 1 and back or road.length - back)
+            local ux, uz = sin(qh) * way, cos(qh) * way                  -- there, towards the highway
+            local long = sqrt((a - qx) ^ 2 + (b - qz) ^ 2)
+            local more, n = {}, max(2, ceil(long / 4))
+            for i = 0, n do
+                local s = i / n
+                local e, f, g, k = 2 * s ^ 3 - 3 * s ^ 2 + 1, s ^ 3 - 2 * s ^ 2 + s, -2 * s ^ 3 + 3 * s ^ 2, s ^ 3 - s ^ 2
+                local mx, mz = e * qx + f * ux * long + g * a - k * ax * long, e * qz + f * uz * long + g * b - k * az * long
+                local d = min(1, s * long / max(1, back))
+                local my = d < 1 and select(2, on(road, from == 1 and back * (1 - d) or road.length - back * (1 - d))) or py
+                push(more, mx, my, mz)
+            end
+            road.ends = road.ends or {}
+            road.ends[from == 1 and 1 or 2] = { back = back, line = more, finish = kind == 'round' and 'round' or 'lights' }
+            local mid = {}
+            for i = #more - 2, max(1, #more - 23), -3 do push(mid, more[i] - az * way * shift, more[i + 1], more[i + 2] + ax * way * shift) end
+            add('end', mid)
         end
         if circleHere then
             add('ring', circle(px, py, pz, 18), { closed = true })
@@ -305,10 +327,10 @@ local function exit_(w, c, highway, m, road, from, shapes)
                 local run = { 0 }
                 for i = 2, #p do run[i] = run[i - 1] + sqrt((p[i][1] - p[i - 1][1]) ^ 2 + (p[i][2] - p[i - 1][2]) ^ 2) end
                 length = run[#p]
-                local beside, off = {}, {}
+                local beside, clear = {}, nil
                 for i = 1, #p do
                     local d, where = nearest(highway, p[i][1], p[i][2], m, 460)
-                    off[i] = d
+                    if not clear and d > 18 then clear = abs(where - begin) end
                     local _, hy = on(highway, where)
                     beside[i] = hy
                     if not leave and d > 20 then leave = run[i] end
@@ -325,8 +347,8 @@ local function exit_(w, c, highway, m, road, from, shapes)
                 end
                 shapes[1][#shapes[1] + 1] = { line = line, bed = 9, side = 1.8, blend = 3 }
                 local off_ = u * right < 0                              -- the traffic on this side comes from there: this one leaves the highway
-                add('slip', off_ and line or backwards(line), { finish = off_ and (circleHere and 'teeth' or 'lights') or nil, off = off_ })
-                exits[#exits + 1] = { at = round(begin), side = right, way = u, off = off_ }
+                add('slip', off_ and line or backwards(line), { finish = off_ and (circleHere and 'round' or 'lights') or nil, off = off_ })
+                exits[#exits + 1] = { at = round(begin), side = right, way = u, off = off_, clear = round(clear or 80) }
                 if steep > 0.085 or radius < 60 then print(('exit at %d, %d: a slip road with a climb of %.1f %% and a bend of %d m'):format(x, z, steep * 100, radius)) end
             else print(('exit at %d, %d: no room for a slip road'):format(x, z)) end
         end
@@ -396,12 +418,60 @@ AddWorldStep('ground', function(w)
     end
 
     -- the paint of the game under the new roads, a little narrower than what lies over it
-    local wide = { slip = 5, main = 6.2, lane = 6.2, ring = 6.2, square = 22, patch = 6.2 }
+    local wide = { slip = 5, main = 6.6, lane = 6.6, ring = 6.2, square = 18, patch = 6.6, ['end'] = 5 }
     for _, r in ipairs(lines) do if wide[r.kind] then w:paint{ line = r.line, width = wide[r.kind], surface = 'asphalt', over = true } end end
     for _, r in ipairs(highways) do
         for _, e in ipairs(r.exits or {}) do
             w:paint{ line = lane(r, e, 0, LANE - 10, 12.6), width = 3.4, surface = 'asphalt', over = true }
         end
+    end
+
+    -- guard rails where the land beside a road lies low, and before and after a bridge
+    local function guards(r, bridges)
+        local x, out = RAIL[r.kind], {}
+        if not x then return out end
+        for side = -1, 1, 2 do
+            local need, n = {}, floor(r.length / 8)
+            for k = 0, n do
+                local px, py, pz, h = on(r, k * 8)
+                local low = 1e9
+                for off = x + 5, x + 8, 3 do low = min(low, w:height(px + cos(h) * side * off, pz - sin(h) * side * off)) end
+                need[k] = py - low > 1.8 and not w:water(px, pz)
+            end
+            for _, b in ipairs(bridges) do for k = max(0, floor((b.from - 34) / 8)), min(n, ceil((b.to + 34) / 8)) do need[k] = true end end
+            local list, last = {}, nil
+            for k = 0, n do if need[k] then
+                if last and k * 8 - last[2] < 48 then last[2] = k * 8 else last = { k * 8, k * 8 } list[#list + 1] = last end
+            end end
+            -- not where a bridge has its own, and open where a slip road leaves; beside an extra lane it stands further out
+            local holes = {}
+            for _, b in ipairs(bridges) do holes[#holes + 1] = { b.from - 1, b.to + 1 } end
+            for _, e in ipairs(r.exits or {}) do if e.side == side then
+                local a, b = e.at - e.way * e.clear, e.at + e.way * LANE
+                holes[#holes + 1] = { min(a, b), max(a, b), e }
+            end end
+            table.sort(holes, function(p, q) return p[1] < q[1] end)
+            for _, s in ipairs(list) do if s[2] - s[1] >= 16 then
+                local from, to = max(0, s[1] - 12), min(r.length, s[2] + 12)
+                for _, g in ipairs(holes) do
+                    if g[2] > from and g[1] < to then
+                        if g[1] - from > 8 then out[#out + 1] = { from = round(from), to = round(g[1]), x = side * x } end
+                        if g[3] then
+                            local e = g[3]
+                            local function piece(m1, m2, x1, x2) -- metres from where the slip road leaves
+                                local a, b = e.at + e.way * m1, e.at + e.way * m2
+                                if a > b then a, b, x1, x2 = b, a, x2, x1 end
+                                if a >= from - 40 and b <= to + 40 then out[#out + 1] = { from = round(a), to = round(b), x = side * x1, x2 = side * x2 } end
+                            end
+                            piece(4, LANE - TAPER, x + 1.5, x + 1.5) piece(LANE - TAPER, LANE, x + 1.5, x)
+                        end
+                        from = max(from, g[2])
+                    end
+                end
+                if to - from > 8 then out[#out + 1] = { from = round(from), to = round(to), x = side * x } end
+            end end
+        end
+        return out
     end
 
     -- the roads as they were laid, with their bridges, the ends in a town and the extra lanes
@@ -415,8 +485,29 @@ AddWorldStep('ground', function(w)
                 local _, to = nearest(r, b.to.x, b.to.z)
                 bridges[#bridges + 1] = { from = round(from), to = round(to) }
             end
-            add(r.kind, line, { bridges = bridges, exits = r.exits, first = gate(line[1], line[3]) and 'town' or nil, last = gate(line[#line - 2], line[#line]) and 'town' or nil })
+            local one = { bridges = bridges, exits = r.exits, rails = guards(r, bridges), first = gate(line[1], line[3]) and 'town' or nil, last = gate(line[#line - 2], line[#line]) and 'town' or nil }
+            -- the bend to the junction in place of its last metres; what is told in metres shifts with it
+            for at, e in pairs(r.ends or {}) do
+                local cut, new = {}, {}
+                local long = measured(e.line).length - e.back
+                for i = 1, r.n do local m = at == 1 and r.at[i] or r.length - r.at[i] if m > e.back + 0.5 then push(cut, r.line[i * 3 - 2], r.line[i * 3 - 1], r.line[i * 3]) end end
+                local bend = at == 1 and backwards(e.line) or e.line
+                for _, v in ipairs(at == 1 and bend or cut) do new[#new + 1] = v end
+                for _, v in ipairs(at == 1 and cut or bend) do new[#new + 1] = v end
+                line = new
+                if at == 1 then
+                    one.first = e.finish
+                    for _, b in ipairs(bridges) do b.from, b.to = round(b.from + long), round(b.to + long) end
+                    for _, g in ipairs(one.rails) do g.from, g.to = round(g.from + long), round(g.to + long) end
+                else one.last = e.finish end
+            end
+            add(r.kind, line, one)
         end
+    end
+    for i = count, 1, -1 do
+        local l = lines[i]
+        if l.kind == 'end' then table.remove(lines, i) count = count - 1       -- only paint
+        elseif RAIL[l.kind] then local m = measured(l.line) m.kind = l.kind l.rails = guards(m, {}) end
     end
     w:save('roads', { version = 2, leave = LEAVE, lane = LANE, taper = TAPER, roads = lines })
     print(('%d drawn roads and %d lines of exits for server/roads.lua'):format(#lines - count, count))

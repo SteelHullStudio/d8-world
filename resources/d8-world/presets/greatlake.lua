@@ -34,7 +34,7 @@ Presets['greatlake'] = {
             { name = 'Meerzicht', x = 150, z = 1560 },
         },
         -- Where a highway lies high enough to go over the railway on a bridge; everywhere else the line goes over the highway.
-        over = { { x = 842, z = 3448, kind = 'over_rails' } },
+        over = { { x = 842, z = 3448, kind = 'over_rails' }, { x = -820, z = 3155, kind = 'over_rails' } },
         -- Places at the water, each once. shape = how the building stands to the water (Docks in shared/buildings.lua); without it: on the bank.
         -- Left out until we have our own building for it: jachthaven, badplaats met boulevard, vuurtoren, zwemmeer, smokkelaarseiland (no road, by boat),
         -- boothuizen, watermolen, gestrand vrachtschip, scheepswerf.

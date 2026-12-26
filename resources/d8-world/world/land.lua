@@ -144,7 +144,9 @@ if drawing and drawing.roads and RegisterRoadKind then
             RegisterBridgeKind('highway', { cover = true, clear = 4, thick = 2, span = 24, between = 13, walk = 3 })
             RegisterBridgeKind('provincial', { cover = true, clear = 4, thick = 1, span = 20, between = 16, walk = 2 })
             RegisterBridgeKind('low', { cover = true, clear = 1, thick = 1, span = 14, between = 16, walk = 1 })
-            RegisterBridgeKind('over_rails', { cover = true, clear = 6, thick = 2, span = 60, between = 13, walk = 3 })      -- one span: no pillar on the track
+            -- over a railway: no pillars in the middle, where the track is
+            local over = { cover = true, clear = 6, thick = 2, span = 26, between = 13, walk = 3, odd = true }
+            if not pcall(RegisterBridgeKind, 'over_rails', over) then over.odd, over.span = nil, 60 RegisterBridgeKind('over_rails', over) end      -- an older Day8Core: one span
         end)
     end
     RegisterRoadKind('village', { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } }, { radius = 40, climb = 0.08 })

@@ -124,6 +124,7 @@ function BridgeBoxes(bridge, kind, length, at, height)
     -- pillars where the blocks have theirs, one beam over each row; and a wall of concrete under both ends
     local edge = 2.5
     local spans, count = max(1, ceil(length / kind.span)), max(2, ceil((wide - 2 * edge) / kind.between) + 1)
+    if kind.odd and spans % 2 == 0 then spans = spans + 1 end           -- none in the middle: something goes under it there
     local under = -thick - 0.32
     for row = 1, spans - 1 do
         local m = over + length * row / spans

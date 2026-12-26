@@ -1,62 +1,242 @@
--- The look of drawn roads: smooth asphalt with lines, kerbs, cycle paths, guard rails and traffic lights, laid as models along the
--- lines the world was made with (GetWorldFile('roads')). The ground under them is the game's own: that is what you walk and drive on.
-local Look = {}
+-- The look of drawn roads: smooth asphalt with worn lines, kerbs, cycle paths, pavements, guard rails, exits, roundabouts and traffic
+-- lights, laid as models along the lines the world was made with (GetWorldFile('roads'), saved by world/roads.lua). The ground under
+-- them is the game's own: that is what you walk and drive on.
+--
+-- A road is thought of from its line: x metres to the right of it. How wide its bands are and how they get narrow in front of a town
+-- is worked out the way the ground was painted.
 local file = GetWorldFile('roads')
 if not file or (Config and Config.Roads == false) then return end
+if (file.version or 1) < 2 then print('the roads of this world were made by an older version of d8-world: they stay as they are painted') return end
 
-local sin, cos, rad, deg, sqrt, atan2, max = math.sin, math.cos, math.rad, math.deg, math.sqrt, math.atan2 or math.atan, math.max
+local sin, cos, rad, deg, sqrt, atan2 = math.sin, math.cos, math.rad, math.deg, math.sqrt, math.atan2 or math.atan
+local max, min, abs, ceil, floor = math.max, math.min, math.abs, math.ceil, math.floor
 local UP, LINE = 0.05, 0.062                -- metres the asphalt and the lines lie over the ground
+local NARROWS, STREET, PATH = 70, 9, 3      -- in front of a town: over so many metres, to a street so wide, with paths at most so wide beside it
+local ROUND, BLOCKS = 9.6, 7                -- metres a cycle path ends before a roundabout (at its own ring) and before traffic lights
 
-local function band(b, material, from, to, top, m1, m2) b[#b + 1] = { material = material, x = (from + to) / 2, width = to - from, top = top or UP, height = 0.2, from = m1 or 0, to = m2 } end
-local function paint(b, x, width, m1, m2, dash) b[#b + 1] = { material = 'white', x = x, width = width, top = LINE, height = 0.02, from = m1 or 0, to = m2, every = dash, long = dash and dash / 3 } end
-local function kerb(b, x, m1, m2) band(b, 'concrete', x - 0.1, x + 0.1, 0.14, m1, m2) end
-local function guard(b, x, m1, m2)
-    b[#b + 1] = { material = 'metal', x = x, width = 0.22, top = 0.78, height = 0.32, from = m1, to = m2 }
-    b[#b + 1] = { material = 'metal', x = x, width = 0.12, top = 0.7, height = 0.8, from = m1 + 0.5, to = m2, every = 4, long = 0.12 }
+local PROFILES = {                          -- from left to right
+    highway = { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 }, { 'shoulder', 3 } },
+    provincial = { { 'cycle', 4 }, { 'verge', 4 }, { 'lane', 3 }, { 'lane', 3 }, { 'verge', 3 } },
+    village = { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } },
+}
+
+-- ---- boxes ----
+
+--- A band from x1 to x2 (left to right) over the metres m1 to m2; at m2 it may lie elsewhere (x3 to x4).
+local function band(b, material, x1, x2, top, m1, m2, x3, x4, height)
+    if m2 - m1 < 0.05 then return end
+    x3, x4 = x3 or x1, x4 or x2
+    if x2 - x1 < 0.04 and x4 - x3 < 0.04 then return end
+    local wide, wide2 = max(0.04, x2 - x1), max(0.04, x4 - x3)
+    local x, far = (x1 + x2) / 2, (x3 + x4) / 2
+    b[#b + 1] = { material = material, x = x, width = wide, x2 = far ~= x and far or nil, width2 = wide2 ~= wide and wide2 or nil, top = top or UP, height = height or (top or UP) + 0.15, from = m1, to = m2 }
+end
+--- Paint on the road: a line, or dashes of `long` metres every `every`.
+local function paint(b, x, width, m1, m2, every, long, x2)
+    if m2 - m1 < (long or 0.05) then return end
+    b[#b + 1] = { material = 'white', x = x, x2 = x2 and x2 ~= x and x2 or nil, width = width, top = LINE, height = 0.02, from = m1, to = m2, every = every, long = long }
+end
+local function kerb(b, x, m1, m2, x2) band(b, 'concrete', x - 0.1, x + 0.1, 0.14, m1, m2, x2 and x2 - 0.1, x2 and x2 + 0.1) end
+local function guard(b, g)
+    local x, x2 = g.x, g.x2 ~= g.x and g.x2 or nil
+    b[#b + 1] = { material = 'metal', x = x, x2 = x2, width = 0.1, top = 0.78, height = 0.32, from = g.from, to = g.to }
+    b[#b + 1] = { material = 'metal', x = x + (x > 0 and 0.12 or -0.12), x2 = x2 and x2 + (x > 0 and 0.12 or -0.12), width = 0.14, top = 0.72, height = 0.9, from = g.from + 0.5, to = g.to, every = 4, long = 0.12 }
+end
+--- What is left of m1 to m2 without the holes { { from, to }, ... }.
+local function without(m1, m2, holes, each)
+    table.sort(holes, function(p, q) return p[1] < q[1] end)
+    for _, h in ipairs(holes) do
+        if h[2] > m1 and h[1] < m2 then
+            if h[1] - m1 > 0.5 then each(m1, h[1]) end
+            m1 = max(m1, h[2])
+        end
+    end
+    if m2 - m1 > 0.5 then each(m1, m2) end
 end
 
-function Look.highway(b, l)
-    band(b, 'asphalt', -11.5, -1, UP, 0, l) band(b, 'asphalt', 1, 11.5, UP, 0, l) band(b, 'concrete', -1, 1, 0.1, 0, l)
-    b[#b + 1] = { material = 'concrete', x = 0, width = 0.5, top = 0.95, height = 0.9, from = 0, to = l }
-    for s = -1, 1, 2 do
-        paint(b, s * 1.4, 0.2, 0, l) paint(b, s * 5.1, 0.15, 6, l, 12) paint(b, s * 8.9, 0.2, 0, l)
-        guard(b, s * 12.1, 150, l - 150)     -- open where the exits leave
+-- ---- the bands of a road ----
+
+--- The left and right edge of every band; near: 0 in the open, 1 at a town.
+local function edges(profile, near)
+    local lanes, before, any, at = 0, 0, false, 0
+    for _, p in ipairs(profile) do at = at - p[2] / 2 if p[1] == 'lane' then lanes = lanes + p[2] end end
+    local function kept(p) return p[1] == 'lane' and p[2] * STREET / lanes or (p[1] == 'cycle' or p[1] == 'pavement') and min(p[2], PATH) or 0 end
+    for _, p in ipairs(profile) do if p[1] == 'lane' then any = true end if not any then before = before + kept(p) end end
+    local out, to = {}, -STREET / 2 - before
+    for i, p in ipairs(profile) do
+        local wide = kept(p)
+        out[i] = { at + (to - at) * near, at + p[2] + (to + wide - at - p[2]) * near }
+        at, to = at + p[2], to + wide
+    end
+    return out
+end
+
+--- Every kind of road: what lies on it from m1 to m2, p and q are its bands at both ends (the same but in front of a town).
+-- cut: the metres where the paths beside it end, at a junction
+local Look = {}
+function Look.highway(b, p, q, m1, m2, near, cut, road)
+    local open = near == 0
+    local out1, out2 = open and 0.6 or 0.35, 0.35
+    band(b, 'asphalt', p[1][1] - out1, p[3][2], UP, m1, m2, q[1][1] - (open and 0.6 or out2), q[3][2])
+    band(b, 'asphalt', p[5][1], p[7][2] + out1, UP, m1, m2, q[5][1], q[7][2] + (open and 0.6 or out2))
+    band(b, 'concrete', p[4][1], p[4][2], 0.1, m1, m2, q[4][1], q[4][2])
+    if open then -- the wall between both directions, wider at its foot
+        band(b, 'concrete', -0.35, 0.35, 0.32, m1, m2)
+        band(b, 'concrete', -0.15, 0.15, 0.92, m1, m2)
+    end
+    for side = -1, 1, 2 do
+        local i, o, l = side < 0 and 3 or 5, side < 0 and 2 or 6, side < 0 and 2 or 5
+        local e = side < 0 and 2 or 1                                      -- the edge of the inner lane at the median
+        paint(b, p[i][e] + side * 0.35, 0.2, m1, m2, nil, nil, q[i][e] + side * 0.35)
+        if near < 0.5 then paint(b, p[l][2], 0.15, m1 + (open and 3 or 0), m2, 12, 3, q[l][2]) end
+        local edge, far = p[o][side < 0 and 1 or 2], q[o][side < 0 and 1 or 2]
+        local holes = {}
+        if open then for _, x in ipairs(road.exits) do if x.side == side then holes[#holes + 1] = { min(x.at, x.at + x.way * file.lane), max(x.at, x.at + x.way * file.lane) } end end end
+        without(m1, m2, holes, function(m3, m4) paint(b, open and edge or edge - side * 0.2, 0.2, m3, m4, nil, nil, open and far or far - side * 0.2) end)
     end
 end
-function Look.slip(b, l) band(b, 'asphalt', -3, 3, UP - 0.006, 0, l) paint(b, -2.7, 0.2, 60, l) paint(b, 2.7, 0.2, 60, l) end
-function Look.main(b, l)
-    band(b, 'asphalt', -3.5, 3.5, UP, 0, l) paint(b, 0, 0.15, 3, l - 14, 9)
-    for s = -1, 1, 2 do
-        paint(b, s * 3.25, 0.15, 0, l - 9) kerb(b, s * 3.65, 0, l - 9)
-        band(b, 'red', s > 0 and 4.6 or -6.8, s > 0 and 6.8 or -4.6, UP, 0, l - 12)       -- cycle path
-        band(b, 'concrete', s > 0 and 6.9 or -8.3, s > 0 and 8.3 or -6.9, 0.12, 0, l - 12)   -- pavement
+function Look.provincial(b, p, q, m1, m2, near, cut)
+    band(b, 'asphalt', p[3][1] - 0.4, p[4][2] + 0.4, UP, m1, m2, q[3][1] - 0.4, q[4][2] + 0.4)
+    paint(b, p[3][2], 0.15, m1 + 1, m2, 12, 3, q[3][2])
+    paint(b, p[3][1] + 0.1, 0.12, m1, m2, 6, 3, q[3][1] + 0.1)
+    paint(b, p[4][2] - 0.1, 0.12, m1, m2, 6, 3, q[4][2] - 0.1)
+    -- the cycle path, for both directions, between two rows of concrete
+    local a, c = max(m1, cut[1]), min(m2, cut[2])
+    if c > a then
+        band(b, 'red', p[1][1], p[1][2], UP + 0.004, a, c, q[1][1], q[1][2])
+        band(b, 'concrete', p[1][1] - 0.14, p[1][1], 0.075, a, c, q[1][1] - 0.14, q[1][1])
+        band(b, 'concrete', p[1][2], p[1][2] + 0.14, 0.075, a, c, q[1][2], q[1][2] + 0.14)
+        paint(b, (p[1][1] + p[1][2]) / 2, 0.1, a, c, 3, 0.9, (q[1][1] + q[1][2]) / 2)
+        -- where hardly any grass is left between them there is a kerb
+        if p[2][2] - p[2][1] < 1.6 and q[2][2] - q[2][1] < 1.6 then band(b, 'concrete', p[2][1], p[2][2], 0.14, a, c, q[2][1], q[2][2]) end
     end
 end
-function Look.patch(b, l) band(b, 'asphalt', -5, 5, UP, -0.0, l) end
-function Look.ring(b, l)
-    band(b, 'asphalt', -3.6, 3.6, UP - 0.005, 0, l)
+function Look.village(b, p, q, m1, m2, near, cut)
+    band(b, 'asphalt', p[3][1], p[3][2], UP, m1, m2, q[3][1], q[3][2])
+    for side = -1, 1, 2 do
+        local c, w, inner, outer = side < 0 and 2 or 4, side < 0 and 1 or 5, side < 0 and 2 or 1, side < 0 and 1 or 2
+        band(b, 'red', p[c][1], p[c][2], UP, m1, m2, q[c][1], q[c][2])
+        paint(b, p[c][inner], 0.12, m1, m2, 3, 1.5, q[c][inner])
+        local a, d = max(m1, cut[1]), min(m2, cut[2])
+        if d > a then
+            kerb(b, p[c][outer], a, d, q[c][outer])
+            local x1, x2, x3, x4 = p[w][1], p[w][2], q[w][1], q[w][2]
+            if side < 0 then x2, x4 = x2 - 0.1, x4 - 0.1 else x1, x3 = x1 + 0.1, x3 + 0.1 end
+            band(b, 'concrete', x1, x2, 0.12, a, d, x3, x4)
+        end
+    end
+end
+
+--- What a road does in front of a junction, for who comes along the line: from metre `stop` on. x1 to x2: the lanes that come there.
+local function arrival(b, kind, stop, way, x1, x2, all1, all2)
+    local function across(material, xa, xb, m1, m2, every, wide)
+        local a, c = stop - way * m1, stop - way * m2
+        if a > c then a, c = c, a end
+        if every then for x = xa + wide / 2, xb - wide / 2 + 0.01, every do paint(b, x, wide, a, c) end else paint(b, (xa + xb) / 2, xb - xa, a, c) end
+    end
+    if kind == 'round' then
+        -- teeth before the ring and before the cyclists, and a zebra behind those
+        across('white', x1 + 0.2, x2 - 0.2, 0.5, 1.2, 0.6, 0.36)
+        across('white', x1 + 0.2, x2 - 0.2, ROUND + 0.4, ROUND + 1.1, 0.6, 0.36)
+        across('white', all1 + 0.3, all2 - 0.3, ROUND + 2.4, ROUND + 5.4, 1, 0.5)
+    else
+        across('white', all1 + 0.3, all2 - 0.3, 3, 6, 1, 0.5)
+        across('white', x1 + 0.1, x2 - 0.1, 7.2, 7.6)
+    end
+end
+
+-- ---- the parts of an exit ----
+
+function Look.slip(b, r, l)
+    band(b, 'asphalt', -3.1, 3.1, UP - 0.006, 0, l)
+    local a, c = 0, l
+    if r.finish then c = l - 1 end
+    -- on the side of the highway the line begins where the two come apart
+    paint(b, r.off and 2.7 or -2.7, 0.2, a, c) paint(b, r.off and -2.7 or 2.7, 0.2, r.off and 58 or a, r.off and c or l - 58)
+    if r.finish then arrival(b, r.finish, l, 1, -3, 3, -3, 3) end
+end
+function Look.main(b, r, l)
+    local cut = r.finish == 'round' and l - ROUND or r.finish == 'lights' and l - BLOCKS or l
+    band(b, 'asphalt', -4.1, 4.1, UP, 0, l) paint(b, 0, 0.15, 3, cut - 8, 9, 3)
+    for s = -1, 1, 2 do
+        paint(b, s * 3.65, 0.15, 0, cut) kerb(b, s * 4.2, 0, cut)
+        local function side(material, x1, x2, top) band(b, material, s > 0 and x1 or -x2, s > 0 and x2 or -x1, top, 0, cut) end
+        side('red', 5, 7, UP) side('concrete', 4.86, 5, 0.075) side('concrete', 7, 8.2, 0.12)
+    end
+    if r.finish then arrival(b, r.finish, l, 1, 0, 3.6, -4, 4) end
+end
+Look.lane = Look.main
+function Look.ring(b, r, l)
+    band(b, 'asphalt', -3.7, 3.7, UP - 0.004, 0, l)
     -- the circle runs the way the traffic goes, so its middle is on the left: a red rim for long vehicles, then the kerb
-    band(b, 'red', -5, -3.6, 0.1, 0, l) kerb(b, -5.1, 0, l) paint(b, 3.3, 0.15, 0, l, 2) paint(b, -3.4, 0.15, 0, l)
+    band(b, 'red', -5, -3.6, 0.1, 0, l) kerb(b, -5.1, 0, l) paint(b, 3.3, 0.15, 0, l, 2, 0.7) paint(b, -3.4, 0.15, 0, l)
 end
-function Look.cycle(b, l) band(b, 'red', -1.2, 1.2, UP + 0.008, 0, l) paint(b, -1.1, 0.1, 0, l, 1.5) paint(b, 1.1, 0.1, 0, l, 1.5) end
-
-local function places(line)
-    local out, length, n = {}, 0, #line / 3
-    for i = 1, n do
-        local a, c = max(1, i - 1), i < n and i + 1 or n
-        local dx, dz = line[c * 3 - 2] - line[a * 3 - 2], line[c * 3] - line[a * 3]
-        local k = #out out[k + 1], out[k + 2], out[k + 3], out[k + 4] = line[i * 3 - 2], line[i * 3 - 1], line[i * 3], deg(atan2(dx, dz))
-        if i > 1 then length = length + sqrt((line[i * 3 - 2] - line[i * 3 - 5]) ^ 2 + (line[i * 3 - 1] - line[i * 3 - 4]) ^ 2 + (line[i * 3] - line[i * 3 - 3]) ^ 2) end
+function Look.cycle(b, r, l)
+    band(b, 'red', -1.2, 1.2, UP + 0.008, 0, l) paint(b, -1.1, 0.1, 0, l, 1.5, 0.5) paint(b, 1.1, 0.1, 0, l, 1.5, 0.5)
+end
+function Look.patch(b, r, l) band(b, 'asphalt', -5, 5, UP, 0, l) end
+function Look.square(b, r, l)
+    band(b, 'concrete', -9.6, 9.6, 0.07, 0, l) kerb(b, -9.7, 0, l) kerb(b, 9.7, 0, l)
+    for s = -1, 1, 2 do -- parking places on both sides
+        b[#b + 1] = { material = 'white', x = s * 7, width = 5, top = 0.08, height = 0.02, from = 0.6, to = l, every = 2.7, long = 0.12 }
     end
-    return out, length
 end
-local function lay(p, boxes, closed) return PlaceTrackLine(p, { track = false, tolerance = 0.03, closed = closed or nil, build = boxes }) end
 
--- a pole on the right with an arm over the lane, for who comes along the line
-local function lights(p, half, back)
-    local k = #p - 3
-    local h = rad(p[k + 3]) local x, z = p[k] - sin(h) * back, p[k + 2] - cos(h) * back
-    local short = { x, p[k + 1], z, p[k + 3], x + sin(h) * 0.6, p[k + 1], z + cos(h) * 0.6, p[k + 3] }
+-- ---- lines ----
+
+--- A road cut into its stretches of land: { places = { x, y, z, yaw, ... }, from, to, metre = function(m) }. gaps: { { from, to }, ... } in metres.
+local function stretches(line, gaps, closed)
+    local n, at = floor(#line / 3), { 0 }
+    for i = 2, n do at[i] = at[i - 1] + sqrt((line[i * 3 - 2] - line[i * 3 - 5]) ^ 2 + (line[i * 3] - line[i * 3 - 3]) ^ 2) end
+    local out = {}
+    without(0, at[n], gaps, function(a, b)
+        local points = {}
+        local function point(m)
+            local i = 1
+            while i < n - 1 and at[i + 1] < m do i = i + 1 end
+            local t = at[i + 1] > at[i] and (m - at[i]) / (at[i + 1] - at[i]) or 0
+            local q = i * 3
+            points[#points + 1] = { line[q - 2] + (line[q + 1] - line[q - 2]) * t, line[q - 1] + (line[q + 2] - line[q - 1]) * t, line[q] + (line[q + 3] - line[q]) * t, m }
+        end
+        if a == 0 and b == at[n] then for i = 1, n do points[i] = { line[i * 3 - 2], line[i * 3 - 1], line[i * 3], at[i] } end
+        else
+            point(a)
+            for i = 1, n do if at[i] > a + 0.3 and at[i] < b - 0.3 then points[#points + 1] = { line[i * 3 - 2], line[i * 3 - 1], line[i * 3], at[i] } end end
+            point(b)
+        end
+        local places, long = {}, { 0 }
+        for i, p in ipairs(points) do
+            local u, v = points[max(1, i - 1)], points[min(#points, i + 1)]
+            if closed and i == 1 then u = points[#points - 1] elseif closed and i == #points then v = points[2] end
+            local k = #places
+            places[k + 1], places[k + 2], places[k + 3], places[k + 4] = p[1], p[2], p[3], deg(atan2(v[1] - u[1], v[3] - u[3]))
+            if i > 1 then local w = points[i - 1] long[i] = long[i - 1] + sqrt((p[1] - w[1]) ^ 2 + (p[2] - w[2]) ^ 2 + (p[3] - w[3]) ^ 2) end
+        end
+        --- metres along the drawing of the road to metres along this piece, which climbs
+        local function metre(m)
+            if m <= a then return 0 elseif m >= b then return long[#points] end
+            local lo, hi = 1, #points
+            while hi - lo > 1 do local c = floor((lo + hi) / 2) if points[c][4] <= m then lo = c else hi = c end end
+            local d = points[hi][4] - points[lo][4]
+            return long[lo] + (d > 0 and (m - points[lo][4]) / d or 0) * (long[hi] - long[lo])
+        end
+        out[#out + 1] = { places = places, from = a, to = b, metre = metre }
+    end)
+    return out, at[n]
+end
+
+local laid, metres, count = 0, 0, 0
+local function lay(places, boxes, closed)
+    if #boxes == 0 or #places < 8 then return true end
+    local pieces, wrong = PlaceTrackLine(places, { track = false, tolerance = 0.03, closed = closed or nil, build = boxes })
+    if pieces then laid, count = laid + 1, count + #boxes end
+    return pieces, wrong
+end
+
+-- a pole on the right with an arm over the lane, for who comes along the line; stop: the place { x, y, z, yaw } of the stop line
+local function lights(x, y, z, yaw, half)
+    local h = rad(yaw)
+    local short = { x, y, z, yaw, x + sin(h) * 0.6, y, z + cos(h) * 0.6, yaw }
     local b, pole = {}, half + 0.9
     local function box(m, x_, w, top, tall, long) b[#b + 1] = { material = m, x = x_, width = w, top = top, height = tall, from = 0.3, to = 0.3, every = 1, long = long } end
     box('metal', pole, 0.18, 5.6, 5.6, 0.18) box('metal', pole - 2, 4, 5.6, 0.14, 0.14)
@@ -86,27 +266,138 @@ local function corners(line)
     end end
 end
 
-CreateThread(function()
-    local laid, metres = 0, 0
-    for i, r in ipairs(file.roads or {}) do
-        local p, l = places(r.line)
-        local b = {}
-        if Look[r.kind] then
-            Look[r.kind](b, l)
-            local half = r.kind == 'main' and 3.5 or 3
-            if r.zebra then for x = -half + 0.5, half - 0.4, 1 do paint(b, x, 0.5, l - 8, l - 5) end end
-            local stop = r.zebra and l - 9.5 or l - 5.5
-            if r.finish == 'lights' then paint(b, half / 2 + 0.05, half - 0.4, stop, stop + 0.4)
-            elseif r.finish == 'teeth' then for x = 0.4, half - 0.3, 0.6 do paint(b, x, 0.35, l - 1.4, l - 0.7) end end
-            local pieces, wrong = lay(p, b, r.closed)
-            if pieces then laid, metres = laid + 1, metres + l else print(('road %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
-            if r.finish == 'lights' then
-                local ok, why = lights(p, half, l - stop + 0.6)
-                if not ok then print(('no traffic light at road %d: %s'):format(i, tostring(why))) end
+--- The metres of a road that something else lays: a level crossing of the railway (d8-rails saves them with the world).
+local crossings = GetWorldFile('railcrossings')
+local function railway(line)
+    local out, n = {}, floor(#line / 3)
+    for _, c in ipairs(type(crossings) == 'table' and crossings.crossings or {}) do
+        local q = type(c) == 'table' and c.road
+        if type(q) == 'table' and #q >= 6 then
+            local found = {}
+            for e = 1, 2 do
+                local x, z, best, where, at = q[e == 1 and 1 or #q - 2], q[e == 1 and 3 or #q], 4, nil, 0
+                for i = 1, n - 1 do
+                    local ax, az = line[i * 3 - 2], line[i * 3]
+                    local dx, dz = line[i * 3 + 1] - ax, line[i * 3 + 3] - az
+                    local l = dx * dx + dz * dz
+                    local t = l > 0 and max(0, min(1, ((x - ax) * dx + (z - az) * dz) / l)) or 0
+                    local d = (ax + dx * t - x) ^ 2 + (az + dz * t - z) ^ 2
+                    if d < best then best, where = d, at + sqrt(l) * t end
+                    at = at + sqrt(l)
+                end
+                found[e] = where
             end
-            if r.kind == 'patch' then corners(r.line) end
-            Wait(0)
+            if found[1] and found[2] then out[#out + 1] = { min(found[1], found[2]), max(found[1], found[2]) } end
         end
     end
-    print(('%d roads with a model, %d m'):format(laid, metres))
+    return out
+end
+
+--- One drawn road: every stretch of land, with the narrow ends in front of towns.
+local function drawn(r)
+    local profile, look = PROFILES[r.kind], Look[r.kind]
+    local gaps, total = railway(r.line), 0
+    for i = 4, #r.line - 2, 3 do total = total + sqrt((r.line[i] - r.line[i - 3]) ^ 2 + (r.line[i + 2] - r.line[i - 1]) ^ 2) end
+    local first, last = total, 0                                        -- the first and last bridge: it narrows behind them
+    for _, b in ipairs(r.bridges or {}) do
+        gaps[#gaps + 1] = { b.from - 2.2, b.to + 2.2 }                  -- the deck lies on the road a little way
+        first, last = min(first, b.from), max(last, b.to)
+    end
+    local long1, long2 = r.first == 'town' and min(NARROWS, first) or 0, r.last == 'town' and min(NARROWS, total - last) or 0
+    local function near(m)
+        local t = 0
+        if long1 > 1 then t = max(t, 1 - m / long1) end
+        if long2 > 1 then t = max(t, 1 - (total - m) / long2) end
+        return t * t * (3 - 2 * t)
+    end
+    local function ends(kind) return kind == 'round' and ROUND or kind == 'lights' and BLOCKS or 0 end
+    local cut = { ends(r.first), total - ends(r.last) }
+    for _, s in ipairs(stretches(r.line, gaps)) do
+        local b, stops = {}, { s.from }
+        local function stop(m) if m > s.from + 0.5 and m < s.to - 0.5 then stops[#stops + 1] = m end end
+        if long1 > 1 then for k = 1, 7 do stop(long1 * k / 7) end end
+        if long2 > 1 then for k = 7, 1, -1 do stop(total - long2 * k / 7) end end
+        table.sort(stops)
+        stops[#stops + 1] = s.to
+        local M = s.metre
+        local road = { exits = {} }
+        for _, e in ipairs(r.exits or {}) do if e.at > s.from and e.at < s.to then road.exits[#road.exits + 1] = { at = M(e.at), way = e.way, side = e.side } end end
+        local cuts = { cut[1] > 0 and M(cut[1]) or 0, M(cut[2]) }
+        for i = 1, #stops - 1 do
+            local n1, n2 = near(stops[i]), near(stops[i + 1])
+            look(b, edges(profile, n1), edges(profile, n2), M(stops[i]), M(stops[i + 1]), max(n1, n2) < 1e-6 and 0 or max(0.001, max(n1, n2)), cuts, road)
+        end
+        -- the extra lane at an exit: more asphalt, blocks between the lanes, its own edge line
+        for _, e in ipairs(road.exits) do
+            local s0, tap, far = e.side, file.lane - file.taper, file.lane
+            local function part(m1, m2, x1, x2, how)
+                local a, c = e.at + e.way * m1, e.at + e.way * m2
+                if a > c then a, c, x1, x2 = c, a, x2, x1 end
+                how(max(0, a), min(M(s.to), c), x1, x2)
+            end
+            local function wide(a, c, x1, x2) if s0 > 0 then band(b, 'asphalt', 13.4, x1, UP - 0.002, a, c, 13.4, x2) else band(b, 'asphalt', -x1, -13.4, UP - 0.002, a, c, -x2, -13.4) end end
+            local function edge(a, c, x1, x2) paint(b, s0 * x1, 0.2, a, c, nil, nil, s0 * x2) end
+            part(-20, tap, 14.8, 14.8, wide) part(tap, far, 14.8, 13.6, wide)
+            part(0, tap, 13.6, 13.6, edge) part(tap, far, 13.6, 10, edge)
+            part(0, far - 12, 10, 10, function(a, c) paint(b, s0 * 10, 0.35, a, c, 4, 1.4) end)
+        end
+        for _, g in ipairs(r.rails or {}) do
+            local a, c = max(g.from, s.from, long1 > 1 and long1 + 2 or 0), min(g.to, s.to, long2 > 1 and total - long2 - 2 or total)
+            if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
+        end
+        local p = edges(profile, 0)
+        local i1, i2 = 0, 0
+        for i, v in ipairs(profile) do if v[1] == 'lane' then i1 = i1 == 0 and i or i1 i2 = i end end
+        local x1, x2 = p[i1][1], p[i2][2]
+        local mid = (x1 + x2) / 2
+        if s.from == 0 and ends(r.first) > 0 then arrival(b, r.first, 0, -1, x1, i1 == i2 and x2 or mid, x1, x2) end
+        if s.to > total - 0.1 and ends(r.last) > 0 then arrival(b, r.last, M(total), 1, i1 == i2 and x1 or mid, x2, x1, x2) end
+        local ok, wrong = lay(s.places, b)
+        if not ok then print(('%s of %d m is not there: %s'):format(r.kind, total, tostring(wrong))) end
+    end
+    metres = metres + total
+    -- the traffic lights of the road that comes from the land
+    for e = 1, 2 do
+        if (e == 1 and r.first or r.last) == 'lights' and e == 2 then
+            local k = #r.line
+            local h = atan2(r.line[k - 2] - r.line[k - 5], r.line[k] - r.line[k - 3])
+            local x = PROFILES[r.kind] and r.kind == 'provincial' and 5.5 or 4
+            lights(r.line[k - 2] - sin(h) * 7.9, r.line[k - 1], r.line[k] - cos(h) * 7.9, deg(h), x)
+        elseif (e == 1 and r.first or r.last) == 'lights' then
+            local l = r.line
+            local h = atan2(l[1] - l[4], l[3] - l[6])
+            lights(l[1] - sin(h) * 7.9, l[2], l[3] - cos(h) * 7.9, deg(h), r.kind == 'provincial' and 0.5 or 4)
+        end
+    end
+end
+
+CreateThread(function()
+    for i, r in ipairs(file.roads or {}) do
+        local ok, wrong = true, nil
+        if PROFILES[r.kind] then drawn(r)
+        elseif Look[r.kind] then
+            local gaps, total = {}, 0
+            for k = 4, #r.line - 2, 3 do total = total + sqrt((r.line[k] - r.line[k - 3]) ^ 2 + (r.line[k + 2] - r.line[k - 1]) ^ 2) end
+            if r.bridge == 'first' then gaps[1] = { -1, 2.2 } elseif r.bridge == 'last' then gaps[1] = { total - 2.2, total + 1 } end
+            for _, s in ipairs(stretches(r.line, gaps, r.closed)) do
+                local b, M = {}, s.metre
+                Look[r.kind](b, r, M(s.to))
+                for _, g in ipairs(r.rails or {}) do
+                    local a, c = max(g.from, s.from), min(g.to, s.to - (r.finish and 16 or 0))
+                    if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
+                end
+                ok, wrong = lay(s.places, b, r.closed)
+            end
+            metres = metres + total
+            if r.finish == 'lights' then
+                local k = #r.line
+                local h = atan2(r.line[k - 2] - r.line[k - 5], r.line[k] - r.line[k - 3])
+                lights(r.line[k - 2] - sin(h) * 7.9, r.line[k - 1], r.line[k] - cos(h) * 7.9, deg(h), r.kind == 'slip' and 3 or 4)
+            end
+            if r.kind == 'patch' then corners(r.line) end
+        end
+        if not ok then print(('road %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
+        Wait(0)
+    end
+    print(('%.1f km of road with a model: %d pieces of road, %d parts'):format(metres / 1000, laid, count))
 end)
