@@ -342,6 +342,23 @@ local function railway(line)
     return out
 end
 
+--- Street lamps: along a village road on both sides in turns, along a highway at its exits: two arms on a pole in the median.
+local function lamps(b, r, s, M, road)
+    if Config and Config.Lamps == false then return end
+    local long = M(s.to)
+    if r.kind == 'village' then
+        for side = -1, 1, 2 do
+            if long > 60 then thing(b, { model = LAMP, x = side * 6.5, yaw = side * 90, from = side < 0 and 12 or 48, to = long - 6, every = 72, away = 260 }) end
+        end
+    elseif r.kind == 'highway' and road.exits[1] then
+        local a, c = long, 0
+        for _, e in ipairs(road.exits) do a, c = min(a, e.at, e.at + e.way * file.lane), max(c, e.at, e.at + e.way * file.lane) end
+        a, c = max(6, a - 100), min(long - 6, c + 100)
+        b[#b + 1] = { material = 'metal', x = 0, width = 0.2, top = 9, height = 8.2, from = a, to = c, every = 46, long = 0.2 }
+        thing(b, { model = HEADS, x = 0, up = 9, from = a, to = c, every = 46, away = 420 })
+    end
+end
+
 --- One drawn road: every stretch of land, with the narrow ends in front of towns.
 local function drawn(r)
     local profile, look = PROFILES[r.kind], Look[r.kind]
@@ -394,6 +411,7 @@ local function drawn(r)
             local a, c = max(g.from, s.from, long1 > 1 and long1 + 2 or 0), min(g.to, s.to, long2 > 1 and total - long2 - 2 or total)
             if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
         end
+        lamps(b, r, s, M, road)
         local p = edges(profile, 0)
         local i1, i2 = 0, 0
         for i, v in ipairs(profile) do if v[1] == 'lane' then i1 = i1 == 0 and i or i1 i2 = i end end

@@ -21,10 +21,12 @@ Config = {
     Bridges = { Over = 2.5, Wall = 0.8, Rail = 1.15, Posts = 2.5, Lamps = 32, LampHeight = 7, Pier = 1.5, Dash = 9 },
 
     -- The colour of the beaches, in worlds that have them: what the game's orange desert ground (layer 7) is multiplied with. false: as the game has it.
-    Beach = { layer = 7, r = 1.3, g = 1.1, b = 0.84, saturation = 0.35 },
+    Beach = { layer = 7, r = 1.5, g = 1.55, b = 1.3, saturation = 0.32 },
 
     -- The smooth models of drawn roads (asphalt, lines, kerbs, cycle paths, guard rails, lights). false: only the ground.
     Roads = true,
+    -- Street lamps along village roads and at the exits of highways.
+    Lamps = true,
 
     -- What players read at the rim of the world. {seconds} is the time that is left.
     Texts = {
