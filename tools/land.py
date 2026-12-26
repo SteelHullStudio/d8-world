@@ -4,7 +4,7 @@ import ast, json, math, random, struct, sys, time
 from array import array
 from multiprocessing import get_context
 from PIL import Image, ImageMath, ImageFilter
-SRC, OUT = sys.argv[1], sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; WORLD = 12288; SEA = 60.0; t0 = time.time()
+SRC, OUT = sys.argv[1], sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 2048; WORLD = 12288; SEA = 60.0; FACE = 4.0; t0 = time.time()
 want = {'WATER', 'ISLES', 'LAKES', 'MOUNT', 'RAIL', 'LINK', 'ROADS', 'TOWNS', 'SHORE'}
 for node in ast.parse(open(SRC).read()).body:                       # the layout has one home: the sketch
     if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') in want: globals()[node.targets[0].id] = ast.literal_eval(node.value)
@@ -45,7 +45,9 @@ def row(j):
         else:
             p = (a3 + a1 * .35 + 1) * 3.4; fl = math.floor(p); fr = p - fl
             hard = sm((a4 * 1.2 + a5 * .8 + .34) / .45)                  # 0 = a long ramp, 1 = a rock face
-            wide = .34 - .315 * hard; s = sm((fr - (.92 - wide)) / wide)
+            # never narrower than a few pixels, or it becomes a row of teeth: how much p changes over one pixel
+            gx = f3[k + (i < N - 1)] - f3[k - (i > 0)] + .35 * (f1[k + (i < N - 1)] - f1[k - (i > 0)]); up, dn = k - N * (j > 0), k + N * (j < N - 1); gy = f3[dn] - f3[up] + .35 * (f1[dn] - f1[up])
+            wide = min(.9, max(.34 - .315 * hard, FACE * math.hypot(gx, gy) * 1.7)); s = sm((fr - (.92 - wide)) / wide)
             land = max(0, fl + s) * 11.5 + a4 * 5 + a5 * 2.2
             near = sm(mt / (330 + 600 * max(0, a3 + .45))) ** .9                # the shore climbs to the plateaus, wide in bays
             h = SEA + .6 + min(mt, 40) * .045 + max(0, land) * near + m * 128 * sm(d / .02) + f6[k] * .35 * near

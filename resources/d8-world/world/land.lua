@@ -50,7 +50,7 @@ end)
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
     if drawing then w:land{ height = drawing.height, water = drawing.water } end
-    if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = drawing.stations, roads = drawing.roads }) end     -- d8-rails lays them, when it is there
+    if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = drawing.stations, roads = drawing.roads, over = drawing.over }) end     -- d8-rails lays them, when it is there
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
     local avoid = {}
     local strip, deadly = StripWidth(P, w.size), rim and DeadlyWidth(P, w.size) or 0
@@ -123,6 +123,7 @@ if drawing and drawing.roads and RegisterRoadKind then
             RegisterBridgeKind('highway', { cover = true, clear = 4, thick = 2, span = 24, between = 13, walk = 3 })
             RegisterBridgeKind('provincial', { cover = true, clear = 4, thick = 1, span = 20, between = 16, walk = 2 })
             RegisterBridgeKind('low', { cover = true, clear = 1, thick = 1, span = 14, between = 16, walk = 1 })
+            RegisterBridgeKind('over_rails', { cover = true, clear = 6, thick = 2, span = 60, between = 13, walk = 3 })      -- one span: no pillar on the track
         end)
     end
     RegisterRoadKind('village', { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } }, { radius = 40, climb = 0.08 })
