@@ -45,11 +45,32 @@ AddWorldStep('setup', function(w)
     end
     if P.traders == 'everywhere' then ask.prefabs = { { match = 'trader_*', biomes = 'any', min = 2 } } end
     w:set(ask)
+    if P.repeats == 'last' and not pcall(w.set, w, { repeats = 'last' }) then print('buildings may stand there twice: that needs Day8Core 0.7.254') end
+    if P.buildings == 'by place' then
+        local done, why = pcall(w.set, w, { buildings = Config.Buildings or BuildingRules })
+        if not done then print('the rules for buildings are not used: ' .. tostring(why)) end
+        done, why = pcall(w.set, w, { quarters = Config.Quarters or QuarterRules })
+        if not done then print('the quarters of the towns are left to the game: ' .. tostring(why)) end
+    end
 end)
 
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
-    if drawing then w:land{ height = drawing.height, water = drawing.water } end
+    if drawing and not (drawing.trees and pcall(w.land, w, { height = drawing.height, water = drawing.water, trees = drawing.trees, densest = drawing.densest })) then w:land{ height = drawing.height, water = drawing.water } end
+    for _, p in ipairs(drawing and drawing.places or {}) do
+        local how = { name = p.name, x = p.x, z = p.z, reach = p.reach or 350, at = 'shore' }
+        for k, v in pairs(p.shape and Docks[p.shape] or {}) do how[k] = v end
+        local done, why = pcall(w.poi, w, how)
+        if not done then print(p.place .. ' is left out: ' .. tostring(why)) end
+    end
+    if drawing and drawing.rails and w.mark then
+        for _, r in ipairs(drawing.rails) do
+            local line = {}
+            for _, p in ipairs(r.points) do line[#line + 1] = p[1]; line[#line + 1] = p[2] end
+            if r.closed then line[#line + 1] = r.points[1][1]; line[#line + 1] = r.points[1][2] end
+            w:mark{ name = 'rail', line = line }
+        end
+    end
     if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = drawing.stations, roads = drawing.roads, over = drawing.over }) end     -- d8-rails lays them, when it is there
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
     local avoid = {}

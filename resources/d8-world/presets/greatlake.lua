@@ -12,6 +12,8 @@ Presets['greatlake'] = {
     drawing = {
         height = 'land/height.png',     -- metres x 256, 16 bit; under water it is the bed
         water = 'land/water.png',       -- the surface, the same way; 0 = dry
+        trees = 'land/trees.png',       -- the woods: white = dense, black = open grass
+        densest = 1,                    -- 0 to 1: lower makes every wood thinner, for slower PCs
         snow = 168,                     -- metres: the snow biome lies only above this
         ragged = 9,                     -- metres its border goes up and down
         -- The railway, for d8-rails: a ring past the towns, and the line from Havenstad to Hoofdstad that joins it.
@@ -33,6 +35,25 @@ Presets['greatlake'] = {
         },
         -- Where a highway lies high enough to go over the railway on a bridge; everywhere else the line goes over the highway.
         over = { { x = 842, z = 3448, kind = 'over_rails' } },
+        -- Places at the water, each once. shape = how the building stands to the water (Docks in shared/buildings.lua); without it: on the bank.
+        -- Left out until we have our own building for it: jachthaven, badplaats met boulevard, vuurtoren, zwemmeer, smokkelaarseiland (no road, by boat),
+        -- boothuizen, watermolen, gestrand vrachtschip, scheepswerf.
+        places = {
+            { place = 'haven met kade en loodsen', x = 553, z = 2028, name = 'docks_03', shape = 'docks_03' },
+            { place = 'vissersdorp', x = -2765, z = 922, name = 'docks_02', shape = 'docks_02' },
+            { place = 'hengelsportwinkel', x = -4030, z = 0, name = 'docks_01', shape = 'docks_01' },
+            { place = 'veerhuis en aanlegsteiger', x = 369, z = -799, name = 'docks_05', shape = 'docks_05' },
+            { place = 'visstek met steigers', x = 3871, z = -3379, name = 'docks_04', shape = 'docks_04' },
+            { place = 'meerhotel', x = 2359, z = 307, name = 'lodge_01' },
+            { place = 'waterzuivering', x = 2519, z = -2765, name = 'utility_waterworks_01' },
+            { place = 'legerpost bij de rivier', x = 4977, z = -2114, name = 'army_camp_08' },
+            { place = 'camping aan het meer', x = -3011, z = -1536, name = 'site_camp_01' },
+            { place = 'camping aan het meer', x = -3011, z = -1536, name = 'site_camp_05' },
+            { place = 'camping aan het meer', x = -3011, z = -1536, name = 'site_camp_09' },
+            { place = 'blokhutten met steiger', x = -860, z = 860, name = 'cabin_06' },
+            { place = 'blokhutten met steiger', x = -860, z = 860, name = 'cabin_10' },
+            { place = 'berghut aan het bergmeer', x = -3957, z = 3539, name = 'cabin_20' },
+        },
         towns = {
             { name = 'Hoofdstad', x = -123, z = -2888, radius = 830, kind = 'citybig' },
             { name = 'Havenstad', x = 246, z = 2826, radius = 399, kind = 'city' },
@@ -117,5 +138,7 @@ Presets['greatlake'] = {
             forest_countrytown = { least = 4, most = 5 },    -- from 4 on the generator tries again with less room instead of leaving it out
         },
     },
+    repeats = 'last',           -- no building twice before all others that fit were used
+    buildings = 'by place',     -- which ones belong where: shared/buildings.lua
     traders = 'everywhere',     -- all five: the game gives every biome one trader of its own
 }
