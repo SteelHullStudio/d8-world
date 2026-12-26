@@ -174,7 +174,7 @@ end
 function Look.cycle(b, r, l)
     band(b, 'red', -1.2, 1.2, UP + 0.008, 0, l) paint(b, -1.1, 0.1, 0, l, 1.5, 0.5) paint(b, 1.1, 0.1, 0, l, 1.5, 0.5)
 end
-function Look.patch(b, r, l) band(b, 'asphalt', -5, 5, UP, 0, l) end
+function Look.patch(b, r, l) band(b, 'asphalt', -5.7, 5.7, UP - 0.003, 0, l) end
 function Look.square(b, r, l)
     band(b, 'concrete', -9.6, 9.6, 0.07, 0, l) kerb(b, -9.7, 0, l) kerb(b, 9.7, 0, l)
     for s = -1, 1, 2 do -- parking places on both sides

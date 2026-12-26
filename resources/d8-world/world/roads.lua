@@ -200,7 +200,9 @@ local function exit_(w, c, highway, m, road, from, shapes)
     local ax, az = (ex - x) / away, (ez - z) / away                      -- from the highway to the road
     local near = ax * cos(h) - az * sin(h) > 0 and 1 or -1               -- 1: the road comes from the right of the highway's line
     local function place(v) return x + ax * v, z + az * v end
-    local jx, jz = place(away - 24)
+    -- how far from the middle of the junction its line ends: its cycle path stops at the ring for cyclists, 30 m from the middle
+    local gap = not c.to and (c.near or 'round') == 'round' and 32 or 24
+    local jx, jz = place(away - gap)
     local kx, kz = place(-SIDE)
     local deck, ny, fy
     if c.to then
@@ -273,7 +275,7 @@ local function exit_(w, c, highway, m, road, from, shapes)
 
     local exits = highway.exits or {}
     highway.exits = exits
-    for _, side in ipairs({ { near, jx, jz, ny, c.near or 'round', 1, away - 24 }, { -near, kx, kz, fy, c.far or 'round', -1, SIDE } }) do
+    for _, side in ipairs({ { near, jx, jz, ny, c.near or 'round', 1, away - gap }, { -near, kx, kz, fy, c.far or 'round', -1, SIDE } }) do
         local right, px, pz, py, kind, sign, far = side[1], side[2], side[3], side[4], side[5], side[6], side[7]
         local circleHere = kind == 'round'
         local stop = circleHere and 21.6 or 4.6
