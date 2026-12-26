@@ -427,6 +427,12 @@ AddWorldStep('ground', function(w)
             w:paint{ line = lane(r, e, 0, LANE - 10, 12.6), width = 3.4, surface = 'asphalt', over = true }
         end
     end
+    -- nothing grows through them, and trees and wrecks stay beside them; the drawn roads themselves have this from the game (RegisterRoadKind)
+    if w.clear then
+        local bare = { slip = 8, main = 17.4, lane = 17.4, ring = 11.4, cycle = 3.4, square = 20.6, patch = 12.4, ['end'] = 6 }
+        for _, r in ipairs(lines) do if bare[r.kind] then w:clear{ line = r.line, width = bare[r.kind], beside = r.kind == 'ring' and 9 or 6 } end end
+        for _, r in ipairs(highways) do for _, e in ipairs(r.exits or {}) do w:clear{ line = lane(r, e, -8, LANE, 14.5), width = 6, beside = 6 } end end
+    end
 
     -- guard rails where the land beside a road lies low, and before and after a bridge
     local function guards(r, bridges)
