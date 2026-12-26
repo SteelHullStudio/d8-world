@@ -24,6 +24,33 @@ BuildingRules = {
     -- in the towns the game keeps shops, offices, factories and houses apart itself. Villages have far more plots than there are houses for them.
     { at = 'countryresidential', also = 'residential', never = 'house_modern' },
     { at = 'residential', also = 'countryresidential', never = 'trailer' },
-    { at = 'rural', also = 'countryresidential', never = { 'prison', 'trailer' } },
+    { at = 'rural', also = 'countryresidential', never = 'trailer' },
     { at = 'commercial', also = 'countrytown' },
+    -- The capital: every landmark once and only here, the tallest in the middle, and harder the nearer the middle (tier).
+    { at = 'downtown', towns = 'citybig', centre = { 0, 235 }, most = 1, take = 'skyscraper_01' },
+    { at = 'downtown', towns = 'citybig', centre = { 0, 235 }, most = 1, take = 'skyscraper_03' },
+    { at = 'downtown', towns = 'citybig', centre = { 0, 235 }, most = 4, take = { 'skyscraper_04', 'hotel_ostrich', 'skyscraper_02', 'theater_stage' } },
+    { at = 'downtown', towns = 'citybig', centre = { 235, 5000 }, most = 2, take = { 'courthouse', 'church_01' } },
+    { at = 'downtown', towns = 'citybig', centre = { 0, 235 }, tier = { 4, 5 } },
+    { at = 'downtown', towns = 'citybig', centre = { 235, 5000 }, tier = { 3, 4 } },
+    { at = 'commercial', towns = 'citybig', most = 3, take = { 'hospital', 'football_stadium', 'apartments_06' } },
+    { at = 'commercial', towns = 'citybig', centre = { 0, 480 }, tier = { 3, 5 } },
+    { at = 'industrial', towns = 'citybig', most = 2, take = { 'factory_01', 'factory_02' } },
+    { at = 'rural', towns = 'citybig', most = 2, take = { 'prison', 'school_01' } },
+    { at = 'residential', towns = 'citybig', centre = { 400, 5000 }, tier = { 0, 2 } },
+}
+
+-- Which part of a town is what: { towns = kinds of town, district = ..., where }. The first rule that holds takes a street tile (150 m), what is left becomes
+-- the district of the last rule. centre = metres from the middle, side = degrees (0 north, 90 east), near = a line, here the railway. Your own: Config.Quarters.
+QuarterRules = {
+    { towns = 'citybig', district = 'downtown', centre = { 0, 235 } },                          -- the towers
+    { towns = 'citybig', district = 'industrial', centre = { 235, 5000 }, side = { 78, 138 } },   -- east, at the railway
+    { towns = 'citybig', district = 'commercial', centre = { 235, 640 }, side = { 338, 78 } },    -- north: the station and the hospital
+    { towns = 'citybig', district = 'rural', centre = { 400, 5000 }, side = { 180, 236 }, most = 2 },    -- south-west: the prison and the school at the edge
+    { towns = 'citybig', district = 'downtown', centre = { 235, 480 }, side = { 222, 270 } },     -- west: courthouse and offices
+    { towns = 'citybig', district = 'residential' },
+    { towns = 'city', district = 'downtown', centre = { 0, 120 }, most = 3 },
+    { towns = { 'city', 'town' }, district = 'industrial', near = { 'rail', 400 }, centre = { 120, 5000 }, most = 3 },
+    { towns = { 'city', 'town' }, district = 'commercial', centre = { 0, 260 }, most = 4 },
+    { towns = { 'city', 'town' }, district = 'residential' },
 }

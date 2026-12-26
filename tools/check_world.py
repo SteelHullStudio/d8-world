@@ -10,7 +10,7 @@ import glob, os, re, sys
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 
-SKIP = re.compile(r'filler|rubble|crater_|^part_|_part_|^rwg_tile|^sign_|^street_|^bridge_|^road_|^parking_lot|^deco_|^d8_road')
+SKIP = re.compile(r'filler|rubble|crater_|lot_vacant|^part_|_part_|^rwg_tile|^sign_|^street_|^bridge_|^road_|^parking_lot|^deco_|^d8_road')
 UNUSED = {'navonly', 'devonly', 'testonly', 'biomeonly'}
 
 

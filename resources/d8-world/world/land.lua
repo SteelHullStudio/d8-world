@@ -49,6 +49,8 @@ AddWorldStep('setup', function(w)
     if P.buildings == 'by place' then
         local done, why = pcall(w.set, w, { buildings = Config.Buildings or BuildingRules })
         if not done then print('the rules for buildings are not used: ' .. tostring(why)) end
+        done, why = pcall(w.set, w, { quarters = Config.Quarters or QuarterRules })
+        if not done then print('the quarters of the towns are left to the game: ' .. tostring(why)) end
     end
 end)
 
@@ -60,6 +62,14 @@ AddWorldStep('land', function(w)
         for k, v in pairs(p.shape and Docks[p.shape] or {}) do how[k] = v end
         local done, why = pcall(w.poi, w, how)
         if not done then print(p.place .. ' is left out: ' .. tostring(why)) end
+    end
+    if drawing and drawing.rails and w.mark then
+        for _, r in ipairs(drawing.rails) do
+            local line = {}
+            for _, p in ipairs(r.points) do line[#line + 1] = p[1]; line[#line + 1] = p[2] end
+            if r.closed then line[#line + 1] = r.points[1][1]; line[#line + 1] = r.points[1][2] end
+            w:mark{ name = 'rail', line = line }
+        end
     end
     if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = drawing.stations, roads = drawing.roads }) end     -- d8-rails lays them, when it is there
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
