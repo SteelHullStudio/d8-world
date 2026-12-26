@@ -302,7 +302,7 @@ local function exit_(w, c, highway, m, road, from, shapes)
                 push(more, mx, my, mz)
             end
             road.ends = road.ends or {}
-            road.ends[from == 1 and 1 or 2] = { back = back, line = more, finish = kind == 'round' and 'round' or 'lights' }
+            road.ends[from == 1 and 1 or 2] = { back = back, line = more, way = way, finish = kind == 'round' and 'round' or 'lights' }
             local mid = {}
             for i = #more - 2, max(1, #more - 23), -3 do push(mid, more[i] - az * way * shift, more[i + 1], more[i + 2] + ax * way * shift) end
             add('end', mid)
@@ -430,8 +430,28 @@ AddWorldStep('ground', function(w)
     -- nothing grows through them, and trees and wrecks stay beside them; the drawn roads themselves have this from the game (RegisterRoadKind)
     if w.clear then
         local bare = { slip = 8, main = 17.4, lane = 17.4, ring = 11.4, cycle = 3.4, square = 20.6, patch = 12.4, ['end'] = 6 }
-        for _, r in ipairs(lines) do if bare[r.kind] then w:clear{ line = r.line, width = bare[r.kind], beside = r.kind == 'ring' and 9 or 6 } end end
+        for _, r in ipairs(lines) do
+            if r.kind == 'patch' then -- with the pavement round its corners
+                local l = r.line
+                local dx, dz = l[4] - l[1], l[6] - l[3]
+                w:clear{ line = { l[1] - dx, l[2], l[3] - dz, l[4] + dx, l[5], l[6] + dz }, width = 22, beside = 4 }
+            elseif bare[r.kind] then w:clear{ line = r.line, width = bare[r.kind], beside = r.kind == 'ring' and 9 or 6 } end
+        end
         for _, r in ipairs(highways) do for _, e in ipairs(r.exits or {}) do w:clear{ line = lane(r, e, -8, LANE, 14.5), width = 6, beside = 6 } end end
+        -- the last bit of a road from the land has a line of its own: its cycle path too stays bare
+        for _, r in ipairs(others) do
+            for _, e in pairs(r.ends or {}) do
+                if r.kind == 'provincial' then
+                    local p = {}
+                    for i = 1, #e.line - 2, 3 do
+                        local j, k = max(1, i - 3), min(#e.line - 2, i + 3)
+                        local h = atan2(e.line[k] - e.line[j], e.line[k + 2] - e.line[j + 2])
+                        push(p, e.line[i] - cos(h) * 6.5 * e.way, e.line[i + 1], e.line[i + 2] + sin(h) * 6.5 * e.way)
+                    end
+                    w:clear{ line = p, width = 5, beside = 5 }
+                else w:clear{ line = e.line, width = 13, beside = 5 } end
+            end
+        end
     end
 
     -- guard rails where the land beside a road lies low, and before and after a bridge

@@ -14,6 +14,12 @@ local UP, LINE = 0.05, 0.062                -- metres the asphalt and the lines 
 local NARROWS, STREET, PATH = 70, 9, 3      -- in front of a town: over so many metres, to a street so wide, with paths at most so wide beside it
 local ROUND, BLOCKS = 9.6, 7                -- metres a cycle path ends before a roundabout (at its own ring) and before traffic lights
 
+-- things of the game itself
+local RAIL = 'game:Entities/OutdoorDecor/guardRailStraightLongPrefab.prefab'
+local LAMP = 'game:Entities/Electrical/lightStreetClassicPrefab.prefab'          -- a street lamp of 5 m that stands by itself
+local HEADS = 'game:Entities/Lighting/lightStreetLamp02Prefab.prefab'            -- lamps on arms, for a pole of our own
+local SIGNAL = 'game:Entities/StreetSigns/trafficLightPrefab.prefab'
+
 local PROFILES = {                          -- from left to right
     highway = { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 }, { 'shoulder', 3 } },
     provincial = { { 'cycle', 4 }, { 'verge', 4 }, { 'lane', 3 }, { 'lane', 3 }, { 'verge', 3 } },
@@ -37,10 +43,11 @@ local function paint(b, x, width, m1, m2, every, long, x2)
     b[#b + 1] = { material = 'white', x = x, x2 = x2 and x2 ~= x and x2 or nil, width = width, top = LINE, height = 0.02, from = m1, to = m2, every = every, long = long }
 end
 local function kerb(b, x, m1, m2, x2) band(b, 'concrete', x - 0.1, x + 0.1, 0.14, m1, m2, x2 and x2 - 0.1, x2 and x2 + 0.1) end
+--- The game's own things along the road: every player's game puts them there itself, near that player.
+local function thing(b, t) b.things = b.things or {} b.things[#b.things + 1] = t end
 local function guard(b, g)
-    local x, x2 = g.x, g.x2 ~= g.x and g.x2 or nil
-    b[#b + 1] = { material = 'metal', x = x, x2 = x2, width = 0.1, top = 0.78, height = 0.32, from = g.from, to = g.to }
-    b[#b + 1] = { material = 'metal', x = x + (x > 0 and 0.12 or -0.12), x2 = x2 and x2 + (x > 0 and 0.12 or -0.12), width = 0.14, top = 0.72, height = 0.9, from = g.from + 0.5, to = g.to, every = 4, long = 0.12 }
+    local s = g.x > 0 and 1 or -1
+    thing(b, { model = RAIL, x = g.x, x2 = g.x2, yaw = s * -90, from = g.from, to = g.to, away = 300 })     -- the beam on the side of the road, the posts behind it
 end
 --- What is left of m1 to m2 without the holes { { from, to }, ... }.
 local function without(m1, m2, holes, each)
@@ -226,44 +233,86 @@ local function stretches(line, gaps, closed)
 end
 
 local laid, metres, count = 0, 0, 0
+local MOST = 16                              -- rows of things along one line
 local function lay(places, boxes, closed)
-    if #boxes == 0 or #places < 8 then return true end
-    local pieces, wrong = PlaceTrackLine(places, { track = false, tolerance = 0.03, closed = closed or nil, build = boxes })
-    if pieces then laid, count = laid + 1, count + #boxes end
-    return pieces, wrong
+    local things = boxes.things or {}
+    -- a circle is a little longer than the straight bits it was measured with: what goes all the way round has no end
+    if closed then for _, v in ipairs(boxes) do if not v.every then v.to = v.to + 1 end end end
+    boxes.things = nil
+    if #places < 8 or #boxes == 0 and #things == 0 then return true end
+    local pieces, wrong
+    for k = 1, max(1, ceil(#things / MOST)) do
+        local rows = {}
+        for i = (k - 1) * MOST + 1, min(#things, k * MOST) do rows[#rows + 1] = things[i] end
+        pieces, wrong = PlaceTrackLine(places, { track = false, tolerance = 0.03, closed = closed or nil, build = k == 1 and #boxes > 0 and boxes or nil, props = #rows > 0 and rows or nil })
+        if not pieces then return pieces, wrong end
+    end
+    laid, count = laid + 1, count + #boxes
+    return pieces
 end
 
--- a pole on the right with an arm over the lane, for who comes along the line; stop: the place { x, y, z, yaw } of the stop line
+-- a pole on the right with an arm over the lane and two lights of the game on it, for who comes along the line; x, y, z, yaw: the place of the stop line
 local function lights(x, y, z, yaw, half)
     local h = rad(yaw)
     local short = { x, y, z, yaw, x + sin(h) * 0.6, y, z + cos(h) * 0.6, yaw }
     local b, pole = {}, half + 0.9
     local function box(m, x_, w, top, tall, long) b[#b + 1] = { material = m, x = x_, width = w, top = top, height = tall, from = 0.3, to = 0.3, every = 1, long = long } end
-    box('metal', pole, 0.18, 5.6, 5.6, 0.18) box('metal', pole - 2, 4, 5.6, 0.14, 0.14)
-    for _, at in ipairs({ { pole, 3.4 }, { pole - 3.4, 5.5 } }) do
-        box('metal', at[1], 0.42, at[2], 1.15, 0.3)
-        box('red', at[1], 0.24, at[2] - 0.1, 0.24, 0.36) box('yellow', at[1], 0.24, at[2] - 0.45, 0.24, 0.36) box('metal', at[1], 0.24, at[2] - 0.8, 0.24, 0.36)
+    box('metal', pole, 0.18, 5.9, 5.9, 0.18) box('metal', pole - 1.8, 3.6, 5.9, 0.14, 0.14)
+    for _, at in ipairs({ { pole, 2.5 }, { pole - 3.4, 4.8 } }) do
+        thing(b, { model = SIGNAL, x = at[1], up = at[2], yaw = 180, every = 1, from = 0.22, to = 0.3, away = 220 })
     end
     return lay(short, b)
 end
 
--- the four round corners of a crossing, 6 m, along the short line over its middle
-local function corners(line)
+-- the corners of a crossing: a kerb that goes round from the one road to the other, with pavement behind it up to the zebras.
+-- line: the short line over its middle, the way the road from the highway comes; arms: 3 or 4; ahead: what the fourth is, and on which
+-- side of it its cycle path lies (1: right, seen along the line)
+local SIDE, ASIDE, TURN, BEGIN, END = 4.2, 3.5, 6, 11.7, 10.9      -- metres from the middle to the kerbs of both roads, their round, where they begin and end
+local function corners(line, arms, ahead, cycles)
     local n = #line
     local mx, y, mz = (line[1] + line[n - 2]) / 2, line[2], (line[3] + line[n]) / 2
     local h = atan2(line[n - 2] - line[1], line[n] - line[3])
     local fx, fz, rx, rz = sin(h), cos(h), cos(h), -sin(h)
-    for _, f in ipairs({ -1, 1 }) do for _, r in ipairs({ -1, 1 }) do
-        local x, z = mx + fx * f * 9.5 + rx * r * 9, mz + fz * f * 9.5 + rz * r * 9
-        local middle, p = atan2(mz - z, mx - x), {}
-        for i = 0, 8 do
-            local a = middle + rad(-50 + i * 12.5)
-            local k = #p p[k + 1], p[k + 2], p[k + 3], p[k + 4] = x + cos(a) * 7.4, y, z + sin(a) * 7.4, deg(atan2(-sin(a), cos(a)))
+    local function along(points, wide, left)
+        local p, l = {}, 0
+        for i, v in ipairs(points) do
+            local a, c = points[max(1, i - 1)], points[min(#points, i + 1)]
+            local dx, dz = fx * (c[1] - a[1]) + rx * (c[2] - a[2]), fz * (c[1] - a[1]) + rz * (c[2] - a[2])
+            local k = #p
+            p[k + 1], p[k + 2], p[k + 3], p[k + 4] = mx + fx * v[1] + rx * v[2], y, mz + fz * v[1] + rz * v[2], deg(atan2(dx, dz))
+            if i > 1 then l = l + sqrt((v[1] - points[i - 1][1]) ^ 2 + (v[2] - points[i - 1][2]) ^ 2) end
         end
-        local b, l = {}, 7.4 * rad(100)
-        band(b, 'asphalt', -1.4, 1.4, UP - 0.012, 0, l) kerb(b, -1.4, 0.6, l - 0.6)
+        local b = {}
+        band(b, 'asphalt', left and -0.1 or -2.2, left and 2.2 or 0.1, UP - 0.012, 0, l) kerb(b, 0, 0, l)
+        if left then band(b, 'concrete', -wide, -0.1, 0.12, 0, l) else band(b, 'concrete', 0.1, wide, 0.12, 0, l) end
         lay(p, b)
-    end end
+    end
+    for _, f in ipairs({ -1, 1 }) do
+        if f > 0 and arms == 3 then along({ { ASIDE, -END }, { ASIDE, 0 }, { ASIDE, END } }, 1.9, true)      -- nothing ahead: straight on
+        else
+            for _, r in ipairs({ -1, 1 }) do
+                local points = { { f * BEGIN, r * SIDE } }
+                for i = 0, 8 do
+                    local a = rad(i * 11.25)
+                    points[#points + 1] = { f * (ASIDE + TURN - TURN * sin(a)), r * (SIDE + TURN - TURN * cos(a)) }
+                end
+                points[#points + 1] = { f * ASIDE, r * END }
+                along(points, f < 0 and 4 or ahead == 'provincial' and (cycles == r and 5.8 or 1.5) or 1.9, f * r > 0)
+            end
+        end
+    end
+end
+--- What comes to a crossing from the other side: its kind and the side of its cycle path.
+local function fourth(line)
+    local n = #line
+    local mx, mz = (line[1] + line[n - 2]) / 2, (line[3] + line[n]) / 2
+    for _, r in ipairs(file.roads) do
+        if PROFILES[r.kind] then
+            local l = r.line
+            if r.last == 'lights' and (l[#l - 2] - mx) ^ 2 + (l[#l] - mz) ^ 2 < 64 then return r.kind, 1 end
+            if r.first == 'lights' and (l[1] - mx) ^ 2 + (l[3] - mz) ^ 2 < 64 then return r.kind, -1 end
+        end
+    end
 end
 
 --- The metres of a road that something else lays: a level crossing of the railway (d8-rails saves them with the world).
@@ -379,7 +428,14 @@ CreateThread(function()
             local gaps, total = {}, 0
             for k = 4, #r.line - 2, 3 do total = total + sqrt((r.line[k] - r.line[k - 3]) ^ 2 + (r.line[k + 2] - r.line[k - 1]) ^ 2) end
             if r.bridge == 'first' then gaps[1] = { -1, 2.2 } elseif r.bridge == 'last' then gaps[1] = { total - 2.2, total + 1 } end
-            for _, s in ipairs(stretches(r.line, gaps, r.closed)) do
+            local line = r.line
+            if r.kind == 'patch' then -- it reaches a little way under the roads that come to it
+                local l, n = r.line, #r.line
+                local k = 0.7 / max(1, total)
+                local dx, dz = (l[n - 2] - l[1]) * k, (l[n] - l[3]) * k
+                line = { l[1] - dx, l[2], l[3] - dz, l[n - 2] + dx, l[n - 1], l[n] + dz }
+            end
+            for _, s in ipairs(stretches(line, gaps, r.closed)) do
                 local b, M = {}, s.metre
                 Look[r.kind](b, r, M(s.to))
                 for _, g in ipairs(r.rails or {}) do
@@ -394,7 +450,7 @@ CreateThread(function()
                 local h = atan2(r.line[k - 2] - r.line[k - 5], r.line[k] - r.line[k - 3])
                 lights(r.line[k - 2] - sin(h) * 7.9, r.line[k - 1], r.line[k] - cos(h) * 7.9, deg(h), r.kind == 'slip' and 3 or 4)
             end
-            if r.kind == 'patch' then corners(r.line) end
+            if r.kind == 'patch' then corners(r.line, r.arms, fourth(r.line)) end
         end
         if not ok then print(('road %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
         Wait(0)
