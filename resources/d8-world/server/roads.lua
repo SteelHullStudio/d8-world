@@ -16,8 +16,9 @@ local ROUND, BLOCKS = 9.6, 7                -- metres a cycle path ends before a
 
 -- things of the game itself
 local RAIL = 'game:Entities/OutdoorDecor/guardRailStraightLongPrefab.prefab'
-local LAMP = 'game:Entities/Electrical/lightStreetClassicPrefab.prefab'          -- a street lamp of 5 m that stands by itself
-local HEADS = 'game:Entities/Lighting/lightStreetLamp02Prefab.prefab'            -- lamps on arms, for a pole of our own
+-- A lamp on an arm of 3.75 m to its left, for a pole of our own. It lights 40 m of road. The lantern that stands by itself (lightStreetClassicPrefab)
+-- is off in the game's own model and lights 5 m, and the head with two arms (lightStreetLamp02Prefab) has a lamp in one of them only.
+local LAMP = 'game:Entities/Lighting/lightStreetLamp01Prefab.prefab'
 local SIGNAL = 'game:Entities/StreetSigns/trafficLightPrefab.prefab'
 
 local PROFILES = {                          -- from left to right
@@ -360,14 +361,18 @@ local function lamps(b, r, s, M, road)
     local long = M(s.to)
     if r.kind == 'village' then
         for side = -1, 1, 2 do
-            if long > 60 then thing(b, { model = LAMP, x = side * 6.5, yaw = side * 90, from = side < 0 and 12 or 48, to = long - 6, every = 72, away = 260 }) end
+            if long > 60 then
+                local from = side < 0 and 12 or 48
+                b[#b + 1] = { material = 'metal', x = side * 6.5, width = 0.16, top = 7, height = 7.2, from = from, to = long - 6, every = 72, long = 0.16 }
+                thing(b, { model = LAMP, x = side * 6.5, up = 7, yaw = side < 0 and 180 or 0, from = from, to = long - 6, every = 72, away = 260, lit = 'night' })
+            end
         end
     elseif r.kind == 'highway' and road.exits[1] then
         local a, c = long, 0
         for _, e in ipairs(road.exits) do a, c = min(a, e.at, e.at + e.way * file.lane), max(c, e.at, e.at + e.way * file.lane) end
         a, c = max(6, a - 100), min(long - 6, c + 100)
         b[#b + 1] = { material = 'metal', x = 0, width = 0.2, top = 9, height = 8.2, from = a, to = c, every = 46, long = 0.2 }
-        thing(b, { model = HEADS, x = 0, up = 9, from = a, to = c, every = 46, away = 420 })
+        for yaw = 0, 180, 180 do thing(b, { model = LAMP, x = 0, up = 9, yaw = yaw, from = a, to = c, every = 46, away = 420, lit = 'night' }) end
     end
 end
 
