@@ -1,6 +1,6 @@
-# d8-world: the settings, for the launcher (24 December 2026)
+# The settings of d8-world
 
-Tested outside the game through a real day8.cfg (24 Dec). Not yet used by a server. `d8-world/` in this folder is the resource.
+For the owner of a server, and for programs such as the Day8 launcher that write them. In `config.lua` of the resource you set the same things by hand: `Preset` and `Change`.
 
 ## How to write them
 One line in `day8.cfg`:
@@ -14,7 +14,7 @@ d8-world.Settings "eyJwcmVzZXQiOiJncmVlbi1pc2xhbmQiLCJjaGFuZ2UiOnsid2F0ZXIiOnsic
 - Order: the preset, then `Change` in the owner's config.lua, then this line. So write only what the owner changed in the launcher, not every setting.
 - The name of the line is the usual `<resource>.<field>` of day8.cfg; the core needed no change. An empty value or no line = no changes.
 - Wrong or unknown: a line in the server log that names the setting, what it may be and what was given; the value that was there stays. Checking
-  before writing is still better: `d8-world-options.json` in this folder has the same list for a program (path, kind, low, high, whole, choices, default, text).
+  before writing is still better: the list below says what each may be.
 - `number`: whole unless it says it may have a fraction. `names`: a list of names; `[]` = none. "the game's" = d8-world asks nothing.
 
 ## When they count
@@ -23,6 +23,15 @@ something (after a restart), and `edge.oil` in places where nobody has been yet.
 
 ## Presets
 `heartland` (the default: land to the edge, wasteland all round, its outer half deadly), `green-island` (an island in the sea), `vanilla` (the game's own world, nothing asked).
+
+Two more are **drawn maps**: the seed only decides the details, the lakes, towns, roads and railway lie where the file says.
+
+| Preset | `world_size` | What it is |
+|---|---|---|
+| `greatlake` | 12288 | our own map: a great river with a lake, a capital, 18 towns and villages, highways and a railway |
+| `example` | 6144 | a small map in one file, to make your own from: `docs/MAKE_A_MAP.md` |
+
+Any file in `presets/` adds one. It may say `base = 'the name of another preset'`: what it does not say itself is then as that one has it. The columns below are of the presets that are not drawn.
 
 ## The list
 Made from `d8-world/shared/options.lua`, which also does the checking.
