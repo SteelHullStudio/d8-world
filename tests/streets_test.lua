@@ -1,0 +1,203 @@
+-- luajit tests/streets_test.lua resources/d8-world: the streets of made-up towns, with a stand-in for the world step. They meet, square to each other; from every way
+-- into a town you get to every other; houses stand beside the streets and not on them, nor on each other; what stands along a street keeps off its lanes and its cycle
+-- path; and the same seed gives the same town. Measured with arithmetic of its own, not with that of the scripts.
+local root = arg[1] or 'resources/d8-world'
+local sin, cos, sqrt, abs, floor, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.max, math.min, math.pi
+local fails = 0
+local function check(ok, what) if ok then print('ok   ' .. what) else fails = fails + 1 print('FAIL ' .. what) end end
+
+local steps = {}
+function AddWorldStep(name, f) steps[name] = steps[name] or {} table.insert(steps[name], f) end
+dofile(root .. '/config.default.lua')
+dofile(root .. '/shared/options.lua')
+for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dofile(root .. '/presets/' .. p .. '.lua') end
+Config = Config or {}
+Config.Preset = 'greatlake'
+for _, f in ipairs{ 'shared/streets', 'shared/strips', 'world/streets', 'world/furniture' } do dofile(root .. '/' .. f .. '.lua') end
+local T = 150
+
+--- A town of columns by rows squares with a road from outside at each of its sides: { kind, side, column or row, begins there }.
+local function Town(kind, columns, rows, roads, seed)
+    local at, squares, laid = {}, {}, {}
+    local X, Z = -300, 450
+    for i = 0, columns - 1 do for j = 0, rows - 1 do
+        local edge = i == 0 or j == 0 or i == columns - 1 or j == rows - 1
+        local middle = i == floor(columns / 2) and j == floor(rows / 2)
+        local q = { x = X + i * T, y = 60, z = Z + j * T, own = true, district = middle and (kind == 'countrytown' and 'countrytown' or 'downtown') or edge and (kind == 'countrytown' and 'countryresidential' or 'residential') or 'commercial' }
+        at[i .. ',' .. j] = q squares[#squares + 1] = q
+    end end
+    for i = 0, columns - 1 do for j = 0, rows - 1 do
+        local q = at[i .. ',' .. j]
+        for name, o in pairs{ north = at[i .. ',' .. j + 1] or false, south = at[i .. ',' .. j - 1] or false, east = at[i + 1 .. ',' .. j] or false, west = at[i - 1 .. ',' .. j] or false } do if o then q[name] = 'street' end end
+    end end
+    local WAY = { north = { 0, 1 }, south = { 0, -1 }, east = { 1, 0 }, west = { -1, 0 } }
+    for _, r in ipairs(roads) do
+        local dx, dz = WAY[r[2]][1], WAY[r[2]][2]
+        local i, j = dx > 0 and columns - 1 or dx < 0 and 0 or r[3], dz > 0 and rows - 1 or dz < 0 and 0 or r[3]
+        local q = at[i .. ',' .. j]
+        q[r[2]] = 'road'
+        local x, z, l = q.x + T / 2 + dx * T / 2, q.z + T / 2 + dz * T / 2, {}
+        for k = 0, 40 do local m = (r[4] and k or 40 - k) * 5 l[#l + 1], l[#l + 2], l[#l + 3] = x + dx * m, 60, z + dz * m end
+        laid[#laid + 1] = { kind = r[1], line = l }
+    end
+    return { town = { id = 1, type = kind, x = X + columns * T / 2, z = Z + rows * T / 2, squares = squares }, laid = laid, seed = seed }
+end
+
+--- Both steps for one town: what they asked for.
+local function Make(world)
+    local out = { plots = {}, blocks = {}, files = {}, tiles = 0 }
+    local w = { seed = world.seed }
+    function w:laid() return world.laid end
+    function w:towns() return { world.town } end
+    function w:tile(t) out.tiles = out.tiles + 1 for _, p in ipairs(t.plots or {}) do out.plots[#out.plots + 1] = { x = p.x, z = p.z, width = p.size or p.width, depth = p.size or p.depth } end end
+    function w:save(name, t) out.files[name] = t end
+    function w:load(name) return out.files[name] end
+    function w:buildings() local list = {} for i, p in ipairs(out.plots) do list[i] = { kind = 'house', x = p.x, z = p.z, width = p.width, depth = p.depth } end return list end
+    function w:block(b) out.blocks[#out.blocks + 1] = b end
+    function w:biome() return 'forest' end
+    function w:shape() end
+    function w:paint() end
+    function w:clear() end
+    for _, name in ipairs{ 'towns', 'ground' } do for _, f in ipairs(steps[name]) do f(w) end end
+    out.streets = Street.Plan(w)
+    out.lines = {}
+    Street.Boxes(out.streets, Street.Rules().lower, function(places, boxes) out.lines[#out.lines + 1] = { places, boxes } end)
+    return out
+end
+
+-- ---- measuring ----
+
+local HARD = { lane = true, brick = true, cycle = true, pavement = true, parking = true, kerb = true }
+local ON = { lane = true, brick = true, cycle = true }
+--- Every piece of those kinds over every stretch of its line: each(what, x, z of its begin, its way, from, to in metres from there, its middle and width at both)
+local function Pieces(out, kinds, each)
+    for _, l in ipairs(out.lines) do
+        local p, at = l[1], 0
+        for i = 1, #p - 7, 4 do
+            local dx, dz = p[i + 4] - p[i], p[i + 6] - p[i + 2]
+            local long = sqrt(dx * dx + dz * dz)
+            for _, b in ipairs(l[2]) do
+                if kinds[b.what] then
+                    local from, to = max(b.from, at), min(b.to, at + long)
+                    if to - from > 0.01 then
+                        local function mix(a, c, m) return a + ((c or a) - a) * (m - b.from) / max(1e-6, b.to - b.from) end
+                        each(b.what, p[i], p[i + 2], dx / long, dz / long, from - at, to - at, mix(b.x, b.x2, from), mix(b.width, b.width2, from), mix(b.x, b.x2, to), mix(b.width, b.width2, to))
+                    end
+                end
+            end
+            at = at + long
+        end
+    end
+end
+local function Curve(c)        -- a street as places a metre or so apart
+    local out = {}
+    for i = 1, #c - 7, 6 do
+        for k = i == 1 and 0 or 1, 40 do
+            local t = k / 40 local u = 1 - t
+            out[#out + 1] = { u ^ 3 * c[i] + 3 * u * u * t * c[i + 2] + 3 * u * t * t * c[i + 4] + t ^ 3 * c[i + 6], u ^ 3 * c[i + 1] + 3 * u * u * t * c[i + 3] + 3 * u * t * t * c[i + 5] + t ^ 3 * c[i + 7] }
+        end
+    end
+    return out
+end
+local function Near(l, x, z)
+    local best, way = 1e9, 0
+    for i = 1, #l - 1 do
+        local ax, az, dx, dz = l[i][1], l[i][2], l[i + 1][1] - l[i][1], l[i + 1][2] - l[i][2]
+        local n = max(1e-9, dx * dx + dz * dz)
+        local t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / n))
+        local d = sqrt((ax + dx * t - x) ^ 2 + (az + dz * t - z) ^ 2)
+        if d < best then best, way = d, math.atan2(dx, dz) end
+    end
+    return best, way
+end
+local function Text(t)
+    if type(t) ~= 'table' then return tostring(t) end
+    local keys = {} for k in pairs(t) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    for i, k in ipairs(keys) do keys[i] = tostring(k) .. '=' .. Text(t[k]) end
+    return '{' .. table.concat(keys, ',') .. '}'
+end
+
+-- what may stand on a lane: cars, wrecks and what people left
+local loose, stands = {}, {}
+for what, t in pairs(Street.Rules().things) do
+    local function Names(list) for _, b in pairs(list) do if type(b) == 'table' and type(b[1]) == 'string' and type(b[2]) == 'number' then stands[b[1]] = what elseif type(b) == 'table' then Names(b) else stands[b] = what end end end
+    if what == 'car' or what == 'wreck' or what == 'litter' then for _, b in ipairs(t.blocks) do loose[type(b) == 'table' and b[1] or b] = true end else Names(t.blocks) end
+end
+
+local function Look(name, world)
+    local out = Make(world)
+    local plots, n = out.plots, 0
+    -- houses
+    local on, over, away, grid = {}, 0, 0, {}
+    for i, p in ipairs(plots) do
+        for a = floor(p.x / 25), floor((p.x + p.width) / 25) do for b = floor(p.z / 25), floor((p.z + p.depth) / 25) do local k = a * 65536 + b grid[k] = grid[k] or {} table.insert(grid[k], p) end end
+        for q = i + 1, #plots do local o = plots[q] if p.x < o.x + o.width and o.x < p.x + p.width and p.z < o.z + o.depth and o.z < p.z + p.depth then over = over + 1 end end
+    end
+    Pieces(out, HARD, function(what, x, z, dx, dz, from, to, c1, w1, c2, w2)
+        local steps = max(1, math.ceil(to - from))
+        for i = 0, steps do
+            local t = i / steps local m, c, w = from + (to - from) * t, c1 + (c2 - c1) * t, w1 + (w2 - w1) * t
+            for _, o in ipairs{ c - w / 2 + 0.3, c, c + w / 2 - 0.3 } do
+                local px, pz = x + dx * m + dz * o, z + dz * m - dx * o
+                for _, p in ipairs(grid[floor(px / 25) * 65536 + floor(pz / 25)] or {}) do
+                    if min(px - p.x, p.x + p.width - px, pz - p.z, p.z + p.depth - pz) > 0.3 and w > 0.5 then on[p] = ('%s at %.0f, %.0f in the plot of %d m at %d, %d'):format(what, px, pz, p.width, p.x, p.z) end
+                end
+            end
+        end
+    end)
+    local first for _, t in pairs(on) do n = n + 1 first = first or t end
+    check(n == 0, ('%s: %d plots along %d streets, none on a street%s'):format(name, #plots, #out.streets, first and ': ' .. n .. ' are, ' .. first or ''))
+    check(over == 0 and #plots > 3 * out.tiles, name .. ': no plot on another, more than three a square' .. (over > 0 and ': ' .. over .. ' are' or ''))
+    -- what stands along the streets
+    local things, deep, bad = {}, {}, nil
+    for _, b in ipairs(out.blocks) do if stands[b.name] and not loose[b.name] then things[#things + 1] = b end end
+    local cells = {}
+    for i, b in ipairs(things) do local k = floor((b.x + 0.5) / 16) * 65536 + floor((b.z + 0.5) / 16) cells[k] = cells[k] or {} table.insert(cells[k], i) end
+    Pieces(out, ON, function(what, x, z, dx, dz, from, to, c1, w1, c2, w2)
+        local mx, mz, r = x + dx * (from + to) / 2, z + dz * (from + to) / 2, (to - from) / 2 + 12
+        for a = floor((mx - r) / 16), floor((mx + r) / 16) do for b = floor((mz - r) / 16), floor((mz + r) / 16) do for _, i in ipairs(cells[a * 65536 + b] or {}) do
+            local px, pz = things[i].x + 0.5 - x, things[i].z + 0.5 - z
+            local m, o = px * dx + pz * dz, px * dz - pz * dx
+            if m >= from and m <= to then
+                local t = (m - from) / max(1e-6, to - from)
+                local d = (w1 + (w2 - w1) * t) / 2 - abs(o - c1 - (c2 - c1) * t)
+                if d > (deep[i] or 0.02) then deep[i] = d bad = ('%s %.2f m on the %s at %d, %d'):format(stands[things[i].name], d, what, things[i].x, things[i].z) end
+            end
+        end end end
+    end)
+    n = 0 for _ in pairs(deep) do n = n + 1 end
+    check(n == 0 and #things > 20, ('%s: %d things stand along them, none with its foot on a lane or a cycle path%s'):format(name, #things, bad and ': ' .. n .. ' do, ' .. bad or ''))
+    -- how the streets meet
+    local lines, group, joined, off, gap, gates = {}, {}, 0, 0, 0, {}
+    local file = out.files.streets.streets
+    for i, s in ipairs(file) do lines[i], group[i] = Curve(s.curve), i end
+    local function Root(a) while group[a] ~= a do a = group[a] end return a end
+    for i, s in ipairs(file) do for _, e in ipairs{ s.first and { s.first, 1, 2 } or false, s.last and { s.last, #lines[i], #lines[i] - 1 } or false } do
+        if e then
+            local p, q = lines[i][e[2]], lines[i][e[3]]
+            if e[1].on and e[1].on ~= i then
+                local d, way = Near(lines[e[1].on], p[1], p[2])
+                local turn = abs((math.atan2(q[1] - p[1], q[2] - p[2]) - way + pi / 2) % pi - pi / 2) * 180 / pi
+                joined, off, gap = joined + 1, max(off, 90 - turn), max(gap, d)
+                group[Root(i)] = Root(e[1].on)
+            elseif e[1].gate then gates[#gates + 1] = i
+            elseif not e[1].on then
+                for k, o in ipairs(lines) do if k ~= i then for _, r in ipairs{ o[1], o[#o] } do if abs(r[1] - p[1]) + abs(r[2] - p[2]) < 0.1 then group[Root(i)] = Root(k) end end end end
+            end
+        end
+    end end
+    check(joined > 0 and gap < 0.35 and off < 10, ('%s: %d streets end on another, %.2f m from its middle at most and %.0f degrees askew'):format(name, joined, gap, off))
+    local parts = {} for _, g in ipairs(gates) do parts[Root(g)] = true end
+    n = 0 for _ in pairs(parts) do n = n + 1 end
+    check(#gates == #world.laid and n == 1, ('%s: %d ways in, from each you get to all others'):format(name, #gates))
+    check(Text(Make(world).files) == Text(out.files), name .. ': the same seed gives the same town')
+end
+
+local quiet = print
+print = function(s) if not tostring(s):match('^streets: ') then quiet(s) end end       -- not what the scripts themselves tell
+Look('a village', Town('countrytown', 2, 2, { { 'provincial', 'west', 0, true }, { 'village', 'north', 1 } }, 11))
+Look('a town', Town('town', 3, 4, { { 'provincial', 'west', 1 }, { 'provincial', 'east', 2, true }, { 'highway', 'south', 1, true } }, 5))
+Look('a city', Town('citybig', 5, 5, { { 'highway', 'west', 2, true }, { 'highway', 'east', 1 }, { 'provincial', 'north', 3 }, { 'provincial', 'south', 1, true }, { 'village', 'north', 0 } }, 77))
+quiet(fails == 0 and 'ALL PASSED' or fails .. ' FAILED')
+os.exit(fails == 0 and 0 or 1)

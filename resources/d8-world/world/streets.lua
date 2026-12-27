@@ -413,6 +413,23 @@ local function Plan(w, town, laid, streets, greens)
                 end
             end
         end
+        -- at a way in it is as wide as the road outside at first (Street.Ready): no house there either
+        for q = 1, 2 do
+            local e = q == 1 and st.first or q == 2 and st.last
+            local outside = e and e.gate and (rules.outside or {})[e.road]
+            if outside then
+                outside = Street.Bands(outside)
+                local left, right, long = outside.left, outside.right, min(30, l.length * 0.4)
+                if (e.out or false) == (q == 1) then left, right = -right, -left end        -- that one runs the other way round
+                for t = 0, long - 1, 3 do
+                    local x, z, h = Street.At(l, q == 1 and t or l.length - t)
+                    local f = max(0, 2 * t / long - 1)       -- half of it as wide as outside: cyclists may cross to the other side there
+                    local a, b = left + (k.left - left) * f, right + (k.right - right) * f
+                    if a < k.left - 0.5 then Point(x + cos(h) * a, z - sin(h) * a) end
+                    if b > k.right + 0.5 then Point(x + cos(h) * b, z - sin(h) * b) end
+                end
+            end
+        end
         for name, s in pairs{ first = 0, last = l.length } do
             if st[name] and st[name].yard then
                 local x, z, h = Street.At(l, s)

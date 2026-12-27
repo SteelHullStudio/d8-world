@@ -151,13 +151,27 @@ AddWorldStep('ground', function(w)
             end
             return true
         end
-        -- where across it, for each side: from and to, metres to the right of the line
-        local function Where(at, side)
+        --- How much wider the lanes are at that place: over the last sixteen metres in front of a roundabout (shared/strips.lua).
+        local function Wider(s, side)
+            for q = 1, 2 do
+                local e = q == 1 and e1 or e2
+                local t = q == 1 and s or l.length - s
+                if (e.swell or 0) > 0 and t < e.trim + 16 then return (abs(e.x[side]) - k.side[side].low) * min(1, (e.trim + 16 - t) / 12) end
+            end
+            return 0
+        end
+        -- where across it, for each side, s metres along it: from and to, metres to the right of the line
+        local function Where(at, side, s)
             local own = k.side[side]
             local out, pave, trees = side > 0 and k.right or -k.left, own.pavement, own.trees
             if at == 'back' or at == 'kerb' and not pave then return out + 0.55, out + 1.35 end
             if at == 'kerb' then return pave[1] + 0.45, pave[1] + 1.05 end
-            if at == 'trees' then if trees then return (trees[1] + trees[2]) / 2 - 0.45, (trees[1] + trees[2]) / 2 + 0.45 end return end
+            if at == 'trees' then
+                if not trees then return end
+                local more = Wider(s, side)
+                local middle, room = (trees[1] + more + trees[2]) / 2, more > 0.1 and 0.25 or 0.45      -- in the middle of the grass that is left
+                return middle - room, middle + room
+            end
             if at == 'gutter' then return own.inner - 0.8, own.inner - 0.2 end
             if at == 'lane' then return own.inner / 2 - 0.5, own.inner / 2 + 0.7 end
         end
@@ -189,14 +203,14 @@ AddWorldStep('ground', function(w)
                     if not a.turns or side == 1 then
                         local s, turn = from + random(0.15, 0.85) * min(a.every, to - from), a.turns and (random() < 0.5 and 1 or -1) or side
                         while s < to do
-                            local c, d = Where(at, turn)
-                            if c then
-                                if turn < 0 then c, d = -d, -c end
+                            if Where(at, turn, s) then
                                 local lane, r = at == 'lane', at == 'lane' and 9 or at == 'gutter' and 1.5 or 2.5
                                 -- a lamp moves on until there is room, for something else there is another place further on
                                 for more = 0, a.turns and 10 or 0, 2 do
                                     local at = s + more
                                     if Clear(at, lane and 0 or turn, r) then
+                                        local c, d = Where(a.at, turn, at)
+                                        if turn < 0 then c, d = -d, -c end
                                         local way = lane and (turn > 0 and 0 or pi) + random(-0.5, 0.5) or at == 'gutter' and random(0, 6.28) or -turn * pi / 2
                                         if Beside(st, what, at, c, d, way, 2, lane and 3 or 0.8, lane and 4 or 1.6) then break end
                                     end
