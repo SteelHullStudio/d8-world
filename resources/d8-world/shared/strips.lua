@@ -159,7 +159,7 @@ local function Own(st)
                 kerbs[q][i], walks[q][i] = merge and far + 1 or far, merge and far + 1 or q == e.path and 21 or c2 + 0.5
                 EndSide(e, EDGE, q, 0, 0.3, KERB, 7.4, 8.4, 0, 0.85) EndSide(e, EDGE, q, 0, 0.85, KERB, 8.4, c1 - 0.3)
                 EndSide(e, EDGE, q, 0, 0.85, KERB, c2 + 0.3, 19) EndSide(e, EDGE, q, 0, 0.85, KERB, 19, 20, 0, 0.3)
-                EndSide(e, RED, q, 0, merge and W + 0.9 or n.track[1] + 0.3, UP + 0.003, c1, c2)
+                EndSide(e, RED, q, 0, merge and W + 0.9 or n.track[1] + 0.3, UP + 0.008, c1, c2)
                 Blocks(e, q, 0.3, W - 0.2, c2 + 0.6, c2 + 1.3, 0.6, 0.36)
             end
             dashes[i] = far
@@ -350,6 +350,10 @@ local function Tracks(st)
         for _, m in ipairs(st.mouths) do
             if m.side == q and m.track then for turn = st.closed and -1 or 0, st.closed and 1 or 0 do dips[#dips + 1] = { m.track[1] + turn * long, m.track[2] + turn * long } end end
         end
+        for _, e in ipairs(ends) do if e.cross then
+            local a, c = Street.Along(st, e, e.cross[1]), Street.Along(st, e, e.cross[2])
+            dips[#dips + 1] = { min(a, c), max(a, c) }
+        end end
         local function High(s)
             local up = 1
             for i = 1, #dips do
@@ -409,7 +413,8 @@ local function Corners(st, e)
     end
 end
 
---- Where a street comes up to the pavement of a higher one, and where its lanes go down from there to those of that one.
+--- Where a street comes up to the pavement of a higher one, and where its lanes go down from there to those of that one. Each begins and ends most of a centimetre
+--- over or under what lies there: at the same height the two would flicker.
 local function Ramps(st, e)
     local on, k = all[e.on], st.k
     local a = on.k.side[e.side]
@@ -420,14 +425,14 @@ local function Ramps(st, e)
         local x, z, h = At(e.trim - 0.02)
         local b = {}
         Band(b, HUMP, x1, x2, 0, 0, 1.2)
-        Short(x, z, h, 1.2, on.y + (on.k.flat and FLAT or WALK - lower) - 0.004, st.y - lower + UP + 0.002, b)
+        Short(x, z, h, 1.2, on.y + (on.k.flat and FLAT or WALK - lower) - 0.012, st.y - lower + UP + 0.006, b)
     end
     if on.k.low then
         local wide = a.trees and a.trees[1] >= a.low - 0.01 and a.trees.wide or 0.6
         local x, z, h = At(a.low)
         local b, more = {}, Slope(a)
         Band(b, wide > 1 and Lanes(k) or HUMP, x1 - more, x2 + more, 0, 0, wide, x1, x2)
-        Short(x, z, h, wide, on.y - lower + UP + 0.002, on.y - lower + WALK - 0.004, b)
+        Short(x, z, h, wide, on.y - lower + UP + 0.006, on.y - lower + WALK - 0.012, b)
     end
 end
 
