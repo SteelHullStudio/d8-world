@@ -78,6 +78,14 @@ local function edges(profile, near)
     return out
 end
 
+--- A pause when it has worked for a while: the server goes on, and a long road is not too much at once.
+local since = GetGameTimer()
+local function breathe()
+    if GetGameTimer() - since < 8 then return end
+    Wait(0)
+    since = GetGameTimer()
+end
+
 --- Every kind of road: what lies on it from m1 to m2, p and q are its bands at both ends (the same but in front of a town).
 -- cut: the metres where the paths beside it end, at a junction
 local Look = {}
@@ -232,7 +240,7 @@ local function stretches(line, gaps, closed)
     return out, at[n]
 end
 
-local laid, metres, count = 0, 0, 0
+local laid, metres, count, signs = 0, 0, 0, 0
 local MOST = 16                              -- rows of things along one line
 local function lay(places, boxes, closed)
     local things = boxes.things or {}
@@ -412,6 +420,7 @@ local function drawn(r)
             if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
         end
         lamps(b, r, s, M, road)
+        if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b) end
         local p = edges(profile, 0)
         local i1, i2 = 0, 0
         for i, v in ipairs(profile) do if v[1] == 'lane' then i1 = i1 == 0 and i or i1 i2 = i end end
@@ -421,16 +430,17 @@ local function drawn(r)
         if s.to > total - 0.1 and ends(r.last) > 0 then arrival(b, r.last, M(total), 1, i1 == i2 and x1 or mid, x2, x1, x2) end
         local ok, wrong = lay(s.places, b)
         if not ok then print(('%s of %d m is not there: %s'):format(r.kind, total, tostring(wrong))) end
+        breathe()
     end
     metres = metres + total
     -- the traffic lights of the road that comes from the land
     for e = 1, 2 do
-        if (e == 1 and r.first or r.last) == 'lights' and e == 2 then
+        if e == 2 and r.last == 'lights' then
             local k = #r.line
             local h = atan2(r.line[k - 2] - r.line[k - 5], r.line[k] - r.line[k - 3])
             local x = PROFILES[r.kind] and r.kind == 'provincial' and 5.5 or 4
             lights(r.line[k - 2] - sin(h) * 7.9, r.line[k - 1], r.line[k] - cos(h) * 7.9, deg(h), x)
-        elseif (e == 1 and r.first or r.last) == 'lights' then
+        elseif e == 1 and r.first == 'lights' then
             local l = r.line
             local h = atan2(l[1] - l[4], l[3] - l[6])
             lights(l[1] - sin(h) * 7.9, l[2], l[3] - cos(h) * 7.9, deg(h), r.kind == 'provincial' and 0.5 or 4)
@@ -461,6 +471,7 @@ CreateThread(function()
                     if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
                 end
                 ok, wrong = lay(s.places, b, r.closed)
+                breathe()
             end
             metres = metres + total
             if r.finish == 'lights' then
@@ -471,7 +482,7 @@ CreateThread(function()
             if r.kind == 'patch' then corners(r.line, r.arms, fourth(r.line)) end
         end
         if not ok then print(('road %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
-        Wait(0)
+        breathe()
     end
-    print(('%.1f km of road with a model: %d pieces of road, %d parts'):format(metres / 1000, laid, count))
+    print(('%.1f km of road with a model: %d pieces of road, %d parts, %d signs'):format(metres / 1000, laid, count, signs))
 end)

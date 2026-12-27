@@ -422,7 +422,14 @@ AddWorldStep('ground', function(w)
 
     -- the paint of the game under the new roads, a little narrower than what lies over it
     local wide = { slip = 5, main = 6.6, lane = 6.6, ring = 6.2, square = 18, patch = 6.6, ['end'] = 5 }
-    for _, r in ipairs(lines) do if wide[r.kind] then w:paint{ line = r.line, width = wide[r.kind], surface = 'asphalt', over = true } end end
+    for _, r in ipairs(lines) do
+        if wide[r.kind] then
+            local l = r.line
+            -- a crossing without a road on the far side: no paint behind its pavement
+            if r.kind == 'patch' and r.arms == 3 then l = { l[1], l[2], l[3], l[4] - (l[4] - l[1]) * 0.4, l[5], l[6] - (l[6] - l[3]) * 0.4 } end
+            w:paint{ line = l, width = wide[r.kind], surface = 'asphalt', over = true }
+        end
+    end
     for _, r in ipairs(highways) do
         for _, e in ipairs(r.exits or {}) do
             w:paint{ line = lane(r, e, 0, LANE - 10, 12.6), width = 3.4, surface = 'asphalt', over = true }
@@ -514,7 +521,11 @@ AddWorldStep('ground', function(w)
                 local _, to = nearest(r, b.to.x, b.to.z)
                 bridges[#bridges + 1] = { from = round(from), to = round(to) }
             end
-            local one = { bridges = bridges, exits = r.exits, rails = guards(r, bridges), first = select(2, gate(line[1], line[3])) and 'town' or nil, last = select(2, gate(line[#line - 2], line[#line])) and 'town' or nil }
+            -- first, last: what is there that changes the road itself ('town': it gets narrow); begins, ends: it goes into a town, narrow or not
+            local town1, narrow1 = gate(line[1], line[3])
+            local town2, narrow2 = gate(line[#line - 2], line[#line])
+            local one = { bridges = bridges, exits = r.exits, rails = guards(r, bridges), first = narrow1 and 'town' or nil, last = narrow2 and 'town' or nil,
+                begins = town1 and 'town' or nil, ends = town2 and 'town' or nil }
             -- the bend to the junction in place of its last metres; what is told in metres shifts with it
             for at, e in pairs(r.ends or {}) do
                 local cut, new = {}, {}
