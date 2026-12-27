@@ -1,6 +1,6 @@
 -- luajit tests/streets_test.lua resources/d8-world: the streets of made-up towns, with a stand-in for the world step. They meet, square to each other; from every way
 -- into a town you get to every other; houses stand beside the streets and not on them, nor on each other; what stands along a street keeps off its lanes and its cycle
--- path; and the same seed gives the same town. Measured with arithmetic of its own, not with that of the scripts.
+-- path; a lane ends at a front door, or at trees and a bench; the ground of the road outside stays as it was; and the same seed gives the same town. Measured with arithmetic of its own, not with that of the scripts.
 local root = arg[1] or 'resources/d8-world'
 local sin, cos, sqrt, abs, floor, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.max, math.min, math.pi
 local fails = 0
@@ -45,17 +45,17 @@ end
 
 --- Both steps for one town: what they asked for.
 local function Make(world)
-    local out = { plots = {}, blocks = {}, files = {}, tiles = 0 }
+    local out = { plots = {}, blocks = {}, files = {}, shapes = {}, tiles = 0 }
     local w = { seed = world.seed }
     function w:laid() return world.laid end
     function w:towns() return { world.town } end
-    function w:tile(t) out.tiles = out.tiles + 1 for _, p in ipairs(t.plots or {}) do out.plots[#out.plots + 1] = { x = p.x, z = p.z, width = p.size or p.width, depth = p.size or p.depth } end end
+    function w:tile(t) out.tiles = out.tiles + 1 for _, p in ipairs(t.plots or {}) do out.plots[#out.plots + 1] = { x = p.x, z = p.z, width = p.size or p.width, depth = p.size or p.depth, front = p.front } end end
     function w:save(name, t) out.files[name] = t end
     function w:load(name) return out.files[name] end
     function w:buildings() local list = {} for i, p in ipairs(out.plots) do list[i] = { kind = 'house', x = p.x, z = p.z, width = p.width, depth = p.depth } end return list end
     function w:block(b) out.blocks[#out.blocks + 1] = b end
     function w:biome() return 'forest' end
-    function w:shape() end
+    function w:shape(s) out.shapes[#out.shapes + 1] = s end
     function w:paint() end
     function w:clear() end
     for _, name in ipairs{ 'towns', 'ground' } do for _, f in ipairs(steps[name]) do f(w) end end
@@ -191,6 +191,52 @@ local function Look(name, world)
     local parts = {} for _, g in ipairs(gates) do parts[Root(g)] = true end
     n = 0 for _ in pairs(parts) do n = n + 1 end
     check(#gates == #world.laid and n == 1, ('%s: %d ways in, from each you get to all others'):format(name, #gates))
+    -- where a lane just ends
+    local ends, bare, FRONT = 0, nil, { north = { 0, 1 }, south = { 0, -1 }, east = { 1, 0 }, west = { -1, 0 } }
+    for i, s in ipairs(file) do for _, e in ipairs{ s.first and s.first.yard and { 1, 4 } or false, s.last and s.last.yard and { #lines[i], #lines[i] - 3 } or false } do
+        if e then
+            local p, q, door, tree, bench = lines[i][e[1]], lines[i][e[2]], false, false, false
+            local dx, dz = p[1] - q[1], p[2] - q[2]
+            local long = sqrt(dx * dx + dz * dz)
+            dx, dz, ends = dx / long, dz / long, ends + 1
+            for _, o in ipairs(plots) do
+                local x, z = p[1] + dx * 11, p[2] + dz * 11
+                if x > o.x and x < o.x + o.width and z > o.z and z < o.z + o.depth and FRONT[o.front][1] * dx + FRONT[o.front][2] * dz < -0.7 then door = true end
+            end
+            for _, b in ipairs(things) do
+                local x, z = b.x + 0.5 - p[1], b.z + 0.5 - p[2]
+                if x * x + z * z < 144 and x * dx + z * dz > 5 then if stands[b.name] == 'tree' then tree = true elseif stands[b.name] == 'bench' then bench = true end end
+            end
+            if not door and not (tree and bench) then bare = ('%d, %d'):format(p[1], p[2]) end
+        end
+    end end
+    check(not bare, ('%s: %d lanes that end, each at a front door or at trees and a bench%s'):format(name, ends, bare and ', but not the one at ' .. bare or ''))
+    -- the ground outside a way in: a bed goes on past an end of its line that is not flat, half as far as it is wide, and slopes on from there
+    local moved, asked = nil, 0
+    for _, r in ipairs(world.laid) do
+        local l, k = r.line, #r.line
+        local here = abs(l[1] - world.town.x) + abs(l[3] - world.town.z) < abs(l[k - 2] - world.town.x) + abs(l[k] - world.town.z)
+        local x, z, u, v = l[1], l[3], l[4], l[6]
+        if not here then x, z, u, v = l[k - 2], l[k], l[k - 5], l[k - 3] end
+        local long = sqrt((u - x) ^ 2 + (v - z) ^ 2)
+        u, v = (u - x) / long, (v - z) / long
+        for _, far in ipairs{ 1, 5, 15 } do for aside = -12, 12, 3 do
+            local px, pz = x + u * far + v * aside, z + v * far - u * aside
+            asked = asked + 1
+            for _, s in ipairs(out.shapes) do
+                local q, m, best, past = s.line, #s.line, 1e9, false           -- the place on its line nearest to this one
+                for i = 1, m - 5, 3 do
+                    local dx, dz = q[i + 3] - q[i], q[i + 5] - q[i + 2]
+                    local at = ((px - q[i]) * dx + (pz - q[i + 2]) * dz) / max(1e-9, dx * dx + dz * dz)
+                    local c = max(0, min(1, at))
+                    local d = sqrt((q[i] + dx * c - px) ^ 2 + (q[i + 2] + dz * c - pz) ^ 2)
+                    if d < best then best, past = d, i == 1 and at < 0 or i == m - 5 and at > 1 end
+                end
+                if best < s.bed / 2 + (s.reach or 1e9) and not (past and s.ends == 'flat') then moved = moved or ('%.0f m outside, at %.0f, %.0f'):format(far, px, pz) end
+            end
+        end end
+    end
+    check(not moved and #out.shapes > 0, ('%s: the ground 1, 5 and 15 m outside every way in stays as it was (%d places)%s'):format(name, asked, moved and ', but not ' .. moved or ''))
     check(Text(Make(world).files) == Text(out.files), name .. ': the same seed gives the same town')
 end
 

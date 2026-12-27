@@ -484,8 +484,9 @@ local function Plan(w, town, laid, streets, greens)
             return true
         end
     end
-    -- the lane itself, its houses, and beyond them those of the next streets; and the same for small houses
-    local Lane, Houses, Beyond, Small, Next = Box(1, 44, 4, true), Box(46, 90, 46, true), Box(44, 130, 82), Box(46, 74, 29, true), Box(44, 112, 64)
+    -- the lane itself, its houses, beyond them those of the next streets, and one at its head that looks down it; and the same for small houses
+    local Lane, Houses, Beyond, Head = Box(1, 44, 4, true), Box(46, 90, 46, true), Box(44, 130, 82), Box(91, 135, 16, true)
+    local Small, Next, Front = Box(46, 74, 29, true), Box(44, 112, 64), Box(75, 102, 9, true)
     for i = first + 1, #streets do
         local st = streets[i]
         local l, k = st.line, st.k
@@ -504,8 +505,9 @@ local function Plan(w, town, laid, streets, greens)
                             local off, room = m.at - s, m.side == side and 30 or 9
                             if off < room and off > -room then clear = false end
                         end
-                        local deep = clear and (Houses(x, z, ox, oz, edge) and Beyond(x, z, ox, oz, edge) and 84
-                            or PlotRules(q.district).small and Small(x, z, ox, oz, edge) and Next(x, z, ox, oz, edge) and 68)
+                        -- with no room for a house at its head, at the edge of a town, it stops between the front doors of the last two
+                        local deep = clear and (Houses(x, z, ox, oz, edge) and Beyond(x, z, ox, oz, edge) and (Head(x, z, ox, oz, edge) and 84 or 72)
+                            or PlotRules(q.district).small and Small(x, z, ox, oz, edge) and Next(x, z, ox, oz, edge) and (Front(x, z, ox, oz, edge) and 68 or 61))
                         if deep and Lane(x, z, ox, oz, edge) and random() < R.courts then
                             local far = edge + deep
                             local n = #streets + 1
@@ -837,6 +839,13 @@ AddWorldStep('ground', function(w)
         local function Bed(left, right, beside) Clear(Street.Places(l, first, last, (left + right) / 2, st.y), right - left, beside) end
         for _, p in ipairs(k) do if p[1] == 'trees' then Bed(from, p[2] + 0.3, 0) from = p[3] - 0.3 end end
         Bed(from, k.right, from == k.left and 2 or 0)
+        for name, s in pairs{ first = 0, last = l.length } do       -- the yard at its end is wider than the street
+            if st[name] and st[name].yard then
+                local x, z, h = Street.At(l, s)
+                if s == 0 then h = h + pi end
+                Clear({ x, st.y, z, x + sin(h) * 5, st.y, z + cos(h) * 5 }, 10, 2)
+            end
+        end
         if from ~= k.left then Clear(Street.Places(l, first, last, (k.left + k.right) / 2, st.y), 0, (k.right - k.left) / 2 + 2) end
         -- the same height all along it, but for a way in and the end of a street without kerbs
         local e1, e2 = st.first or {}, st.last or {}

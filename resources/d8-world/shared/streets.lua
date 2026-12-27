@@ -78,6 +78,8 @@ StreetRules = {
     mouths = 'bollard',         -- one at each side where a street comes out on another, so nobody cuts the corner; false: none
     -- Round the green in the middle of a town, and round those of the courts: how many
     green = { main = { tree = 7, bench = 4, bin = 2, bicycle = 3, bollard = 26 }, court = { tree = 3, bench = 1, bin = 1 } },
+    -- At the yard where a lane ends: beside is always there, behind only where no house looks down the lane. { which, metres beyond the end, metres to the right }; false: nothing
+    yard = { beside = { { 'lamp', 2.5, 6 } }, behind = { { 'bench', 6.6, 0 }, { 'tree', 7.6, -4 }, { 'tree', 7.6, 4 }, { 'bin', 6.4, 2.5 } } },
     -- Parts of the game; false: none
     stop = 'part_bus_stop_01',
     sign = true,        -- a blue sign where a road comes into a town, in a world without road signs (those have the name on it: shared/signs.lua)

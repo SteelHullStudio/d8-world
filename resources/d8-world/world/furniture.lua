@@ -233,6 +233,22 @@ AddWorldStep('ground', function(w)
         end
     end
 
+    -- at the yard where a lane ends: a light beside it, and where no house looks down the lane something to end on
+    for _, st in ipairs(rules.yard and all or {}) do for n = 1, 2 do
+        local e = n == 1 and st.first or n == 2 and st.last
+        if e and e.yard then
+            local x, z, h = Street.At(st.line, n == 1 and 0 or st.line.length)
+            if n == 1 then h = h + pi end
+            local ox, oz, turn = sin(h), cos(h), random() < 0.5 and 1 or -1
+            local function Some(list) for _, t in ipairs(list or {}) do
+                local a, b = x + ox * t[2] + oz * t[3] * turn, z + oz * t[2] - ox * t[3] * turn
+                if Free(a, b, 0.8, 1) and not OnWay(a, b, st) then Set(t[1], a, b, h + pi) end
+            end end
+            Some(rules.yard.beside)
+            if Free(x + ox * 10, z + oz * 10, 4, 0) then Some(rules.yard.behind) end
+        end
+    end end
+
     -- round the greens: g.long along the street, g.wide away from it
     for _, g in ipairs(greens or {}) do
         local nx, nz = g.nx or 0, g.nz or 1
