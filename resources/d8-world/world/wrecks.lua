@@ -161,18 +161,18 @@ function WreckPlan(file, crossings, busy)
                 -- a jam before every bridge of a highway
                 if r.kind == 'highway' then
                     for _, b in ipairs(r.bridges or {}) do
-                        if b.to - b.from < C.Jam.Bridge then goto next end
-                        local stop = way > 0 and b.from - C.KeepFree - 1 or b.to + C.KeepFree + 1
-                        for k = 0, floor(C.Jam.Long / C.Jam.Every) do
-                            local mm = stop - way * k * C.Jam.Every
-                            local x, z = Place(line, at, mm, 0)
-                            mm = mm - way * Chance(x, z, 9) * 2         -- a little further from the bridge, never nearer
-                            if Chance(x, z, 7) < C.Jam.Fill and free(mm, side) then
-                                local l = Chance(x, z, 10) < C.Jam.Lane
-                                put(Chance(x, z, 8) < 0.5 and WIDE or CAR, mm, l and inlane or shoulder, way, l and C.Askew.lane or askew, not l and Chance(x, z, 11) < 0.3 and 1 or 0, not l and room or nil)
+                        if b.to - b.from >= C.Jam.Bridge then
+                            local stop = way > 0 and b.from - C.KeepFree - 1 or b.to + C.KeepFree + 1
+                            for k = 0, floor(C.Jam.Long / C.Jam.Every) do
+                                local mm = stop - way * k * C.Jam.Every
+                                local x, z = Place(line, at, mm, 0)
+                                mm = mm - way * Chance(x, z, 9) * 2         -- a little further from the bridge, never nearer
+                                if Chance(x, z, 7) < C.Jam.Fill and free(mm, side) then
+                                    local l = Chance(x, z, 10) < C.Jam.Lane
+                                    put(Chance(x, z, 8) < 0.5 and WIDE or CAR, mm, l and inlane or shoulder, way, l and C.Askew.lane or askew, not l and Chance(x, z, 11) < 0.3 and 1 or 0, not l and room or nil)
+                                end
                             end
                         end
-                        ::next::
                     end
                     -- a lorry before an exit that leaves, on the hard shoulder before its extra lane
                     if C.Lorry then
