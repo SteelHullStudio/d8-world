@@ -87,7 +87,7 @@ Presets['greatlake'] = {
             { kind = 'village', points = { { 4116, -1352 }, { 4608, -1475 }, { 4424, -2703 }, { 4608, -3133 }, { 4178, -3256 }, { 3850, -3220 } } },
             { kind = 'village', points = { { -3686, -123 }, { -4669, -369 }, { -4915, 614 }, { -4720, 1230 }, { -4289, 1166 }, { -4173, 1173 } } },
             { kind = 'village', points = { { 1720, 4116 }, { 2212, 4669 }, { 3081, 4431 }, { 3379, 3809 }, { 3195, 3011 } } },
-            { kind = 'village', points = { { -4301, 3932 }, { -4250, 3620 }, { -3950, 3420 }, { -3600, 3450 }, { -3250, 3530 }, { -2700, 3530 } } },
+            { kind = 'village', points = { { -4301, 3932 }, { -4250, 3620 }, { -3950, 3420 }, { -3600, 3450 }, { -3250, 3530 }, { -2700, 3530 }, { -2458, 3420 } } },
         },
         -- Where a road meets a highway (a place on the highway): what stands on the side the road comes from, and on the other side.
         -- 'round' = a roundabout, 'lights' = traffic lights. to = { x, z }: no exit, the road goes over the highway to that place.
