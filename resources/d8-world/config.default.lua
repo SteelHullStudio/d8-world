@@ -32,7 +32,7 @@ Config = {
     -- Wild and Town = metres of road a side for one wreck, InLane = how many of them stand in the outer lane, Jam = before highway bridges.
     Wrecks = { Wild = 650, Town = 140, InLane = 0.08, Jam = { Long = 90, Every = 7, Fill = 0.6, Lane = 0.2, Bridge = 100 }, Lorry = true, Bits = 1.4 },
     -- Litter along the drawn roads (shared/roadside.lua), laid again at every start: a piece every Every metres near towns and in the wild. false: none.
-    Roadside = { Town = { Near = 700, Every = 13, Gaps = 5 }, Wild = { Every = 60, Gaps = 6 } },
+    Roadside = { Town = { Near = 700, Every = 13, Gaps = 5 }, Wild = { Every = 60, Gaps = 6 }, Parts = { Every = 150, Gaps = 9 } },
 
     -- What players read at the rim of the world. {seconds} is the time that is left.
     Texts = {

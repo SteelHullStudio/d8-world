@@ -1,5 +1,6 @@
 -- luajit tests/wrecks_test.lua <folder of d8-world> <roads.lua> [railcrossings.lua]: the wrecks of world/wrecks.lua and the litter of
 -- shared/roadside.lua on the roads of a real world (day8_roads.json as a Lua table), with a stand-in for the world step.
+if jit then jit.off() jit.flush() end
 local root, roadsFile, crossFile = arg[1] or 'resources/d8-world', arg[2], arg[3]
 local step
 function AddWorldStep(name, f) if name == 'ground' then step = f end end
@@ -72,5 +73,19 @@ for _, r in ipairs(file.roads) do
 end
 check(good, 'every row of litter is one PlaceTrackLine takes')
 print(('litter: %d rows, about %.0f pieces in the world'):format(rows, props))
+-- how much work: Lua instructions (with the compiler off, a hook every 1000), the most for one stretch of Roadside.Stretch
+if jit then jit.off() end
+local count = 0
+local function counted(f) count = 0 debug.sethook(function() count = count + 1000 end, '', 1000) f() debug.sethook() return count end
+local worst, all = 0, 0
+for _, r in ipairs(file.roads) do
+    local total = 0 for i = 4, #r.line - 2, 3 do total = total + math.sqrt((r.line[i] - r.line[i - 3]) ^ 2 + (r.line[i + 2] - r.line[i - 1]) ^ 2) end
+    local n = counted(function() Roadside.Stretch(file, r, 0, total, function(m) return m end, {}) end)
+    worst, all = math.max(worst, n), all + n
+end
+local plan = counted(function() WreckPlan(file, crossings.crossings or crossings) end)
+print(('instructions: Roadside.Stretch at most %d for one road (all roads %d), WreckPlan %d for the whole world'):format(worst, all, plan))
+check(worst < 200000, 'one road of litter stays far under the 2,000,000 instructions a script may run without Wait')
+check(plan < 1500000, 'the wrecks of the whole world stay under 2,000,000 instructions (a world step cannot wait)')
 print(fails == 0 and 'ALL PASSED' or (fails .. ' FAILED'))
 os.exit(fails == 0 and 0 or 1)

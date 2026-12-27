@@ -32,6 +32,16 @@ local PLACES = {
 
 local sqrt, abs, floor, max, min, atan2, deg = math.sqrt, math.abs, math.floor, math.max, math.min, math.atan2 or math.atan, math.deg
 
+--- What a road comes to at its first (1) or last end (2): 'town', 'lights', 'round' or nothing. A road that goes on as it is in a town's
+-- own streets has no first or last there, but begins or ends says so (as in shared/signs.lua).
+local function comes(r, e)
+    local town = r.begins
+    if e == 2 then town = r.ends end
+    if town == 'town' then return 'town' end
+    if e == 1 then return r.first end
+    return r.last
+end
+
 --- The same numbers for everybody: from a place, not from the order things are made in.
 local function Chance(x, z, salt)
     local n = floor(abs(x * 73.1 + z * 19.7 + salt * 7919.3)) % 2147483646 + 1
@@ -46,7 +56,9 @@ local function Measure(line)
 end
 --- x, z and heading (degrees, 0 = north) of metre m, `aside` metres to the right.
 local function Place(line, at, m, aside)
-    for i = 2, #at do
+    local lo, hi = 2, #at                       -- the first point at or past m, by halves
+    while lo < hi do local mid = floor((lo + hi) / 2) if at[mid] >= m then hi = mid else lo = mid + 1 end end
+    for i = lo, #at do
         if at[i] >= m or i == #at then
             local s = at[i] - at[i - 1]
             local t = s > 0 and max(0, min(1, (m - at[i - 1]) / s)) or 0
@@ -85,14 +97,16 @@ function WreckPlan(file, crossings, busy)
             local function hole(a, b, side) holes[#holes + 1] = { a - C.KeepFree, b + C.KeepFree, side } end
             for _, b in ipairs(r.bridges or {}) do hole(b.from, b.to) end
             for e = 1, 2 do
-                local what = e == 1 and r.first or r.last
+                local what = comes(r, e)
                 if what == 'round' or what == 'lights' then if e == 1 then hole(0, 40) else hole(total - 40, total) end end
                 if what == 'town' then if e == 1 then hole(0, 60) else hole(total - 60, total) end end      -- where it narrows into the streets
             end
             for _, e in ipairs(r.exits or {}) do hole(min(e.at, e.at + e.way * lane), max(e.at, e.at + e.way * lane), e.side) end
+            local x0, x1, z0, z1 = 1e9, -1e9, 1e9, -1e9          -- the box round the road: crossings outside it are not looked at
+            for i = 1, #line, 3 do x0, x1, z0, z1 = min(x0, line[i]), max(x1, line[i]), min(z0, line[i + 2]), max(z1, line[i + 2]) end
             for _, c in ipairs(crossings or {}) do
                 local q = type(c) == 'table' and c.road
-                if type(q) == 'table' and #q >= 3 then
+                if type(q) == 'table' and #q >= 3 and q[1] > x0 - 30 and q[1] < x1 + 30 and q[3] > z0 - 30 and q[3] < z1 + 30 then
                     local m, d = Nearest(line, at, q[1], q[3])
                     if d < 30 then hole(m - 15, m + 15) end
                 end
@@ -103,7 +117,7 @@ function WreckPlan(file, crossings, busy)
                 return true
             end
             local function near(m)
-                return (r.first == 'town' and m < C.Near) or (r.last == 'town' and m > total - C.Near)
+                return (comes(r, 1) == 'town' and m < C.Near) or (comes(r, 2) == 'town' and m > total - C.Near)
             end
             local function put(name, m, aside, way, askew, bits, room)
                 local _, _, h = Place(line, at, m, 0)
