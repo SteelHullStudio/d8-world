@@ -80,6 +80,7 @@ add('towns.count.roadside', 'number', 0, 100, 'Single street tiles along a highw
 add('towns.coastal', 'number', 0, 20, 'How many of the villages (forest_countrytown) are looked a place for near the coast. Needs an island')
 add('repeats', 'choice', { 'last', 'game' }, nil, 'last = a building comes back only when all others that fit the plot were used, and then far away. game = the way of the game itself, which only keeps two of the same 1 km apart')
 add('buildings', 'choice', { 'by place', 'game' }, nil, 'by place = farms in the fields, cabins in the woods, petrol stations along the highway, towns with quarters and landmarks: the lists in shared/buildings.lua, or your own in Config.Buildings. game = as the game has it')
+add('streets', 'choice', { 'own', 'game' }, nil, 'own = streets of ours: they bend, with cycle paths, pavements, greens and roundabouts, laid as models; what they look like is in shared/streets.lua, or your own in Config.Streets. game = the street tiles of the game')
 add('traders', 'choice', { 'everywhere', 'own biome' }, nil, 'everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome')
 
 local function sorted(t) local keys = {} for k in pairs(t) do keys[#keys + 1] = k end table.sort(keys, function(a, b) return tostring(a) < tostring(b) end) return keys end

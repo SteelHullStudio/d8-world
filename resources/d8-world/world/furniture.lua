@@ -1,0 +1,223 @@
+-- What stands along the streets of our towns (preset: streets = 'own'): lamps, trees, benches, bins, bollards, parked cars, and what people left behind. Every one of
+-- them is a block of the game (w:block), so it looks and breaks like everything else there, players can loot it, and nobody downloads a thing.
+-- Which, how often and where is in shared/streets.lua (things, and along of each kind of street), or yours in Config.Streets.
+local P = WorldSettings(function() end)     -- world/land.lua says what is wrong with them
+if P.streets ~= 'own' then return end
+
+local sin, cos, sqrt, abs, floor, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.max, math.min, math.pi
+local DEG = 180 / pi
+
+local function Random(seed)
+    local n = floor(abs(seed)) % 2147483646 + 1
+    return function(a, b) n = n * 48271 % 2147483647 local r = n / 2147483647 return a and a + (b - a) * r or r end
+end
+
+AddWorldStep('ground', function(w)
+    local rules = Street.Rules()
+    if not w.block or not rules.things then return end      -- an older Day8Core has no single blocks
+    local all, greens = Street.Plan(w)
+    if not all then return end
+    local random, things = Random(w.seed * 3 + 101), rules.things
+    local busy, taken, counts, total = {}, {}, {}, 0        -- buildings by 16 metres; metres with a thing on them
+
+    for _, b in ipairs(w:buildings()) do
+        if b.kind ~= 'tile' then
+            for cx = floor(b.x / 16), floor((b.x + b.width) / 16) do for cz = floor(b.z / 16), floor((b.z + b.depth) / 16) do
+                local k = cx * 65536 + cz
+                local c = busy[k]
+                if not c then c = {} busy[k] = c end
+                local n = #c
+                c[n + 1], c[n + 2], c[n + 3], c[n + 4] = b.x, b.z, b.x + b.width, b.z + b.depth
+            end end
+        end
+    end
+    --- No building (nor its driveway) within r metres of a place, and no other thing within `apart` metres.
+    local function Free(x, z, r, apart)
+        for cx = floor((x - r) / 16), floor((x + r) / 16) do for cz = floor((z - r) / 16), floor((z + r) / 16) do
+            local c = busy[cx * 65536 + cz]
+            if c then for i = 1, #c, 4 do if x > c[i] - r and z > c[i + 1] - r and x < c[i + 2] + r and z < c[i + 3] + r then return false end end end
+        end end
+        for ix = floor(x - apart), floor(x + apart) do for iz = floor(z - apart), floor(z + apart) do if taken[ix * 65536 + iz] then return false end end end
+        return true
+    end
+    -- where the lanes and the cycle paths are: every place of a street's line, by 16 metres
+    local ways = {}
+    for _, st in ipairs(all) do
+        local l = st.line
+        for i = 1, l.n do
+            local k = floor(l.x[i] / 16) * 65536 + floor(l.z[i] / 16)
+            local c = ways[k]
+            if not c then c = {} ways[k] = c end
+            local n = #c
+            c[n + 1], c[n + 2] = st, i
+        end
+    end
+    --- Is a place on the lanes or the cycle path of a street, or right beside them? Not counting the street `own`.
+    local function OnWay(x, z, own)
+        for cx = floor((x - 10) / 16), floor((x + 10) / 16) do for cz = floor((z - 10) / 16), floor((z + 10) / 16) do
+            local c = ways[cx * 65536 + cz]
+            if c then for n = 1, #c, 2 do
+                local st, i = c[n], c[n + 1]
+                if st ~= own then
+                    local l = st.line
+                    local dx, dz, s, h = x - l.x[i], z - l.z[i], sin(l.h[i]), cos(l.h[i])
+                    if abs(dx * s + dz * h) < 1.3 then
+                        local aside = dx * h - dz * s
+                        local side = st.k.side[aside < 0 and -1 or 1]
+                        if abs(aside) < (side.track and side.track[2] or side.low) + 0.6 then return true end
+                    end
+                end
+            end end
+        end end
+        return false
+    end
+    local function Pick(list, x, z)
+        if list[1] == nil then list = list[w:biome(x, z) or 'forest'] or list.forest or {} end
+        local sum = 0
+        for _, b in ipairs(list) do sum = sum + (type(b) == 'table' and b[2] or 1) end
+        local r = random() * sum
+        for _, b in ipairs(list) do r = r - (type(b) == 'table' and b[2] or 1) if r <= 0 then return type(b) == 'table' and b[1] or b end end
+    end
+    --- One thing with its middle in the metre (x, z); it looks that way (radians). False when there is no such thing.
+    local function Set(what, x, z, way)
+        local t = things[what]
+        local name = t and Pick(t.blocks, x, z)
+        if not name then return false end
+        local yaw = way * DEG - (t.front or 0)
+        if t.wide then      -- the game counts a block of two from its second metre
+            local a = floor(yaw / 90 + 0.5) * 90 / DEG
+            taken[floor(x) * 65536 + floor(z)] = true
+            x, z = floor(x + cos(a) * 0.5), floor(z - sin(a) * 0.5)
+        end
+        x, z = floor(x), floor(z)
+        local up = 0
+        if t.pole then for _ = 1, t.pole[2] do w:block{ name = t.pole[1], x = x, z = z, up = up } up = up + 1 end end
+        w:block{ name = name, x = x, z = z, up = up, yaw = yaw, lit = t.lit and random() < t.lit or nil }
+        taken[x * 65536 + z] = true
+        counts[what], total = (counts[what] or 0) + 1, total + 1
+        return true
+    end
+    --- A thing beside the line of a street, about s metres along it, with its middle from a to b metres to the right: the first metre that fits, at most `room` metres on.
+    local function Beside(st, what, s, a, b, way, room, r, apart)
+        for k = 0, 2 * room do
+            local at = s + (k % 2 == 0 and k / 2 or -(k + 1) / 2)
+            if at > 0 and at < st.line.length then
+                local x, z, h = Street.At(st.line, at)
+                local bx, bz = floor(x + cos(h) * (a + b) / 2) + 0.5, floor(z - sin(h) * (a + b) / 2) + 0.5
+                local off = (bx - x) * cos(h) - (bz - z) * sin(h)       -- where the middle of that metre lies, seen from the line
+                if off >= a and off <= b and Free(bx, bz, r, apart) and not OnWay(bx, bz, st) then return Set(what, bx, bz, h + way) end
+            end
+        end
+        return false
+    end
+
+    for i, st in ipairs(all) do
+        local k, l, e1, e2 = st.k, st.line, st.first or {}, st.last or {}
+        local from, to = (e1.start or 0) + 1.5, l.length - (e2.start or 0) - 1.5
+        --- No street comes out at that side (0: at both) within r metres.
+        local function Clear(s, side, r)
+            if s < from + r - 1.5 or s > to - r + 1.5 then return false end
+            for _, m in ipairs(st.mouths) do if (side == 0 or m.side == side) and s > m.from - r and s < m.to + r then return false end end
+            return true
+        end
+        -- where across it, for each side: from and to, metres to the right of the line
+        local function Where(at, side)
+            local own = k.side[side]
+            local out, pave, trees = side > 0 and k.right or -k.left, own.pavement, own.trees
+            if at == 'back' or at == 'kerb' and not pave then return out + 0.55, out + 1.35 end
+            if at == 'kerb' then return pave[1] + 0.45, pave[1] + 1.05 end
+            if at == 'trees' then if trees then return (trees[1] + trees[2]) / 2 - 0.45, (trees[1] + trees[2]) / 2 + 0.45 end return end
+            if at == 'gutter' then return own.inner - 0.8, own.inner - 0.2 end
+            if at == 'lane' then return own.inner / 2 - 0.5, own.inner / 2 + 0.7 end
+        end
+        for _, a in ipairs(rules.kinds[st.kind].along or {}) do
+            local what, at = a[1], a.at
+            local t = things[what]
+            if not t then -- a kind of thing the owner took out
+            elseif at == 'parking' then
+                for side = -1, 1, 2 do
+                    local p = k.side[side].parking
+                    for _, bay in ipairs(p and Street.Bays(st, side) or {}) do
+                        local n = floor((bay[2] - bay[1]) / 5.5 + 0.01)
+                        for q = 1, n do
+                            local s = bay[1] + (q - 0.5) * 5.5
+                            if random() < (a.share or 0.2) then
+                                local x, z, h = Street.At(l, s)
+                                local askew = abs((h * DEG + 45) % 90 - 45)     -- a block stands square to the world, or half a quarter turned
+                                if askew < 9 or askew > 36 then
+                                    local m = (p[1] + p[2]) / 2 * side
+                                    local bx, bz = x + cos(h) * m, z - sin(h) * m
+                                    if Free(bx, bz, 1.2, 2) then Set(what, bx, bz, h + (random() < 0.8 and 0 or pi)) end
+                                end
+                            end
+                        end
+                    end
+                end
+            elseif a.every then
+                for side = -1, 1, 2 do
+                    if not a.turns or side == 1 then
+                        local s, turn = from + random(0.15, 0.85) * min(a.every, to - from), a.turns and (random() < 0.5 and 1 or -1) or side
+                        while s < to do
+                            local c, d = Where(at, turn)
+                            if c then
+                                if turn < 0 then c, d = -d, -c end
+                                local lane, r = at == 'lane', at == 'lane' and 9 or at == 'gutter' and 1.5 or 2.5
+                                -- a lamp moves on until there is room, for something else there is another place further on
+                                for more = 0, a.turns and 10 or 0, 2 do
+                                    local at = s + more
+                                    if Clear(at, lane and 0 or turn, r) then
+                                        local way = lane and (turn > 0 and 0 or pi) + random(-0.5, 0.5) or at == 'gutter' and random(0, 6.28) or -turn * pi / 2
+                                        if Beside(st, what, at, c, d, way, 2, lane and 3 or 0.8, lane and 4 or 1.6) then break end
+                                    end
+                                end
+                            end
+                            s = s + a.every * (a.turns and 1 or random(0.7, 1.3))
+                            if a.turns then turn = -turn end
+                        end
+                    end
+                end
+            end
+        end
+        -- where another street comes out: a post at each side on the pavement
+        if rules.mouths and things[rules.mouths] then
+            for _, m in ipairs(st.mouths) do
+                local c, d = Where('kerb', m.side)
+                if m.side < 0 then c, d = -d, -c end
+                if k.side[m.side].pavement then for _, s in ipairs{ m.from - 1.6, m.to + 1.6 } do Beside(st, rules.mouths, s, c, d, 0, 1, 0.6, 1) end end
+            end
+        end
+    end
+
+    -- round the greens: g.long along the street, g.wide away from it
+    for _, g in ipairs(greens or {}) do
+        local nx, nz = g.nx or 0, g.nz or 1
+        local want = rules.green and (g.main and rules.green.main or rules.green.court) or {}
+        --- A place on the green, -1 to 1 both ways, and from there to its middle.
+        local function Spot(a, b) return g.x + nz * g.long * a + nx * g.wide * b, g.z - nx * g.long * a + nz * g.wide * b end
+        local function Some(what, how) for _ = 1, want[what] or 0 do for _ = 1, 8 do
+            local x, z, way, r, apart = how()
+            if Free(x, z, r, apart) and not OnWay(x, z) and Set(what, x, z, way) then break end
+        end end end
+        Some('tree', function() local x, z = Spot(random(-0.85, 0.85), random(-0.8, 0.8)) return x, z, random(0, 6.28), 2, 5 end)
+        Some('bench', function()        -- along the long sides, looking to the middle
+            local a, b = random(-0.7, 0.7), random() < 0.5 and -0.86 or 0.86
+            local x, z = Spot(a, b)
+            return x, z, math.atan2(nx * -b, nz * -b), 1, 2.5
+        end)
+        Some('bin', function() local x, z = Spot(random(-0.8, 0.8), random() < 0.5 and -0.9 or 0.9) return x, z, 0, 1, 1.6 end)
+        Some('bicycle', function() local x, z = Spot(random() < 0.5 and -0.88 or 0.88, random(-0.6, 0.6)) return x, z, random(0, 6.28), 1, 1.6 end)
+        local posts = want.bollard or 0         -- evenly round it
+        for q = 1, posts do
+            local s = (q - 0.5) / posts * 4 * (g.long + g.wide)
+            local a, b
+            if s < 2 * g.long then a, b = s / g.long - 1, -1 elseif s < 2 * (g.long + g.wide) then a, b = 1, (s - 2 * g.long) / g.wide - 1
+            elseif s < 4 * g.long + 2 * g.wide then a, b = 1 - (s - 2 * (g.long + g.wide)) / g.long, 1 else a, b = -1, 1 - (s - 4 * g.long - 2 * g.wide) / g.wide end
+            local x, z = Spot(a, b)
+            if Free(x, z, 0.6, 1) and not OnWay(x, z) then Set(rules.mouths or 'bollard', x, z, 0) end
+        end
+    end
+    local list = {}
+    for name, n in pairs(counts) do list[#list + 1] = n .. ' ' .. name end
+    table.sort(list, function(a, b) return tonumber(a:match('%d+')) > tonumber(b:match('%d+')) end)
+    print(('streets: %d things along them: %s'):format(total, table.concat(list, ', ')))
+end)

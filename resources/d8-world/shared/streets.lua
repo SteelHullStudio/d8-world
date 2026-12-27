@@ -1,0 +1,459 @@
+-- Streets of towns and villages: which kinds there are, which town gets which, which houses stand along them, and the geometry the other scripts share.
+-- world/streets.lua plans them (step 'towns') and lets them into the ground (step 'ground'), server/streets.lua lays their models.
+-- For another country, or your own taste: Config.Streets in config.lua, in the same form. It is laid over this field by field; a list (bands, sizes) is replaced
+-- as a whole. Only counts when the server makes a new world, but for look: that one works at every start.
+StreetRules = {
+    -- What a street is made of, from left to right in metres: pavement, cycle, trees (a strip of grass), lane, brick (a lane of bricks), parking.
+    -- The line of a street is the middle of its lanes. rank: where two streets meet the higher one runs on, and the lower one ends on it; pavement and cycle path
+    -- of a higher street go on over the mouth. flat: no kerbs, everybody shares it. humps: metres from one to the next.
+    -- along: what stands along it (things, below): { which, every = metres, at = where }, and turns = true for one side and then the other. at: kerb (on the pavement, near the
+    -- lanes), back (behind the pavement), trees (in the strip of grass), gutter, lane, or parking: there share says how many of the places are taken, 0 to 1.
+    kinds = {
+        main = { rank = 3, corner = 8, bands = { { 'pavement', 3 }, { 'cycle', 2 }, { 'trees', 2 }, { 'lane', 3 }, { 'lane', 3 }, { 'trees', 2 }, { 'cycle', 2 }, { 'pavement', 3 } },
+            along = { { 'tall', every = 30, at = 'trees', turns = true }, { 'tree', every = 13, at = 'trees' }, { 'bench', every = 75, at = 'back' }, { 'bin', every = 70, at = 'kerb' }, { 'bicycle', every = 60, at = 'back' },
+                { 'hydrant', every = 160, at = 'kerb' }, { 'mail', every = 300, at = 'kerb' }, { 'news', every = 220, at = 'back' }, { 'box', every = 200, at = 'back' }, { 'wreck', every = 130, at = 'lane' }, { 'litter', every = 45, at = 'gutter' } } },
+        village = { rank = 2, corner = 8, bands = { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } },
+            along = { { 'lamp', every = 32, at = 'kerb', turns = true }, { 'tree', every = 24, at = 'back' }, { 'bench', every = 110, at = 'back' }, { 'bin', every = 110, at = 'kerb' }, { 'hydrant', every = 220, at = 'kerb' },
+                { 'mail', every = 400, at = 'kerb' }, { 'bicycle', every = 130, at = 'back' }, { 'wreck', every = 200, at = 'lane' }, { 'litter', every = 80, at = 'gutter' } } },
+        residential = { rank = 1, corner = 5, humps = 55, bands = { { 'pavement', 2 }, { 'parking', 2 }, { 'brick', 5 }, { 'pavement', 2 } },
+            along = { { 'lamp', every = 36, at = 'kerb', turns = true }, { 'car', at = 'parking', share = 0.18 }, { 'tree', every = 30, at = 'back' }, { 'bin', every = 150, at = 'kerb' }, { 'hydrant', every = 260, at = 'kerb' },
+                { 'box', every = 280, at = 'back' }, { 'bicycle', every = 120, at = 'back' }, { 'litter', every = 90, at = 'gutter' } } },
+        lane = { rank = 0, corner = 4, flat = true, bands = { { 'brick', 4 } }, along = { { 'lamp', every = 40, at = 'back', turns = true }, { 'tree', every = 35, at = 'back' } } },
+        round = { rank = 4, corner = 7, radius = 14, bands = { { 'apron', 1.5 }, { 'lane', 5.5 }, { 'trees', 3 }, { 'cycle', 2 }, { 'pavement', 2.5 } } },     -- a roundabout, its middle at the left
+    },
+    -- What each kind of town gets (w:town{ kind }). through: from every way in to the middle; side: all others; farm: to the farms at the edge.
+    -- bend: metres a street goes left and right of the middle of its 150 m. radius: of its corners, from the least to the most. green: metres of the green
+    -- in the middle, along the street and away from it; courts: how often (0 to 1) an empty block gets an alley with houses; shut: how often two squares get no way
+    -- between them; rounds: from how many through streets on they meet at a roundabout (9: never).
+    towns = {
+        default = { through = 'village', side = 'residential', farm = 'lane', bend = 13, radius = { 22, 42 }, green = { 40, 34 }, courts = 0.8, rounds = 9 },
+        town = { through = 'main', side = 'residential', farm = 'lane', bend = 12, radius = { 24, 45 }, green = { 44, 36 }, courts = 0.8, rounds = 3 },
+        city = { through = 'main', side = 'residential', farm = 'residential', bend = 9, radius = { 26, 45 }, green = { 50, 40 }, courts = 0.8, shut = 0.12, rounds = 3 },
+        citybig = { through = 'main', side = 'residential', farm = 'residential', bend = 8, radius = { 26, 45 }, green = { 54, 42 }, courts = 0.8, shut = 0.12, rounds = 3 },
+    },
+    -- The ground for buildings, for every kind of square (district). sizes: metres of the plot and how often, as the game's buildings need them (25, 42, 60, 100);
+    -- tags: only buildings with these. back: metres from the pavement to the plot; apart: from one plot to the next, at least and at most; most: of one size a square.
+    plots = {
+        default = { sizes = { { 42, 3 }, { 25, 1 } }, back = 2, apart = { 1, 3 } },
+        countrytown = { sizes = { { 42, 5, tags = 'nodiagonal' }, { 25, 3, tags = 'nodiagonal' }, { 60, 1, tags = 'nodiagonal', most = 1 } }, back = 2, apart = { 0, 2 } },
+        countryresidential = { sizes = { { 42, 4 }, { 25, 3 } }, back = 2, apart = { 1, 5 } },
+        rural = { sizes = { { 60, 4 }, { 100, 2, most = 1 }, { 42, 1 }, { 25, 1 } }, back = 4, apart = { 6, 20 } },
+        residential = { sizes = { { 42, 1 } }, back = 4, apart = { 0, 3 } },
+        commercial = { sizes = { { 42, 5 }, { 60, 2, most = 2 }, { 100, 1, most = 1 } }, back = 1, apart = { 0, 1 } },
+        industrial = { sizes = { { 42, 4 }, { 25, 2 }, { 60, 2, most = 2 }, { 100, 1, most = 1 } }, back = 2, apart = { 1, 4 } },
+        downtown = { sizes = { { 42, 4 }, { 25, 4 }, { 60, 2, most = 2 } }, back = 0, apart = { 0, 0 } },
+        gateway = { sizes = { { 60, 1, most = 1, tags = 'nocheckpoint' } }, back = 3, apart = { 4, 12 } },      -- the first of it is where a trader fits
+    },
+    gap = 9,            -- metres there are at most between a front door and its street more than back says: a street that bends leaves some
+    askew = 27,         -- degrees a street may turn away from the houses along it, which only stand north, east, south or west
+    lower = 0.08,       -- metres the lanes lie below the pavement; pavement and houses are at the level of the town
+    bare = { downtown = true, commercial = true, industrial = true },       -- squares without trees, boulders and wrecks of the wild between the houses
+    -- What the roads outside are made of (world/land.lua and the core), so a street goes on where they end
+    outside = {
+        provincial = { { 'cycle', 4 }, { 'verge', 4 }, { 'lane', 3 }, { 'lane', 3 }, { 'verge', 3 } },
+        village = { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } },
+        highway = { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 }, { 'shoulder', 3 } },
+    },
+    -- What stands along the streets: blocks of the game, so players loot and break them, and no download is needed (w:block, from Day8Core 0.7.254; false: nothing).
+    -- blocks: one of these by chance, { name, how often } when not all are as likely; or a list like that for each biome. front: where its front looks as the game has the block,
+    -- in degrees (0 north, 90 east): counted in the game's own streets. A front looks to the lanes. wide: metres, for a block of two. pole: a block and how many of it
+    -- it stands on. lit: how many of the lamps still burn, 0 to 1.
+    things = {
+        lamp = { blocks = { 'streetLightClassic' }, lit = 0.35 },
+        tall = { blocks = { { 'streetLight01', 9 }, { 'streetLightBroken', 2 } }, front = 270, pole = { 'corrugatedMetalShapes:pillar50', 9 }, lit = 0.35 },
+        tree = { blocks = { forest = { 'treeOakSml01', 'treeOakSml01', 'treeOakMed01' }, desert = { 'treeOakSml01' }, snow = { 'treeWinterEverGreen' }, burnt_forest = { 'treeDeadTree01' }, wasteland = { 'treeBurntMaple01', 'treeDeadTree01' } } },
+        bench = { blocks = { 'parkBenchA', 'parkBenchB' }, front = 0, wide = 2 },
+        bin = { blocks = { 'cntDomedTrashCanRandomLootHelper', { 'cntBruteStyleTrashCanRandomLootHelper', 2 } } },
+        bollard = { blocks = { { 'decoMetalBollard', 9 }, { 'decoMetalBollardDestroyed01', 1 } } },
+        hydrant = { blocks = { { 'fireHydrant', 3 }, 'fireHydrantYellow' }, front = 0 },
+        mail = { blocks = { 'cntPostMailbox' }, front = 270 },
+        news = { blocks = { 'cntNewspaperDispenserStandBlue', 'cntNewspaperDispenserStandYellow' }, front = 270 },
+        box = { blocks = { 'electricalBox01', 'electricalBox02' }, front = 0 },
+        bicycle = { blocks = { 'bicycleStatic' }, wide = 2 },
+        car = { blocks = { { 'cntSedan01RandomHelper', 5 }, { 'cntMinivan01RandomHelper', 2 }, { 'cntSUV01RandomHelper', 1 }, { 'cntCar03SedanDamage1RandomHelper', 2 }, { 'cntCar03SedanDamage2RandomHelper', 2 } }, long = 5.5 },
+        wreck = { blocks = { { 'cntSedan01RandomHelper', 3 }, { 'cntCar03SedanDamage2RandomHelper', 3 }, { 'cntPickupTruck01RandomHelper', 1 }, { 'cntPoliceCar01', 1 }, { 'cntBusShuttleRandomHelper', 1 } }, long = 6 },
+        litter = { blocks = { 'cntStreetRandomLootHelper' } },
+    },
+    mouths = 'bollard',         -- one at each side where a street comes out on another, so nobody cuts the corner; false: none
+    -- Round the green in the middle of a town, and round those of the courts: how many
+    green = { main = { tree = 7, bench = 4, bin = 2, bicycle = 3, bollard = 26 }, court = { tree = 3, bench = 1, bin = 1 } },
+    -- Parts of the game; false: none
+    stop = 'part_bus_stop_01',
+    sign = true,        -- a blue sign where a road comes into a town
+    middle = { 'part_well_01', 'part_sculpture_01', 'part_street_clock' },      -- one of these stands on the green
+    -- What the models are made of: a surface of the game (GetGameSurfaces), and what an older Day8Core has in its place. Works at every start.
+    look = {
+        lane = { 'Asphalt', 'asphalt' }, cycle = { 'red', 'red' }, pavement = { 'Sidewalk_wasteland', 'concrete' }, kerb = { 'Concrete_trim', 'concrete' },
+        brick = { 'Brick_pavers', 'red' }, parking = { 'Flagstone', 'concrete' }, hump = { 'Brick_pavers', 'red' }, line = { 'white', 'white' }, sign = { 'Concrete_blue', 'metal' },
+    },
+    range = { 280, 200, 120 },      -- from how many metres players see through streets, all others, and small parts such as ramps and corners
+}
+
+Street = {}
+local sin, cos, sqrt, abs, floor, ceil, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.ceil, math.max, math.min, math.pi
+local atan2 = math.atan2 or math.atan
+
+local function Over(under, over)
+    if type(under) ~= 'table' or type(over) ~= 'table' or over[1] ~= nil or under[1] ~= nil then return over end
+    local t = {}
+    for k, v in pairs(under) do t[k] = v end
+    for k, v in pairs(over) do t[k] = Over(t[k], v) end
+    return t
+end
+local rules
+--- The rules above with the owner's own over them.
+function Street.Rules()
+    rules = rules or Over(StreetRules, Config and Config.Streets or {})
+    return rules
+end
+--- What a kind of town or square gets: its own over the default.
+function Street.Of(list, name) return Over(list.default or {}, list[name] or {}) end
+
+--- The bands of a profile with where they lie: { what, from, to, low }, metres to the right of the middle of the lanes. Also left and right (its edges) and, when
+--- the lanes lie deeper, low = { from, to }.
+function Street.Bands(profile, flat)
+    local out, at, a, b = {}, 0, nil, nil
+    for i, p in ipairs(profile) do
+        out[i] = { p[1], at, at + p[2] }
+        if p[1] == 'lane' or p[1] == 'brick' then a, b = a or at, at + p[2] end
+        at = at + p[2]
+    end
+    local middle = ((a or 0) + (b or at)) / 2
+    for _, p in ipairs(out) do p[2], p[3] = p[2] - middle, p[3] - middle end
+    out.left, out.right, out.lanes = out[1][2], out[#out][3], { (a or 0) - middle, (b or at) - middle }
+    if not flat then
+        -- what touches the lanes lies as deep as they do: a cycle lane, places to park; behind grass or a pavement nothing does
+        local from, to
+        for i, p in ipairs(out) do if p[1] == 'lane' or p[1] == 'brick' then from, to = from or i, i end end
+        while out[from - 1] and (out[from - 1][1] == 'cycle' or out[from - 1][1] == 'parking') do from = from - 1 end
+        while out[to + 1] and (out[to + 1][1] == 'cycle' or out[to + 1][1] == 'parking') do to = to + 1 end
+        for i = from, to do out[i].low = true end
+        out.low = { out[from][2], out[to][3] }
+    end
+    return out
+end
+local known = {}
+--- The same for a kind of street.
+function Street.Kind(name)
+    if not known[name] then
+        local kind = Street.Rules().kinds[name]
+        if not kind then error("there is no kind of street '" .. tostring(name) .. "' (Config.Streets.kinds)") end
+        known[name] = Street.Bands(kind.bands, kind.flat)
+        local k = known[name]
+        k.rank, k.flat, k.corner, k.name = kind.rank or 0, kind.flat, kind.corner or 5, name
+        k.side = { [-1] = Street.Side(k, -1), [1] = Street.Side(k, 1) }
+        k.ring = k.side[-1].apron ~= nil or k.side[1].apron ~= nil or nil
+        k.radius = kind.radius
+    end
+    return known[name]
+end
+
+local function Turn(a) return (a + pi) % (2 * pi) - pi end
+
+--- Called now and then in long work. The world steps leave it empty; a server script puts a pause here, so the game goes on in the meantime (server/streets.lua).
+function Street.Rest() end
+
+--- Places along a curve about every `step` metres, closer together in a tight bend. curve: x, z of its first point, then for each piece two handles and its last
+--- point (x, z, x, z, x, z). Gives x, z, h (the heading, radians clockwise from north) and s (metres from the begin), and length.
+function Street.Line(curve, step)
+    local X, Z, H, L, n, s = {}, {}, {}, {}, 0, 0
+    local ax, az = curve[1], curve[2]
+    for i = 3, #curve, 6 do
+        local bx, bz, cx, cz, dx, dz = curve[i], curve[i + 1], curve[i + 2], curve[i + 3], curve[i + 4], curve[i + 5]
+        local h0, h1 = atan2(bx - ax, bz - az), atan2(dx - cx, dz - cz)
+        local long = (sqrt((bx - ax) ^ 2 + (bz - az) ^ 2) + sqrt((cx - bx) ^ 2 + (cz - bz) ^ 2) + sqrt((dx - cx) ^ 2 + (dz - cz) ^ 2) + sqrt((dx - ax) ^ 2 + (dz - az) ^ 2)) / 2
+        local count = max(1, ceil(long / step), ceil(abs(Turn(h1 - h0)) / 0.13))
+        for k = n == 0 and 0 or 1, count do
+            local t = k / count
+            local u = 1 - t
+            local p, q, r, v = u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t
+            local x, z = p * ax + q * bx + r * cx + v * dx, p * az + q * bz + r * cz + v * dz
+            p, q, r = u * u, 2 * u * t, t * t
+            if n > 0 then s = s + sqrt((x - X[n]) ^ 2 + (z - Z[n]) ^ 2) end
+            n = n + 1
+            X[n], Z[n], L[n] = x, z, s
+            H[n] = atan2(p * (bx - ax) + q * (cx - bx) + r * (dx - cx), p * (bz - az) + q * (cz - bz) + r * (dz - cz))
+            if n % 32 == 0 then Street.Rest() end
+        end
+        ax, az = dx, dz
+    end
+    return { x = X, z = Z, h = H, s = L, n = n, length = s }
+end
+--- The place `s` metres along a line: x, z and heading.
+function Street.At(line, s)
+    local L, a, b = line.s, 1, line.n
+    if s <= 0 then return line.x[1] + sin(line.h[1]) * s, line.z[1] + cos(line.h[1]) * s, line.h[1] end
+    if s >= line.length then
+        local more = s - line.length
+        return line.x[b] + sin(line.h[b]) * more, line.z[b] + cos(line.h[b]) * more, line.h[b]
+    end
+    local last = line.last          -- mostly near the place that was asked before
+    if last and L[last] <= s then
+        if L[last + 1] > s then a, b = last, last + 1 elseif last + 2 <= b and L[last + 2] > s then a, b = last + 1, last + 2 else a = last end
+    elseif last then b = last end
+    while b - a > 1 do
+        local m = floor((a + b) / 2)
+        if L[m] <= s then a = m else b = m end
+    end
+    line.last = a
+    local t = (s - L[a]) / max(1e-9, L[b] - L[a])
+    return line.x[a] + (line.x[b] - line.x[a]) * t, line.z[a] + (line.z[b] - line.z[a]) * t, line.h[a] + Turn(line.h[b] - line.h[a]) * t
+end
+--- What lies at one side of a street (1: right, -1: left), metres away from the middle of its lanes. low: all that lies as deep as the lanes; inner: that without
+--- places to park, which stop before a corner; beside: the pavement lies right beside it. bands: what Street.Bands gave.
+function Street.Side(bands, side)
+    local q = side > 0 and 2 or 1
+    local out = { lanes = bands.lanes[q] * side, low = (bands.low or bands.lanes)[q] * side, far = side > 0 and bands.right or -bands.left }
+    for _, p in ipairs(bands) do
+        if (p[2] + p[3]) * side > 0 and p[1] ~= 'lane' and p[1] ~= 'brick' then
+            local a, b = p[2], p[3]
+            if side < 0 then a, b = -b, -a end
+            out[p[1]] = { a, b, low = p.low, middle = (a + b) / 2, wide = b - a }
+        end
+    end
+    out.inner = out.parking and out.parking.low and out.parking[2] == out.low and out.parking[1] or out.low
+    out.beside = out.pavement ~= nil and out.pavement[1] - out.low < 0.01
+    out.track = out.cycle and not out.cycle.low and out.cycle or nil
+    return out
+end
+
+-- ---- how streets meet. An end of a street has its own metres: t, from the middle of the street it ends on (or from its last point) into the street itself ----
+
+local function Along(st, e, t) return e.way > 0 and t or st.line.length - t end
+Street.Along = Along
+--- A place seen from an end of street B: t, and metres to the right of its line.
+local function Seen(B, e, x, z, t)
+    local bx, bz, bh
+    for _ = 1, 4 do
+        bx, bz, bh = Street.At(B.line, Along(B, e, t))
+        local more = (x - bx) * sin(bh) + (z - bz) * cos(bh)
+        t = t + more * e.way
+        if abs(more) < 0.0002 then break end
+    end
+    return t, (x - bx) * cos(bh) - (z - bz) * sin(bh)
+end
+--- Where the line x metres to the right of street A comes `aside` metres to the right of street B, near the end e of B that lies on A: metres along A, and t.
+local function Meet(A, x, B, e, aside)
+    local s, t, l = e.at, abs(x), A.line.length
+    Street.Rest()
+    local function Miss(p)
+        local ax, az, ah = Street.At(A.line, A.closed and p % l or p)
+        local lateral
+        t, lateral = Seen(B, e, ax + cos(ah) * x, az - sin(ah) * x, t)
+        return lateral - aside
+    end
+    for _ = 1, 8 do
+        local miss = Miss(s)
+        if abs(miss) < 0.004 then break end
+        local grow = (Miss(s + 0.2) - miss) / 0.2
+        if abs(grow) < 0.05 then break end
+        s = s - max(-4, min(4, miss / grow))
+    end
+    Miss(s)
+    return s, t
+end
+Street.Meet = Meet
+--- How much wider a mouth is than its street, t metres from the other one, at its left (-1) or right.
+function Street.Flare(e, side, t)
+    local c = e.corner[side]
+    local d = min(c.t - max(t, c.t0), c.r)
+    return d > 0 and c.r - sqrt(c.r * c.r - d * d) or 0
+end
+--- What the file does not say, for the streets from `from` on. On an end: way (1 along the street, -1 against it), trim (where its pavement begins), reach (where it lies
+--- under that of the other street), start (where the street is as its kind says). On an end with round corners also x (its edges there), swell and corner; on a mouth
+--- from, to (the hole in the kerb), walk and track (where pavement and cycle path cross it).
+function Street.Ready(all, from)
+    local rules = Street.Rules()
+    for i = from or 1, #all do
+        local st = all[i]
+        st.k, st.line, st.index, st.mouths = Street.Kind(st.kind), st.line or Street.Line(st.curve, 2), i, st.mouths or {}
+        if st.first then st.first.way = 1 st.first.trim, st.first.start, st.first.reach = 0, 0, 0 end
+        if st.last then st.last.way = -1 st.last.trim, st.last.start, st.last.reach = 0, 0, 0 end
+    end
+    for i = from or 1, #all do
+        local A = all[i]
+        for _, m in ipairs(A.mouths) do
+            local B, a, e = all[m.street], A.k.side[m.side], nil
+            for _, x in ipairs{ B.first or false, B.last or false } do if x and x.on == i and x.side == m.side and abs(x.at - m.at) < 0.1 then e = x end end
+            m.e, e.edge, e.trim, e.reach = e, a.inner, a.far, a.far
+            for q = -1, 1, 2 do local _, t = Meet(A, m.side * a.far, B, e, q * B.k.side[q].far) e.reach = min(e.reach, t) end
+            if m.over then
+                local sign, l, r = m.side * -e.way, B.k.side[-1].inner, B.k.side[1].inner
+                m.from, m.to = m.at - (sign > 0 and l or r), m.at + (sign > 0 and r or l)
+                e.start = a.far
+            else
+                -- two lanes with grass beside them get wide in front of a roundabout, with an island between them
+                local grass = true
+                for q = -1, 1, 2 do local b = B.k.side[q] if b.low > b.lanes or not b.trees or b.trees.wide < 1.5 then grass = false end end
+                e.swell = A.k.ring and grass and 1 or 0
+                e.x, e.corner = {}, {}
+                local r, found = min(A.k.corner, B.k.corner), { {}, {}, {} }
+                for q = -1, 1, 2 do
+                    local x = q * (B.k.side[q].inner + e.swell)
+                    local out = m.side * (a.inner + r)
+                    local s, t = Meet(A, out, B, e, x + q * r)
+                    local ax, az, ah = Street.At(A.line, A.closed and s % A.line.length or s)
+                    local bx, bz, bh = Street.At(B.line, Along(B, e, t))
+                    -- the middle of the corner, where it leaves the kerb of A and where it comes to that of B
+                    local c = { s = s, t = t, r = r, x = ax + cos(ah) * out, z = az - sin(ah) * out, bx = bx + cos(bh) * x, bz = bz - sin(bh) * x }
+                    c.ax, c.az = ax + cos(ah) * m.side * a.inner, az - sin(ah) * m.side * a.inner
+                    c.t0 = Seen(B, e, c.ax, c.az, t)
+                    e.x[q], e.corner[q] = x, c
+                    found[1][#found[1] + 1] = s
+                    if a.pavement then found[2][#found[2] + 1] = Meet(A, m.side * a.pavement.middle, B, e, x + q * (Street.Flare(e, q, a.pavement[1]) + 0.1)) end
+                    if a.track then found[3][#found[3] + 1] = Meet(A, m.side * a.track.middle, B, e, x + q * (Street.Flare(e, q, a.track[1]) + 0.3)) end
+                end
+                local function Hole(list) return list[1] and { min(list[1], list[2]), max(list[1], list[2]) } or nil end
+                local kerb = Hole(found[1])
+                m.from, m.to, m.track = kerb[1], kerb[2], Hole(found[3])
+                m.bend = a.beside and B.k.side[-1].beside and B.k.side[1].beside or nil        -- the pavement goes round the corner; else it crosses the mouth
+                m.walk = m.bend and kerb or Hole(found[2])
+                e.bend = m.bend
+                e.start = max(e.corner[-1].t, e.corner[1].t)
+            end
+        end
+    end
+    -- the ways in, and where a street of another kind goes on
+    for i = from or 1, #all do
+        for _, e in ipairs{ all[i].first or false, all[i].last or false } do
+            local profile = e and (e.gate and rules.outside[e.road] or e.into and rules.kinds[e.into].bands)
+            if profile then
+                if e.gate and (e.out or false) == (e.way > 0) or e.turn then          -- that one runs the other way round: its left is our right
+                    local turned = {}
+                    for n, p in ipairs(profile) do turned[#profile + 1 - n] = p end
+                    profile = turned
+                end
+                local k, f = all[i].k, Street.Bands(profile, e.into and rules.kinds[e.into].flat)
+                f.side = { [-1] = Street.Side(f, -1), [1] = Street.Side(f, 1) }
+                f.flat = e.into and rules.kinds[e.into].flat
+                e.from = f
+                -- a cycle path for both directions at one side, and both sides in town: cyclists cross at an island
+                if e.gate and (f.side[-1].track == nil) ~= (f.side[1].track == nil) and not (f.side[-1].cycle and f.side[1].cycle) and k.side[-1].cycle and k.side[1].cycle then
+                    local lane = k.side[-1].cycle.low or k.side[1].cycle.low
+                    e.wide = max(4, k.side[-1].inner, k.side[1].inner)        -- metres from the middle to the kerb beside the island
+                    e.cross, e.path, e.start = { 12, 15 }, f.side[1].track and 1 or -1, lane and 27 or 30
+                else
+                    local same = true
+                    for q = -1, 1, 2 do for _, what in ipairs{ 'lanes', 'low', 'far' } do if abs(f.side[q][what] - k.side[q][what]) > 0.05 then same = false end end end
+                    e.start = same and 0 or min(e.gate and 24 or 12, all[i].line.length * 0.4)
+                end
+            end
+        end
+    end
+end
+
+--- Where the humps of a street lie, metres from its begin: away from its ends and from other streets.
+function Street.Humps(st)
+    local every, out = Street.Rules().kinds[st.kind].humps, {}
+    if not every or st.closed then return out end
+    local a, b = (st.first and st.first.start or 0) + 18, st.line.length - (st.last and st.last.start or 0) - 18
+    local n = floor((b - a) / every)
+    if b - a > 12 and n < 1 then n = 1 end
+    for i = 1, n do
+        local s, clear = a + (b - a) * (i - 0.5) / n, true
+        for _, m in ipairs(st.mouths) do if s > m.from - 9 and s < m.to + 9 then clear = false end end
+        if clear then out[#out + 1] = s end
+    end
+    return out
+end
+--- Where cars can park at one side of a street: { { from, to }, ... } in metres from its begin, four places at most and then a piece of pavement.
+function Street.Bays(st, side)
+    local place, out = st.k.side[side].parking, {}
+    if not place or not place.low or st.closed then return out end
+    if st.k.side[side].inner == st.k.side[side].low then return { { st.first and st.first.start or 0, st.line.length - (st.last and st.last.start or 0) } } end
+    local a, stops = (st.first and st.first.start or 0) + 5, {}
+    for _, m in ipairs(st.mouths) do if m.side == side then stops[#stops + 1] = { m.from - 5, m.to + 5 } end end
+    stops[#stops + 1] = { st.line.length - (st.last and st.last.start or 0) - 5, 1e9 }
+    table.sort(stops, function(p, q) return p[1] < q[1] end)
+    for _, p in ipairs(stops) do
+        local n = floor((p[1] - a + 2.5) / 6.1)            -- 5.5 metres for a car, and 2.5 after every fourth
+        local m = a
+        while p[1] - m >= 11 do
+            n = min(4, floor((p[1] - m) / 5.5))
+            out[#out + 1] = { m, m + n * 5.5 }
+            m = m + n * 5.5 + 2.5
+        end
+        a = max(a, p[2])
+    end
+    return out
+end
+--- How high the ground under a street lies, s metres along it: `lower` under the town, at a way in from the road outside down to that, and where a street without kerbs
+--- goes on from one with them up from that.
+function Street.Height(st, s, lower)
+    local h, l = st.k.flat and st.y or st.y - lower, st.line.length
+    for _, e in ipairs{ st.first or false, st.last or false } do
+        if e and (e.gate or e.into) then
+            local t = e.way > 0 and s or l - s
+            if e.gate and e.y and t < 20 then h = e.y + (h - e.y) * max(0, t) / 20
+            elseif e.into and st.k.flat and not e.from.flat and t < 6 then h = h - lower * (1 - max(0, t) / 6) end
+        end
+    end
+    return h
+end
+--- Where the ground of a street lies as deep as its lanes: { from, to, left, right }, metres along it and to the right of its line.
+function Street.Lows(st, all)
+    local k, l, out = st.k, st.line.length, {}
+    local e1, e2 = st.first or { start = 0 }, st.last or { start = 0 }
+    if not k.low then
+        if e1.into and not e1.from.flat then out[1] = { 0, 6, k.left, k.right } end
+        if e2.into and not e2.from.flat then out[#out + 1] = { l - 6, l, k.left, k.right } end
+        return out
+    end
+    local left, right = -k.side[-1].inner, k.side[1].inner
+    out[1] = { e1.start, l - e2.start, left, right }
+    if st.closed then return out end
+    for _, e in ipairs{ e1, e2 } do
+        local function Add(t1, t2, a, b)
+            local s1, s2 = Along(st, e, t1), Along(st, e, t2)
+            if t2 - t1 > 0.25 then out[#out + 1] = { min(s1, s2), max(s1, s2), a, b } end     -- less is not worth a line
+        end
+        if e.corner then
+            local a, b, t0 = e.corner[-1], e.corner[1], min(e.corner[-1].t0, e.corner[1].t0)
+            for n = 1, 3 do
+                local t1, t2 = t0 + (e.start - t0) * (n - 1) / 3, t0 + (e.start - t0) * n / 3
+                Add(t1, t2, e.x[-1] - Street.Flare(e, -1, t1), e.x[1] + Street.Flare(e, 1, t1))
+            end
+            local on = all[e.on].k.side[e.side]
+            if on.track then Add(on.track[1] - 0.4, on.track[2] + 0.4, e.x[-1] - Street.Flare(e, -1, on.track[1]) - 2, e.x[1] + Street.Flare(e, 1, on.track[1]) + 2) end
+            if e.swell > 0 then Add(e.start, e.trim + 16, e.x[-1], e.x[1]) end
+        elseif e.cross then
+            Add(0, 21, -e.wide, e.wide) Add(e.cross[1] - 0.5, e.cross[2] + 0.5, -e.wide - 4, e.wide + 4) Add(21, e.start, -max(k.side[-1].inner, e.wide - 0.5), max(k.side[1].inner, e.wide - 0.5))
+        elseif e.on then Add(e.reach, e.start, left, right)
+        elseif e.start > 0 then
+            for n = 1, 3 do
+                local w = (n - 1) / 3
+                Add(e.start * w, e.start * n / 3, -(e.from.side[-1].low * (1 - w) + k.side[-1].low * w), e.from.side[1].low * (1 - w) + k.side[1].low * w)
+            end
+        end
+    end
+    for side = -1, 1, 2 do
+        local p = k.side[side].parking
+        if p and p.low then
+            local a, b = p[1] * side, p[2] * side
+            for _, s in ipairs(Street.Bays(st, side)) do out[#out + 1] = { s[1], s[2], min(a, b), max(a, b) } end
+            for _, m in ipairs(st.mouths) do if m.side == side then out[#out + 1] = { m.from, m.to, min(a, b), max(a, b) } end end
+        end
+    end
+    return out
+end
+
+--- A flat list x, y, z, yaw, ... of a line from s1 to s2, `aside` metres to its right, for w:shape and PlaceTrackLine; height is a number or a function of s.
+function Street.Places(line, s1, s2, aside, height, yaw)
+    local out, last, high = {}, -1e9, type(height) == 'function'
+    local function put(s, x, z, h)
+        if s - last < 0.15 then return end
+        last = s
+        local y = high and height(s) or height
+        local i = #out
+        out[i + 1], out[i + 2], out[i + 3] = x + cos(h) * aside, y, z - sin(h) * aside
+        if yaw then out[i + 4] = (h * 180 / pi) % 360 end
+    end
+    put(s1, Street.At(line, s1))
+    for i = 1, line.n do
+        local s = line.s[i]
+        if s > s1 + 0.15 and s < s2 - 0.15 then put(s, line.x[i], line.z[i], line.h[i]) end
+        if i % 32 == 0 then Street.Rest() end
+    end
+    put(s2, Street.At(line, s2))
+    return out
+end

@@ -370,10 +370,11 @@ AddWorldStep('ground', function(w)
     end
     -- the ends that go into a town
     local towns = w:towns()
+    --- is this in a town, and does it get narrow there: at streets of ours (w:tile) it goes on as it is
     local function gate(x, z)
-        for _, t in ipairs(towns) do for i = 1, #t.tiles, 2 do
-            local a, b = x - t.tiles[i], z - t.tiles[i + 1]
-            if a > -4 and a < 154 and b > -4 and b < 154 then return true end
+        for _, t in ipairs(towns) do for _, q in ipairs(t.squares) do
+            local a, b = x - q.x, z - q.z
+            if a > -4 and a < 154 and b > -4 and b < 154 then return true, not q.own end
         end end
         return false
     end
@@ -513,7 +514,7 @@ AddWorldStep('ground', function(w)
                 local _, to = nearest(r, b.to.x, b.to.z)
                 bridges[#bridges + 1] = { from = round(from), to = round(to) }
             end
-            local one = { bridges = bridges, exits = r.exits, rails = guards(r, bridges), first = gate(line[1], line[3]) and 'town' or nil, last = gate(line[#line - 2], line[#line]) and 'town' or nil }
+            local one = { bridges = bridges, exits = r.exits, rails = guards(r, bridges), first = select(2, gate(line[1], line[3])) and 'town' or nil, last = select(2, gate(line[#line - 2], line[#line])) and 'town' or nil }
             -- the bend to the junction in place of its last metres; what is told in metres shifts with it
             for at, e in pairs(r.ends or {}) do
                 local cut, new = {}, {}
