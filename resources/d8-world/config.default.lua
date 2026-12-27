@@ -5,6 +5,8 @@ Config = {
     -- 'heartland':    land to the edge of the map: green inside, wasteland all round, and its outer half is deadly
     -- 'green-island': one green island with smaller ones around it, no snow, and a deadly rim
     -- 'vanilla':      the world the game makes by itself
+    -- 'greatlake':    our own drawn map, for a world of 12288 m: a great lake and river, a capital, towns, highways, a railway
+    -- 'example':      a small drawn map to make your own from, for a world of 6144 m: see docs/MAKE_A_MAP.md
     Preset = 'heartland',
 
     -- Anything here goes over the preset, field by field. All settings are in shared/options.lua, with what they may be.

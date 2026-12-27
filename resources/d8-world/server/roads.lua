@@ -327,9 +327,13 @@ end
 local crossings = GetWorldFile('railcrossings')
 local function railway(line)
     local out, n = {}, floor(#line / 3)
+    local x1, x2, z1, z2 = 1e9, -1e9, 1e9, -1e9                         -- most crossings are nowhere near this road: only look closer at those that are
+    for i = 1, #line - 2, 3 do x1, x2, z1, z2 = min(x1, line[i]), max(x2, line[i]), min(z1, line[i + 2]), max(z2, line[i + 2]) end
+    local function around(x, z) return x > x1 - 4 and x < x2 + 4 and z > z1 - 4 and z < z2 + 4 end
     for _, c in ipairs(type(crossings) == 'table' and crossings.crossings or {}) do
         local q = type(c) == 'table' and c.road
-        if type(q) == 'table' and #q >= 6 then
+        if type(q) == 'table' and #q >= 6 and around(q[1], q[3]) and around(q[#q - 2], q[#q]) then
+            breathe()
             local found = {}
             for e = 1, 2 do
                 local x, z, best, where, at = q[e == 1 and 1 or #q - 2], q[e == 1 and 3 or #q], 4, nil, 0
@@ -386,7 +390,9 @@ local function drawn(r)
     end
     local function ends(kind) return kind == 'round' and ROUND or kind == 'lights' and BLOCKS or 0 end
     local cut = { ends(r.first), total - ends(r.last) }
+    breathe()
     for _, s in ipairs(stretches(r.line, gaps)) do
+        breathe()
         local b, stops = {}, { s.from }
         local function stop(m) if m > s.from + 0.5 and m < s.to - 0.5 then stops[#stops + 1] = m end end
         if long1 > 1 then for k = 1, 7 do stop(long1 * k / 7) end end
@@ -420,8 +426,10 @@ local function drawn(r)
             if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
         end
         lamps(b, r, s, M, road)
-        if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b) end
+        breathe()
+        if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b, breathe) end
         if Roadside then Roadside.Stretch(file, r, s.from, s.to, M, b) end
+        breathe()
         local p = edges(profile, 0)
         local i1, i2 = 0, 0
         for i, v in ipairs(profile) do if v[1] == 'lane' then i1 = i1 == 0 and i or i1 i2 = i end end

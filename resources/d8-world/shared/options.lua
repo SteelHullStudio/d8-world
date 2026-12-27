@@ -176,6 +176,23 @@ function DeadlyWidth(P, size)
     return P.rim.chunks * 16
 end
 
+-- A preset may say base = 'another preset': what it does not say itself is as that one has it, setting by setting. Only a drawing is never
+-- mixed with another: it is one map.
+local function whole(name, say, seen)
+    local p = Presets[name]
+    if p.base == nil then return p end
+    seen = seen or {}
+    seen[name] = true
+    if not Presets[p.base] or seen[p.base] then
+        say("preset '" .. name .. "': base " .. show(p.base) .. (Presets[p.base] and ' comes back to itself' or ' is no preset') .. ': left out')
+        return p
+    end
+    local under, own = {}, {}
+    for k, v in pairs(whole(p.base, say, seen)) do under[k] = v end
+    for k, v in pairs(p) do if known[k] or groups[k] then own[k] = v elseif k ~= 'base' then under[k] = v end end
+    return LayOver(under, own, "preset '" .. name .. "'", say)
+end
+
 -- The settings that count: the preset, then Config.Change, then the line from day8.cfg.
 function WorldSettings(say)
     local name, over = Config.Preset, nil
@@ -195,7 +212,8 @@ function WorldSettings(say)
         end
     end
     if not Presets[name] then say('config.lua: there is no preset ' .. show(name) .. ": 'green-island' is used"); name = 'green-island' end
-    local settings = LayOver(Presets[name], Config.Change or {}, 'config.lua, Change', say)
+    local preset = whole(name, say)
+    local settings = LayOver(preset, Config.Change or {}, 'config.lua, Change', say)
     if over ~= nil then settings = LayOver(settings, over, 'd8-world.Settings', say) end
     for _, group in ipairs{ 'biomes', 'land' } do
         local any, all = false, settings[group]
@@ -203,7 +221,7 @@ function WorldSettings(say)
             local key = o.path:match('^' .. group .. '%.(.+)$')
             if key and (not all or all[key] ~= 0) then any = true end     -- what is not said is the game's own, and more than 0
         end
-        if not any then say(group .. ': at least one must be more than 0: left as the preset has it') settings[group] = Presets[name][group] end
+        if not any then say(group .. ': at least one must be more than 0: left as the preset has it') settings[group] = preset[group] end
     end
     for kind, t in pairs(settings.towns and settings.towns.tiles or {}) do
         if (t.least or 1) > (t.most or 100) then say('towns.tiles.' .. kind .. ': least is more than most: both are ' .. t.most) t.least = t.most end

@@ -54,9 +54,23 @@ AddWorldStep('setup', function(w)
     end
 end)
 
+-- The land of a drawing: described in the preset itself (drawing.land), or three pictures beside it.
+local function drawn(w)
+    if drawing.land then
+        local how = { flat = {} }
+        for k, v in pairs(drawing.land) do if k ~= 'flat' then how[k] = v end end
+        for _, f in ipairs(drawing.land.flat or {}) do how.flat[#how.flat + 1] = f end
+        for _, t in ipairs(drawing.towns or {}) do how.flat[#how.flat + 1] = { t.x, t.z, t.radius + 60 } end      -- a town needs level ground
+        how.densest = how.densest or drawing.densest
+        w:land(how)
+    elseif not (drawing.trees and pcall(w.land, w, { height = drawing.height, water = drawing.water, trees = drawing.trees, densest = drawing.densest })) then
+        w:land{ height = drawing.height, water = drawing.water }
+    end
+end
+
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
-    if drawing and not (drawing.trees and pcall(w.land, w, { height = drawing.height, water = drawing.water, trees = drawing.trees, densest = drawing.densest })) then w:land{ height = drawing.height, water = drawing.water } end
+    if drawing then drawn(w) end
     for _, p in ipairs(drawing and drawing.places or {}) do
         local how = { name = p.name, x = p.x, z = p.z, reach = p.reach or 350, at = 'shore' }
         for k, v in pairs(p.shape and Docks[p.shape] or {}) do how[k] = v end
