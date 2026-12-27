@@ -169,6 +169,47 @@ local function Beyond(out)
     end end end end end
     return all, where
 end
+--- Ends of cycle paths where a cyclist finds nothing to go on: no lane, bricks or other cycle path half a metre further, nor beside the last metre of it.
+local function Loose(out, world)
+    local C, on, all, where = 0.5, {}, 0, nil
+    local function Key(x, z) return floor(x / C) * 1048576 + floor(z / C) end
+    Pieces(out, ON, function(_, x, z, dx, dz, from, to, x1, w1, x2, w2)
+        for m = from + 0.1, to, 0.25 do
+            local u = (m - from) / (to - from)
+            local mid, w = x1 + (x2 - x1) * u, w1 + (w2 - w1) * u
+            for a = mid - w / 2 + 0.05, mid + w / 2, 0.25 do on[Key(x + dx * m + dz * a, z + dz * m - dx * a)] = true end
+        end
+    end)
+    --- At the side of the town, where the path of the road outside goes on.
+    local function Outside(x, z)
+        for _, r in ipairs(world.laid) do for _, i in ipairs{ 1, #r.line - 2 } do if abs(r.line[i] - x) < 9 and abs(r.line[i + 2] - z) < 9 and (abs(r.line[i] - x) < 0.6 or abs(r.line[i + 2] - z) < 0.6) and r.kind ~= 'highway' then return true end end end
+    end
+    local count = 0
+    for _, l in ipairs(out.lines) do for _, b in ipairs(l[2]) do if b.what == 'cycle' and not b.every then for n = -1, 1, 2 do
+        local m = n < 0 and b.from or b.to
+        --- A place m metres along the line and a metres to the right of the path.
+        local function At(m, a)
+            local p, at = l[1], 0
+            for i = 1, #p - 7, 4 do
+                local dx, dz = p[i + 4] - p[i], p[i + 6] - p[i + 2]
+                local long = sqrt(dx * dx + dz * dz)
+                if m <= at + long or i > #p - 11 then
+                    dx, dz, a = dx / long, dz / long, a + (n < 0 and b.x or b.x2 or b.x)
+                    local x, z = p[i] + dx * (m - at) + dz * a, p[i + 2] + dz * (m - at) - dx * a
+                    return on[Key(x, z)], x, z
+                end
+                at = at + long
+            end
+        end
+        count = count + 1
+        local side = b.width / 2 + 0.7
+        local _, x, z = At(m, 0)
+        if not (At(m + n * 0.6, 0) or At(m + n * 0.6, -0.5) or At(m + n * 0.6, 0.5) or At(m - n * 0.8, side) or At(m - n * 0.8, -side) or Outside(x, z)) then
+            all, where = all + 1, (where and where .. '; ' or '') .. ('%.0f, %.0f'):format(x, z)
+        end
+    end end end end
+    return all, where, count
+end
 local function Curve(c)        -- a street as places a metre or so apart
     local out = {}
     for i = 1, #c - 7, 6 do
@@ -323,6 +364,8 @@ local function Look(name, world)
     check(level < 1, ('%s: %.1f m2 of two surfaces that look different at one height%s'):format(name, level, spot and ', the first: ' .. spot or ''))
     local beyond, spot2 = Beyond(out)
     check(beyond == 0, ('%s: no asphalt behind a kerb%s'):format(name, spot2 and (', but along %.0f m, the first: %s'):format(beyond, spot2) or ''))
+    local loose, spot3, asked2 = Loose(out, world)
+    check(loose == 0, ('%s: %d ends of cycle paths, each on lanes or on another path%s'):format(name, asked2, spot3 and (', but %d in the grass, at %s'):format(loose, spot3) or ''))
     check(Text(Make(world).files) == Text(out.files), name .. ': the same seed gives the same town')
 end
 

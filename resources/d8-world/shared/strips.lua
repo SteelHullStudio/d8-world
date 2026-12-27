@@ -227,7 +227,9 @@ local function Own(st)
                     local open = o.track and not n.track or o.cycle and o.cycle.low and n.track         -- cyclists cross the kerb
                     if o.pavement and not open then EndSide(e, EDGE, q, o.low, o.low + 0.2, KERB, 0, far, n.inner, n.inner + 0.2)
                     elseif not open and more > 0 then
-                        EndSide(e, EDGE, q, o.lanes, o.lanes + 0.2, KERB, 0, near, n.inner, n.inner + 0.2)
+                        local from = e.join[q] and far * 0.235 or 0.3              -- past the cycle path that comes from the lanes
+                        local w = n.inner + more * (1 - from / near)
+                        EndSide(e, EDGE, q, w, w + 0.2, KERB, from, near, n.inner, n.inner + 0.2)
                         EndSide(e, EDGE, q, n.inner, n.inner + 0.2, KERB, near, far)
                     elseif not open then EndSide(e, EDGE, q, n.inner, n.inner + 0.2, KERB, late, far) end
                     if n.pavement then
@@ -466,7 +468,12 @@ local function Tracks(st)
                     On(e.start - 4, e.start, 3)
                 end
             elseif o and e.start > 0 then
-                if o.track then Knot(0, o.track.middle, o.track.wide) elseif mine and o.cycle then Knot(0, o.cycle.middle, o.cycle.wide) elseif mine then Knot(e.late[q], mine.middle, mine.wide) end
+                if o.track then Knot(0, o.track.middle, o.track.wide) elseif mine and o.cycle then Knot(0, o.cycle.middle, o.cycle.wide) 
+                elseif mine and e.join[q] then
+                    local far = e.start
+                    Knot(0.3, e.join[q], mine.wide) Knot(far * 0.23, e.join[q], mine.wide) Knot(far * 0.83, mine.middle, mine.wide)
+                    On(0.3, far * 0.08, nil, far * 0.125)
+                elseif mine then Knot(e.late[q], mine.middle, mine.wide) end
                 if mine then
                     Knot(e.start, mine.middle, mine.wide)
                     if o.cycle and o.cycle.low then On(0, e.start - 6, nil, 3) end
@@ -475,13 +482,16 @@ local function Tracks(st)
                     On(e.start - 4, e.start, 3)
                 end
             elseif mine then
-                local a = e.corner and all[e.on].k.side[e.side]
-                Knot(a and a.track and a.track[2] - 0.05 or e.over and e.reach or e.bend and e.start or e.trim, mine.middle, mine.wide)
+                local A = e.corner and all[e.on]
+                local a = A and A.k.side[e.side].track
+                --- As far as the cycle path of the other street, that bends away from it at a roundabout.
+                local function Till(x) local _, t = Street.Meet(A, e.side * a[2], st, e, q * x) return t - 0.05 end
+                Knot(a and min(Till(mine[1]), Till(mine[2])) or e.over and e.reach or e.bend and e.start or e.trim, mine.middle, mine.wide)
             end
             if i == 1 then first = list else for n = #list, 1, -1 do last[#last + 1] = list[n] end end
         end
-        -- beside the lanes a little under the pavement
-        local level = st.y - lower + PATH
+        -- beside the lanes a little under the pavement; where two paths meet that of the lower street lies a little lower
+        local level = st.y - lower + PATH - 0.0015 * (4 - min(4, k.rank))
         if mine then
             for _, m in ipairs(st.mouths) do if m.side == q and m.track then on[1][#on[1] + 1] = { from = m.track[1], to = m.track[2], theirs = true } end end
             for _, p in ipairs(on[2]) do on[1][#on[1] + 1] = p end
