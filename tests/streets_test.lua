@@ -145,6 +145,30 @@ local function Bent(out)
     end
     return most, where
 end
+--- Metres of asphalt that go on beyond a kerb, and where: a kerb stands at the edge of it, or in the middle as an island.
+local function Beyond(out)
+    local all, where = 0, nil
+    for _, l in ipairs(out.lines) do for _, b in ipairs(l[2]) do if b.what == 'kerb' and not b.every and abs(b.x) > 1 then for _, a in ipairs(l[2]) do if a.what == 'lane' then
+        local from, to, side = max(a.from, b.from), min(a.to, b.to), b.x > 0 and 1 or -1
+        for m = from + 0.5, to - 0.4, 0.5 do
+            local u, v = (m - a.from) / (a.to - a.from), (m - b.from) / (b.to - b.from)
+            local edge = side * (a.x + ((a.x2 or a.x) - a.x) * u) + (a.width + ((a.width2 or a.width) - a.width) * u) / 2
+            local kerb = side * (b.x + ((b.x2 or b.x) - b.x) * v) + (b.width + ((b.width2 or b.width) - b.width) * v) / 2
+            if edge > kerb + 0.02 then
+                all = all + 0.5
+                if not where then
+                    local p, at = l[1], 0
+                    for i = 5, #p, 4 do
+                        local long = sqrt((p[i] - p[i - 4]) ^ 2 + (p[i + 2] - p[i - 2]) ^ 2)
+                        if at + long >= m or i > #p - 4 then where = ('%.1f m of it at %.0f, %.0f'):format(edge - kerb, p[i], p[i + 2]) break end
+                        at = at + long
+                    end
+                end
+            end
+        end
+    end end end end end
+    return all, where
+end
 local function Curve(c)        -- a street as places a metre or so apart
     local out = {}
     for i = 1, #c - 7, 6 do
@@ -297,6 +321,8 @@ local function Look(name, world)
     check(bent < 0.002, ('%s: %d lines, none with a kink in its height%s'):format(name, #out.lines, bent < 0.002 and '' or (', but one of %.0f mm at %s'):format(bent * 1000, there)))
     local level, spot = Level(out)
     check(level < 1, ('%s: %.1f m2 of two surfaces that look different at one height%s'):format(name, level, spot and ', the first: ' .. spot or ''))
+    local beyond, spot2 = Beyond(out)
+    check(beyond == 0, ('%s: no asphalt behind a kerb%s'):format(name, spot2 and (', but along %.0f m, the first: %s'):format(beyond, spot2) or ''))
     check(Text(Make(world).files) == Text(out.files), name .. ': the same seed gives the same town')
 end
 

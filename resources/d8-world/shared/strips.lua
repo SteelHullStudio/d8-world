@@ -212,11 +212,13 @@ local function Own(st)
             dashes[i] = far
         elseif e.from and e.start > 0 then
             -- from one profile to another
-            local f, far = e.from, e.start
-            End(e, made, f.lanes[1], f.lanes[2], top, 0, far, k.lanes[1], k.lanes[2])
+            local f, far, near = e.from, e.start, e.near
+            local function Inner(q) return near < far and k.side[q].inner or k.side[q].lanes end         -- the lanes as far as the kerb, where no cycle lane comes in from outside
+            End(e, made, f.lanes[1], f.lanes[2], top, 0, near, -Inner(-1), Inner(1))
+            End(e, made, -Inner(-1), Inner(1), top, near, far)
             for q = -1, 1, 2 do
-                local o, n = f.side[q], k.side[q]
-                local late = far * 0.4
+                local o, n, late = f.side[q], k.side[q], e.late[q]
+                local more = near < far and max(0, o.lanes - n.inner) or 0          -- how much wider the lanes are at first
                 if o.cycle and o.cycle.low then
                     if n.cycle and n.cycle.low then EndSide(e, RED, q, o.cycle[1], o.cycle[2], UP, 0, far, n.cycle[1], n.cycle[2])
                     elseif not n.track then EndSide(e, RED, q, o.cycle[1], o.cycle[2], RED_ON, 0, far, n.lanes, n.lanes) end
@@ -224,10 +226,16 @@ local function Own(st)
                 if k.low then
                     local open = o.track and not n.track or o.cycle and o.cycle.low and n.track         -- cyclists cross the kerb
                     if o.pavement and not open then EndSide(e, EDGE, q, o.low, o.low + 0.2, KERB, 0, far, n.inner, n.inner + 0.2)
+                    elseif not open and more > 0 then
+                        EndSide(e, EDGE, q, o.lanes, o.lanes + 0.2, KERB, 0, near, n.inner, n.inner + 0.2)
+                        EndSide(e, EDGE, q, n.inner, n.inner + 0.2, KERB, near, far)
                     elseif not open then EndSide(e, EDGE, q, n.inner, n.inner + 0.2, KERB, late, far) end
                     if n.pavement then
                         local p = (n.parking and n.inner or n.pavement[1]) + (n.beside and 0.2 or n.track and 0.09 or 0)
                         if o.pavement then EndSide(e, PAVE, q, o.pavement[1] + (o.beside and 0.2 or 0), o.pavement[2], WALK - under, 0, far, p, n.pavement[2])
+                        elseif n.beside and more > 0 then
+                            EndSide(e, PAVE, q, p + more * (1 - late / near), n.pavement[2], WALK - under, late, near, p, n.pavement[2])
+                            EndSide(e, PAVE, q, p, n.pavement[2], WALK - under, near, far)
                         else EndSide(e, PAVE, q, p, n.pavement[2], WALK - under, late, far) end
                     end
                 end
@@ -458,7 +466,7 @@ local function Tracks(st)
                     On(e.start - 4, e.start, 3)
                 end
             elseif o and e.start > 0 then
-                if o.track then Knot(0, o.track.middle, o.track.wide) elseif mine and o.cycle then Knot(0, o.cycle.middle, o.cycle.wide) elseif mine then Knot(e.start * 0.4, mine.middle, mine.wide) end
+                if o.track then Knot(0, o.track.middle, o.track.wide) elseif mine and o.cycle then Knot(0, o.cycle.middle, o.cycle.wide) elseif mine then Knot(e.late[q], mine.middle, mine.wide) end
                 if mine then
                     Knot(e.start, mine.middle, mine.wide)
                     if o.cycle and o.cycle.low then On(0, e.start - 6, nil, 3) end

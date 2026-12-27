@@ -345,6 +345,17 @@ function Street.Ready(all, from)
                     local same = true
                     for q = -1, 1, 2 do for _, what in ipairs{ 'lanes', 'low', 'far' } do if abs(f.side[q][what] - k.side[q][what]) > 0.05 then same = false end end end
                     e.start = same and 0 or min(e.gate and 24 or 12, all[i].line.length * 0.4)
+                    -- near: where the lanes are as narrow as those of the street; late: where the cycle path and the pavement of that side begin, if the road outside has none.
+                    -- A road without pavements can be far wider (a highway): there the kerb goes along the edge of the asphalt, and the rest begins where there is room beside it
+                    e.near, e.late = e.start, { [-1] = e.start * 0.4, [1] = e.start * 0.4 }
+                    if not f.side[-1].pavement and not f.side[1].pavement then
+                        e.near = e.start * 0.6
+                        for q = -1, 1, 2 do
+                            local n = k.side[q]
+                            local more, room = f.side[q].lanes - n.inner, (n.track and n.track[1] - 0.45 or n.pavement and n.pavement[2] - 0.8 or n.inner) - n.inner
+                            if more > 0 then e.late[q] = e.near * max(0, min(1, 1 - room / more)) end
+                        end
+                    end
                 end
             end
         end
@@ -441,8 +452,9 @@ function Street.Lows(st, all)
         elseif e.start > 0 then
             for n = 1, 3 do
                 local w = (n - 1) / 3
-                Add(e.start * w, e.start * n / 3, -(e.from.side[-1].low * (1 - w) + k.side[-1].low * w), e.from.side[1].low * (1 - w) + k.side[1].low * w)
+                Add(e.near * w, e.near * n / 3, -(e.from.side[-1].low * (1 - w) + k.side[-1].low * w), e.from.side[1].low * (1 - w) + k.side[1].low * w)
             end
+            Add(e.near, e.start, left, right)
         end
     end
     for side = -1, 1, 2 do
