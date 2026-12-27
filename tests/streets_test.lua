@@ -1,6 +1,7 @@
 -- luajit tests/streets_test.lua resources/d8-world: the streets of made-up towns, with a stand-in for the world step. They meet, square to each other; from every way
 -- into a town you get to every other; houses stand beside the streets and not on them, nor on each other; what stands along a street keeps off its lanes and its cycle
--- path; a lane ends at a front door, or at trees and a bench; the ground of the road outside stays as it was; and the same seed gives the same town. Measured with arithmetic of its own, not with that of the scripts.
+-- path; a lane ends at a front door, or at trees and a bench; every line runs on without a kink in its height, and no two
+-- surfaces that look different lie at one height; the ground of the road outside stays as it was; and the same seed gives the same town. Measured with arithmetic of its own, not with that of the scripts.
 local root = arg[1] or 'resources/d8-world'
 local sin, cos, sqrt, abs, floor, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.max, math.min, math.pi
 local fails = 0
@@ -88,6 +89,61 @@ local function Pieces(out, kinds, each)
             at = at + long
         end
     end
+end
+--- What lies at one height: square metres where the two highest surfaces of the streets look different and lie less than 1.5 mm apart, and where; by cells of half a metre.
+local function Level(out)
+    local first, second, C = {}, {}, 0.5
+    for _, l in ipairs(out.lines) do
+        local p, at = l[1], 0
+        for i = 1, #p - 7, 4 do
+            local dx, dz = p[i + 4] - p[i], p[i + 6] - p[i + 2]
+            local long = sqrt(dx * dx + dz * dz)
+            dx, dz = dx / long, dz / long
+            for _, b in ipairs(l[2]) do
+                local from, to = max(b.from, at), min(b.to, at + long)
+                if not b.every and to - from > 0.01 then
+                    local wide = max(abs(b.x) + b.width / 2, abs(b.x2 or b.x) + (b.width2 or b.width) / 2)
+                    local x1, z1, x2, z2 = p[i] + dx * (from - at), p[i + 2] + dz * (from - at), p[i] + dx * (to - at), p[i + 2] + dz * (to - at)
+                    local ox, oz = abs(dz) * wide, abs(dx) * wide
+                    for cx = floor((min(x1, x2) - ox) / C), floor((max(x1, x2) + ox) / C) do for cz = floor((min(z1, z2) - oz) / C), floor((max(z1, z2) + oz) / C) do
+                        local x, z = (cx + 0.37) * C - p[i], (cz + 0.41) * C - p[i + 2]
+                        local m, aside = x * dx + z * dz + at, x * dz - z * dx
+                        if m >= from and m < to then
+                            local u = (m - b.from) / max(1e-6, b.to - b.from)
+                            local mid, w = b.x + ((b.x2 or b.x) - b.x) * u, b.width + ((b.width2 or b.width) - b.width) * u
+                            if abs(aside - mid) < w / 2 then
+                                local y, k = p[i + 1] + (p[i + 5] - p[i + 1]) * (m - at) / long + b.top, cx * 1048576 + cz
+                                local a = first[k]
+                                if not a or y > a[1] then first[k], second[k] = { y, b.what }, a elseif not second[k] or y > second[k][1] then second[k] = { y, b.what } end
+                            end
+                        end
+                    end end
+                end
+            end
+            at = at + long
+        end
+    end
+    local all, where = 0, nil
+    for k, a in pairs(second) do
+        local b = first[k]
+        if b[2] ~= a[2] and b[1] - a[1] < 0.0015 then all = all + C * C where = where or ('%s and %s at %.1f, %.1f'):format(b[2], a[2], (floor(k / 1048576 + 0.5) + 0.37) * C, ((k + 524288) % 1048576 - 524288 + 0.41) * C) end
+    end
+    return all, where
+end
+--- How far a line lies from straight, in height: the game lets it run on without a kink, so what is bent in this list lies somewhere else there. Humps are round.
+local function Bent(out)
+    local most, where = 0, nil
+    for _, l in ipairs(out.lines) do
+        local p, long = l[1], 0
+        for i = 5, #p, 4 do long = long + sqrt((p[i] - p[i - 4]) ^ 2 + (p[i + 2] - p[i - 2]) ^ 2) end
+        local at, y1, y2 = 0, p[2], p[#p - 2]
+        for i = 5, #p, 4 do
+            at = at + sqrt((p[i] - p[i - 4]) ^ 2 + (p[i + 2] - p[i - 2]) ^ 2)
+            local d = l[2][1].what == 'hump' and 0 or abs(p[i + 1] - y1 - (y2 - y1) * at / long)
+            if d > most then most, where = d, ('%.1f, %.1f'):format(p[i], p[i + 2]) end
+        end
+    end
+    return most, where
 end
 local function Curve(c)        -- a street as places a metre or so apart
     local out = {}
@@ -237,6 +293,10 @@ local function Look(name, world)
         end end
     end
     check(not moved and #out.shapes > 0, ('%s: the ground 1, 5 and 15 m outside every way in stays as it was (%d places)%s'):format(name, asked, moved and ', but not ' .. moved or ''))
+    local bent, there = Bent(out)
+    check(bent < 0.002, ('%s: %d lines, none with a kink in its height%s'):format(name, #out.lines, bent < 0.002 and '' or (', but one of %.0f mm at %s'):format(bent * 1000, there)))
+    local level, spot = Level(out)
+    check(level < 1, ('%s: %.1f m2 of two surfaces that look different at one height%s'):format(name, level, spot and ', the first: ' .. spot or ''))
     check(Text(Make(world).files) == Text(out.files), name .. ': the same seed gives the same town')
 end
 
