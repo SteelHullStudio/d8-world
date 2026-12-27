@@ -60,8 +60,8 @@ StreetRules = {
     -- in degrees (0 north, 90 east): counted in the game's own streets. A front looks to the lanes. wide: metres, for a block of two. pole: a block and how many of it
     -- it stands on. lit: how many of the lamps still burn, 0 to 1.
     things = {
-        lamp = { blocks = { 'streetLightClassic' }, lit = 0.35 },
-        tall = { blocks = { { 'streetLight01', 9 }, { 'streetLightBroken', 2 } }, front = 270, pole = { 'corrugatedMetalShapes:pillar50', 9 }, lit = 0.35 },
+        lamp = { blocks = { 'streetLightClassic' }, lit = 0.5 },
+        tall = { blocks = { { 'streetLight01', 9 }, { 'streetLightBroken', 2 } }, front = 270, pole = { 'corrugatedMetalShapes:pillar50', 9 }, lit = 0.5 },
         tree = { blocks = { forest = { 'treeOakSml01', 'treeOakSml01', 'treeOakMed01' }, desert = { 'treeOakSml01' }, snow = { 'treeWinterEverGreen' }, burnt_forest = { 'treeDeadTree01' }, wasteland = { 'treeBurntMaple01', 'treeDeadTree01' } } },
         bench = { blocks = { 'parkBenchA', 'parkBenchB' }, front = 0, wide = 2 },
         bin = { blocks = { 'cntDomedTrashCanRandomLootHelper', { 'cntBruteStyleTrashCanRandomLootHelper', 2 } } },

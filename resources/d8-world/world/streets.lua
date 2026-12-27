@@ -826,7 +826,7 @@ AddWorldStep('ground', function(w)
         local function high(s) return Street.Height(st, s, lower) end
         local height = (e1.gate or e1.into or e2.gate or e2.into) and high or high(0)
         for _, p in ipairs(lower > 0 and Street.Lows(st, all) or {}) do
-            w:shape{ line = Street.Places(l, p[1], p[2], (p[3] + p[4]) / 2, height), bed = p[4] - p[3] + 1, side = 1 / lower, blend = 0, reach = 6 }       -- and never the hill beside the town
+            w:shape{ line = Street.Places(l, p[1], p[2], (p[3] + p[4]) / 2, height), bed = p[4] - p[3] + 1, side = 1 / lower, blend = 0, reach = 6, ends = 'flat' }       -- never the hill beside the town, nor the road that comes in
         end
     end
     -- the ground gets the look of what lies on it, box by box: no wider than the street, and right where two of them meet
