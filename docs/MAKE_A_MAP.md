@@ -169,7 +169,7 @@ Zip the folder `my-map`: that is your map. Whoever puts it in `resources`, write
 
 | You see | What it is |
 |---|---|
-| `my-map: world_map: @my-map/map.lua:23: ...` in the log | a mistake in the file, with the line. Often a comma or a `}` that is missing |
+| `my-map: world_map: @my-map/map.lua:23: ...` in the log | a mistake in the file, in that line or the one before it. Often a comma or a `}` that is missing. The server makes its usual world instead: repair the file and make the world again |
 | `land: rivers, number 1: width must be from 12 to 2000` | a number that cannot be; the text says which one and what it may be |
 | a town stands somewhere else | it was too near to water, a railway or another town. The log says how far it moved |
 | a road stops before a town | give it a last point in the middle of the town |
