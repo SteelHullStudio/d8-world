@@ -138,7 +138,7 @@ local function Own(st)
         lanes[i], reds[i], dashes[i] = e.start, e.start, e.start + 2
         Both(kerbs, e.start) Both(walks, e.start)
         if e.yard then
-            End(e, BRICK, -5, 5, k.low and FLAT + lower - 0.004 or FLAT - 0.004, -5, 0.6)
+            End(e, BRICK, -5, 5, k.low and FLAT + lower - 0.004 or FLAT - 0.004, -5, 0.5)            -- a plot may begin half a metre from the end of the lane
         elseif e.over then
             lanes[i], reds[i] = e.reach, e.trim
             Both(kerbs, e.trim - 0.03) Both(walks, e.reach)
