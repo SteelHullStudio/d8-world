@@ -200,6 +200,16 @@ local function heading(line, at, m)
 end
 local function turn(a, b) local d = (b - a) % 360 if d > 180 then d = d - 360 end return d end
 
+--- What a road comes to at its first (1) or last end (2): 'town', 'lights', 'round' or nothing. A road that goes on as it is in a town's
+-- own streets has no first or last there, but begins or ends says so.
+local function comes(r, e)
+    local town = r.begins
+    if e == 2 then town = r.ends end
+    if town == 'town' then return 'town' end
+    if e == 1 then return r.first end
+    return r.last
+end
+
 -- the towns of a world: the ends of roads in a town, near together; every one gets a name
 local plan
 local function towns(file)
@@ -207,8 +217,8 @@ local function towns(file)
     local ends = {}
     for _, r in ipairs(file.roads or {}) do
         local l = r.line
-        if r.first == 'town' then ends[#ends + 1] = { l[1], l[3] } end
-        if r.last == 'town' then ends[#ends + 1] = { l[#l - 2], l[#l] } end
+        if comes(r, 1) == 'town' then ends[#ends + 1] = { l[1], l[3] } end
+        if comes(r, 2) == 'town' then ends[#ends + 1] = { l[#l - 2], l[#l] } end
     end
     local list = {}
     for _, e in ipairs(ends) do
@@ -247,7 +257,7 @@ local function wanted(file, r)
     if side then
         -- coming into a town: its name; leaving it: the speed outside
         for e = 1, 2 do
-            if (e == 1 and r.first or r.last) == 'town' then
+            if comes(r, e) == 'town' then
                 local x, z = e == 1 and line[1] or line[#line - 2], e == 1 and line[3] or line[#line]
                 local t = nearest(file, x, z, 900)
                 local into = e == 1 and -1 or 1
@@ -264,7 +274,7 @@ local function wanted(file, r)
         end
         -- a crossing with lights or a roundabout ahead, and the zebra there
         for e = 1, 2 do
-            local what = e == 1 and r.first or r.last
+            local what = comes(r, e)
             if what == 'lights' or what == 'round' then
                 local into = e == 1 and -1 or 1
                 local stop = e == 1 and 0 or total

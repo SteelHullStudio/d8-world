@@ -426,12 +426,12 @@ local function drawn(r)
     metres = metres + total
     -- the traffic lights of the road that comes from the land
     for e = 1, 2 do
-        if (e == 1 and r.first or r.last) == 'lights' and e == 2 then
+        if e == 2 and r.last == 'lights' then
             local k = #r.line
             local h = atan2(r.line[k - 2] - r.line[k - 5], r.line[k] - r.line[k - 3])
             local x = PROFILES[r.kind] and r.kind == 'provincial' and 5.5 or 4
             lights(r.line[k - 2] - sin(h) * 7.9, r.line[k - 1], r.line[k] - cos(h) * 7.9, deg(h), x)
-        elseif (e == 1 and r.first or r.last) == 'lights' then
+        elseif e == 1 and r.first == 'lights' then
             local l = r.line
             local h = atan2(l[1] - l[4], l[3] - l[6])
             lights(l[1] - sin(h) * 7.9, l[2], l[3] - cos(h) * 7.9, deg(h), r.kind == 'provincial' and 0.5 or 4)

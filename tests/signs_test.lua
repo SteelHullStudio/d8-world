@@ -19,6 +19,7 @@ local file = { roads = {
     { kind = 'provincial', line = bendy, first = 'town', last = 'lights' },
     { kind = 'highway', line = straight(-3000, -2000, 3000, -2000, 20), exits = { { at = 2710, side = 1, way = -1, off = true }, { at = 3290, side = 1, way = 1, off = false } } },
     { kind = 'village', line = straight(1200, 1060, 1200, 3000, 10), first = 'town', last = 'town' },
+    { kind = 'village', line = straight(1200, 3000, -400, 3000, 10), begins = 'town', last = 'lights' },
 } }
 file.roads[1].line[2] = 40
 
@@ -39,6 +40,13 @@ for _, s in ipairs(p) do if s.kind == 'ahead' and (s.picture == 'right' or s.pic
     check((s.way == 1 and s.picture == 'right' and s.m < 1000) or (s.way == -1 and s.picture == 'left' and s.m > 1100), ('the bend at %d m for way %d is %s'):format(s.m, s.way, s.picture)) end end
 for i, a in ipairs(p) do for j, b in ipairs(p) do if i < j and a.way == b.way and (a.kind == 'cycle') == (b.kind == 'cycle') then assert(math.abs(a.m - b.m) >= Signs.Config.Apart, 'too close') end end end
 check(true, 'no two signs for one way within ' .. Signs.Config.Apart .. ' m')
+
+-- a road that goes on as it is in the streets of its town (begins, no first) and ends at lights
+local own = Signs.Of(file, file.roads[4])
+local o = kinds(own)
+check(o.place == 1 and o.speed and o.speed >= 1, ('a road into streets of our own: its place name and the speed after it (%s %s)'):format(tostring(o.place), tostring(o.speed)))
+check(o.zebra == 1 and o.ahead == 1, ('and nothing of the lights at its other end (%s %s)'):format(tostring(o.zebra), tostring(o.ahead)))
+for _, s in ipairs(own) do if s.kind == 'place' then check(s.way == -1 and s.m == Signs.Config.PlaceBefore, 'the place name looks at who comes into town') end end
 
 local h = Signs.Of(file, file.roads[2])
 local gore = 0 for _, s in ipairs(h) do if s.kind == 'gore' then gore = gore + 1 end end

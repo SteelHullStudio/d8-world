@@ -521,7 +521,11 @@ AddWorldStep('ground', function(w)
                 local _, to = nearest(r, b.to.x, b.to.z)
                 bridges[#bridges + 1] = { from = round(from), to = round(to) }
             end
-            local one = { bridges = bridges, exits = r.exits, rails = guards(r, bridges), first = select(2, gate(line[1], line[3])) and 'town' or nil, last = select(2, gate(line[#line - 2], line[#line])) and 'town' or nil }
+            -- first, last: what is there that changes the road itself ('town': it gets narrow); begins, ends: it goes into a town, narrow or not
+            local town1, narrow1 = gate(line[1], line[3])
+            local town2, narrow2 = gate(line[#line - 2], line[#line])
+            local one = { bridges = bridges, exits = r.exits, rails = guards(r, bridges), first = narrow1 and 'town' or nil, last = narrow2 and 'town' or nil,
+                begins = town1 and 'town' or nil, ends = town2 and 'town' or nil }
             -- the bend to the junction in place of its last metres; what is told in metres shifts with it
             for at, e in pairs(r.ends or {}) do
                 local cut, new = {}, {}
