@@ -421,6 +421,7 @@ local function drawn(r)
         end
         lamps(b, r, s, M, road)
         if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b) end
+        if Roadside then Roadside.Stretch(file, r, s.from, s.to, M, b) end
         local p = edges(profile, 0)
         local i1, i2 = 0, 0
         for i, v in ipairs(profile) do if v[1] == 'lane' then i1 = i1 == 0 and i or i1 i2 = i end end
