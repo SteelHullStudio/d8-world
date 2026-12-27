@@ -232,7 +232,7 @@ local function stretches(line, gaps, closed)
     return out, at[n]
 end
 
-local laid, metres, count = 0, 0, 0
+local laid, metres, count, signs = 0, 0, 0, 0
 local MOST = 16                              -- rows of things along one line
 local function lay(places, boxes, closed)
     local things = boxes.things or {}
@@ -412,6 +412,7 @@ local function drawn(r)
             if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
         end
         lamps(b, r, s, M, road)
+        if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b) end
         local p = edges(profile, 0)
         local i1, i2 = 0, 0
         for i, v in ipairs(profile) do if v[1] == 'lane' then i1 = i1 == 0 and i or i1 i2 = i end end
@@ -473,5 +474,5 @@ CreateThread(function()
         if not ok then print(('road %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
         Wait(0)
     end
-    print(('%.1f km of road with a model: %d pieces of road, %d parts'):format(metres / 1000, laid, count))
+    print(('%.1f km of road with a model: %d pieces of road, %d parts, %d signs'):format(metres / 1000, laid, count, signs))
 end)

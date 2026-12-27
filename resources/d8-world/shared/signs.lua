@@ -24,10 +24,10 @@ local C = {
     Cycle = -9.0,                       -- provincial: beside the cycle path, outside it
     Front = 180,                        -- the yaw at which a game's sign looks at who comes along the line
     Names = {                           -- places of our own; every town of a world gets one, the same each time the server starts
-        'Hogeveen', 'Westerbroek', 'Oudewaard', 'Ravensloot', 'Noorddijk', 'Zandhoven', 'Beekdal', 'Lindenhorst', 'Steenwerf',
-        'Graswijk', 'Holtenrade', 'Vosseveld', 'Duinhof', 'Kranswoude', 'Ellerveld', 'Brakkenburg', 'Wilgenoord', 'Haverbeek',
-        'Rietmond', 'Eikenrode', 'Valkenhoeve', 'Mosterdam', 'Heidekamp', 'Klaverwijk', 'Bergenstal', 'Ossendrecht', 'Wolvenkuil',
-        'Lagerveld', 'Dijkhuizen', 'Esschendal',
+        'Hogerveld', 'Westermond', 'Oudewaard', 'Ravensloot', 'Noordermond', 'Zandrade', 'Beekdal', 'Lindenhorst', 'Steenwerf',
+        'Grasholt', 'Holtenrade', 'Vosseveld', 'Duinhof', 'Kranswoude', 'Ellerveld', 'Brakkenburg', 'Wilgenoord', 'Haverbeek',
+        'Rietmond', 'Eikenrode', 'Valkenhoeve', 'Mosterdam', 'Heidekamp', 'Klaverwijk', 'Bergenstal', 'Ossenveld', 'Wolvenkuil',
+        'Lagerveld', 'Dijkrade', 'Esschendal',
     },
     Paint = {                           -- game paints by name (GetGameSurfaces), the first that is there
         blue = { 'Concrete_blue', 'metal' }, green = { 'Concrete_green', 'Green_rusty_metal', 'metal' }, white = { 'Concrete_white', 'white' },
