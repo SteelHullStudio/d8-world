@@ -341,8 +341,9 @@ end
 local made = setmetatable({}, { __mode = 'k' })
 
 --- Puts the signs of road r that lie in this stretch (road metres from to to) into b, the boxes and things of that stretch:
--- M turns road metres into metres along the stretch. Returns how many signs.
-function Signs.Stretch(file, r, from, to, M, b)
+-- M turns road metres into metres along the stretch. rest: called after every sign, for a pause (the letters of a board are many cells).
+-- Returns how many signs.
+function Signs.Stretch(file, r, from, to, M, b, rest)
     if not C.Enabled then return 0 end
     local list = made[r]
     if not list then list = wanted(file, r) made[r] = list end
@@ -369,6 +370,7 @@ function Signs.Stretch(file, r, from, to, M, b)
                 centred(top) for _ = 1, 4 do rows[#rows + 1] = ('.'):rep(W) end centred(low)
                 board(b, m, way, outside(r, x, W * 0.07 + 0.32), 'green', rows, 0.07, 2.2, 0.16) count = count + 1
             elseif s.kind == 'gore' then board(b, m, way, x, 'green', text('EXIT', 'w'), 0.07, 1.4, 0.14) count = count + 1 end
+            if rest then rest() end
         end
     end
     return count
