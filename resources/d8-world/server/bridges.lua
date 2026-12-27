@@ -137,7 +137,10 @@ function BridgeBoxes(bridge, kind, length, at, height)
         end
     end
     for _, m in ipairs({ over - 0.9, all - over + 0.9 }) do
-        box({ material = 'concrete', x = middle, top = -0.1, width = wide, long = 1.8, from = m, to = m, foot = bridge.top - thick - 5 })
+        local px, pz, h = at(m)
+        local low = bridge.top - thick - 4
+        for _, side in ipairs({ left, middle, right }) do low = min(low, height(px + cos(h) * side, pz - sin(h) * side) or low) end
+        box({ material = 'concrete', x = middle, top = -0.1, width = wide, long = 1.8, from = m, to = m, foot = max(low, bridge.top - 30) - 1 })
     end
     return boxes
 end
