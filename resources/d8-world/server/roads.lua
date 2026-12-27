@@ -78,6 +78,14 @@ local function edges(profile, near)
     return out
 end
 
+--- A pause when it has worked for a while: the server goes on, and a long road is not too much at once.
+local since = GetGameTimer()
+local function breathe()
+    if GetGameTimer() - since < 8 then return end
+    Wait(0)
+    since = GetGameTimer()
+end
+
 --- Every kind of road: what lies on it from m1 to m2, p and q are its bands at both ends (the same but in front of a town).
 -- cut: the metres where the paths beside it end, at a junction
 local Look = {}
@@ -422,6 +430,7 @@ local function drawn(r)
         if s.to > total - 0.1 and ends(r.last) > 0 then arrival(b, r.last, M(total), 1, i1 == i2 and x1 or mid, x2, x1, x2) end
         local ok, wrong = lay(s.places, b)
         if not ok then print(('%s of %d m is not there: %s'):format(r.kind, total, tostring(wrong))) end
+        breathe()
     end
     metres = metres + total
     -- the traffic lights of the road that comes from the land
@@ -462,6 +471,7 @@ CreateThread(function()
                     if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
                 end
                 ok, wrong = lay(s.places, b, r.closed)
+                breathe()
             end
             metres = metres + total
             if r.finish == 'lights' then
@@ -472,7 +482,7 @@ CreateThread(function()
             if r.kind == 'patch' then corners(r.line, r.arms, fourth(r.line)) end
         end
         if not ok then print(('road %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
-        Wait(0)
+        breathe()
     end
     print(('%.1f km of road with a model: %d pieces of road, %d parts, %d signs'):format(metres / 1000, laid, count, signs))
 end)

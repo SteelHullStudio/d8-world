@@ -185,13 +185,14 @@ local function metres(line)
     return at
 end
 local function place(line, at, m)
-    for i = 2, #at do
-        if at[i] >= m then
-            local t = at[i] > at[i - 1] and (m - at[i - 1]) / (at[i] - at[i - 1]) or 0
-            return line[i * 3 - 5] + (line[i * 3 - 2] - line[i * 3 - 5]) * t, line[i * 3 - 3] + (line[i * 3] - line[i * 3 - 3]) * t
-        end
+    local a, b = 1, #at
+    if b < 2 or m > at[b] then return line[#line - 2], line[#line] end
+    while b - a > 1 do                                              -- halve it: a long road has a thousand points and is asked for hundreds of places
+        local c = floor((a + b) / 2)
+        if at[c] >= m then b = c else a = c end
     end
-    return line[#line - 2], line[#line]
+    local t = at[b] > at[a] and (m - at[a]) / (at[b] - at[a]) or 0
+    return line[b * 3 - 5] + (line[b * 3 - 2] - line[b * 3 - 5]) * t, line[b * 3 - 3] + (line[b * 3] - line[b * 3 - 3]) * t
 end
 local function heading(line, at, m)
     local x1, z1 = place(line, at, max(0, m - 4))
