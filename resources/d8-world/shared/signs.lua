@@ -21,6 +21,7 @@ local C = {
     Sides = {                           -- metres to the right of the line where a sign stands, for who goes along it (way 1) and back (way -1)
         highway = { 15.2, -15.2 }, provincial = { 7.2, -2.7 }, village = { 6.45, -6.45 },
     },
+    Edge = { highway = 13.6, village = 6.1 },                    -- metres from the line to where the road with its pavement and guard rail ends: a wide board stands beyond it
     Cycle = -9.0,                       -- provincial: beside the cycle path, outside it
     Front = 180,                        -- the yaw at which a game's sign looks at who comes along the line
     Names = {                           -- places of our own; every town of a world gets one, the same each time the server starts
@@ -171,6 +172,13 @@ local function board(b, m, way, x, plate, rows, size, bottom, margin)
     cells(b, rows, m, way, x, bottom + margin, size, thick)
 end
 
+--- Where a board of so many metres wide stands: at x, or further out when it would reach over the road, its pavement or the guard rail.
+local function outside(r, x, wide)
+    local edge = C.Edge and C.Edge[r.kind]
+    if not edge or abs(x) - wide / 2 >= edge + 0.15 then return x end
+    return (x < 0 and -1 or 1) * (edge + 0.15 + wide / 2)
+end
+
 --- A sign of the game's own.
 local function model(b, name, m, way, x)
     b.things = b.things or {}
@@ -311,7 +319,7 @@ local function wanted(file, r)
                 local jx, jz = place(line, at, e.at + way * 290)            -- the junction, at the bridge
                 local t = nearest(file, jx, jz, C.NamesWithin)
                 for _, d in ipairs(C.ExitBefore) do add({ m = e.at - way * d, way = way, kind = 'exit', name = t and t.name, far = d, x = e.side * 15.2, rank = 1 }) end
-                add({ m = e.at + way * 12, way = way, kind = 'gore', x = e.side * 15.2, rank = 1 })
+                add({ m = e.at + way * ((e.clear or 42) + 8), way = way, kind = 'gore', x = e.side * 16, rank = 1 })      -- in the nose, where the slip road is far enough from the highway
             end
         end
     end
@@ -347,7 +355,9 @@ function Signs.Stretch(file, r, from, to, M, b)
                 local v = C.Speed[r.kind]
                 if v then model(b, 'sign_speed' .. v .. 'Prefab', m, way, x) count = count + 1 end
             elseif s.kind == 'zebra' then model(b, 'signCrosswalkPrefab', m, way, x) count = count + 1
-            elseif s.kind == 'place' then board(b, m, way, x, 'blue', text(s.name, 'w'), 0.042, 1.35, 0.08) count = count + 1
+            elseif s.kind == 'place' then
+                local rows = text(s.name, 'w')
+                board(b, m, way, outside(r, x, #rows[1] * 0.042 + 0.16), 'blue', rows, 0.042, 1.35, 0.08) count = count + 1
             elseif s.kind == 'ahead' then board(b, m, way, x, 'back', triangle(s.picture), 0.05, 1.6, 0) count = count + 1
             elseif s.kind == 'cycle' then board(b, m, way, C.Cycle, 'blue', PICTURES.cycle, 0.05, 1.5, 0.07) count = count + 1
             elseif s.kind == 'exit' then
@@ -357,7 +367,7 @@ function Signs.Stretch(file, r, from, to, M, b)
                 local rows = {}
                 local function centred(t) local pad = W - #t[1] local l = floor(pad / 2) for y = 1, 7 do rows[#rows + 1] = ('.'):rep(l) .. t[y] .. ('.'):rep(pad - l) end end
                 centred(top) for _ = 1, 4 do rows[#rows + 1] = ('.'):rep(W) end centred(low)
-                board(b, m, way, x, 'green', rows, 0.07, 2.2, 0.16) count = count + 1
+                board(b, m, way, outside(r, x, W * 0.07 + 0.32), 'green', rows, 0.07, 2.2, 0.16) count = count + 1
             elseif s.kind == 'gore' then board(b, m, way, x, 'green', text('EXIT', 'w'), 0.07, 1.4, 0.14) count = count + 1 end
         end
     end

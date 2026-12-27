@@ -51,6 +51,7 @@ for _, s in ipairs(own) do if s.kind == 'place' then check(s.way == -1 and s.m =
 local h = Signs.Of(file, file.roads[2])
 local gore = 0 for _, s in ipairs(h) do if s.kind == 'gore' then gore = gore + 1 end end
 check(gore == 1, 'one EXIT board where the slip road leaves')
+for _, v in ipairs(h) do if v.kind == 'gore' then check(v.m == 2710 + 50 and v.x == 16, ('it stands in the nose behind the slip road\'s beginning, not on its asphalt (%d, %.1f)'):format(v.m, v.x)) end end
 local ex = 0 for _, s in ipairs(h) do if s.kind == 'exit' then ex = ex + 1 check(s.way == 1 and s.m < 2710, ('exit board %d m before, way %d'):format(2710 - s.m, s.way)) end end
 check(ex == 2, 'two exit boards for the exit that leaves, none for the one that comes on')
 
@@ -66,6 +67,14 @@ check(ml <= 8, 'few paints: ' .. ml)
 print(('%d boxes and %d of the game\'s signs for %d signs of the provincial road'):format(#b, #(b.things or {}), n))
 local hb = {} Signs.Stretch(file, file.roads[2], 0, 6000, function(m) return m end, hb)
 print(('%d boxes for the highway\'s exit boards'):format(#hb))
+-- wide boards stand off the pavement, the shoulder and the guard rail, on both sides and with the longest name
+for _, kind in ipairs{ 'village', 'highway' } do
+    local r = { kind = kind, line = { 0, 50, 0, 0, 50, 900 }, begins = 'town', ends = 'town', rails = {}, bridges = {}, exits = kind == 'highway' and { { at = 760, way = -1, side = 1, off = true } } or nil }
+    local v, nearest, wide = {}, 1e9, 0
+    local n = Signs.Stretch({ roads = { r } }, r, 0, 900, function(m) return m end, v)
+    for _, q in ipairs(v) do nearest = math.min(nearest, math.abs(q.x) - q.width / 2) wide = math.max(wide, q.width) end
+    check(n > 2 and wide > 2 and nearest >= (kind == 'village' and 6 or 13), ('%s: %d signs, the widest board %.1f m, nothing of them nearer to the middle than %.2f m'):format(kind, n, wide, nearest))
+end
 local rows = Signs.Text('Hogeveen', 'w')
 check(#rows == 7 and #rows[1] == 8 * 6 - 1, 'a text of 8 letters is 47 cells wide and 7 high')
 for _, r in ipairs(Signs.Triangle('right')) do print('      ' .. r) end
