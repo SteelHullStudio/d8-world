@@ -57,6 +57,23 @@ print(('%d blocks: %d wrecks and lorries, %d tyres and boxes, on %.1f km of high
 check(#placed > 0 and #placed < 60000 * 0.1, 'a tenth or less of the 60,000 blocks a world may have')
 check(onBridge == 0, 'no wreck on a bridge or within 30 m of it: ' .. onBridge)
 check(inBoth == 0, 'no wreck closes every lane of one way: ' .. inBoth)
+-- the lorries: one before every exit that leaves, never near a slip road
+local lorries, offs, blocked = 0, 0, 0
+for _, r in ipairs(file.roads) do for _, e in ipairs(r.exits or {}) do if e.off then offs = offs + 1 end end end
+for _, b in ipairs(placed) do
+    if b.name:find('Semi') then
+        lorries = lorries + 1
+        for _, r in ipairs(file.roads) do
+            if r.kind == 'slip' then
+                local _, x = where(r, measure(r.line), b.x + 0.5, b.z + 0.5)
+                if math.abs(x) < 6 then blocked = blocked + 1 end
+            end
+        end
+    end
+end
+print(('lorries: %d for %d exits that leave'):format(lorries, offs))
+check(lorries > 0 and lorries <= offs, 'a lorry at most at every exit that leaves')
+check(blocked == 0, 'no lorry within 6 m of a slip road: ' .. blocked)
 local again = {} w.block = function(_, b) again[#again + 1] = b return 0 end step(w)
 local same = #again == #placed
 for i = 1, math.min(#again, #placed) do if again[i].x ~= placed[i].x or again[i].z ~= placed[i].z or again[i].name ~= placed[i].name then same = false end end

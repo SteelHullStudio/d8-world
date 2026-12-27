@@ -10,7 +10,7 @@ local C = {
     Near = 700,             -- metres from a town end that count as near
     InLane = 0.08,          -- of the wrecks, so many stand in the outer lane instead of on the shoulder
     Jam = { Long = 90, Every = 7, Fill = 0.6, Lane = 0.2, Bridge = 100 },   -- before a highway bridge over Bridge m, for who comes to it: a jam
-    Lorry = true,           -- a lorry beside every exit that leaves a highway
+    Lorry = true,           -- a lorry on the hard shoulder before every exit that leaves a highway
     Bits = 1.4,             -- tyres and boxes beside a wreck, on average
     Askew = { highway = 20, provincial = 35, lane = 20 },  -- degrees a wreck may stand off the road (a block turns a quarter at a time):
                             -- it moves out as far as it gets wider, so its inner edge stays where it was; more askew and it is left out
@@ -26,7 +26,7 @@ local BITS = { 'decoCarTireFlat', 'decoCarTireFlat02', 'decoCarTirePile', 'decoC
 
 -- metres to the right of the line, for who goes along it (way 1; back: the same to the left): the shoulder or verge, the outer lane
 local PLACES = {
-    highway = { shoulder = 11.5, lane = 8.0, lorry = 17.5, room = 1.2 },       -- room: metres it may move out (the guard rail)
+    highway = { shoulder = 11.5, lane = 8.0, room = 1.2 },       -- room: metres it may move out (the guard rail)
     provincial = { shoulder = 7.0, back = -2.5, lane = 4.0, laneBack = 1.0, room = 1.5, roomBack = 0.4 },   -- the cycle path is behind the back
 }
 
@@ -174,10 +174,10 @@ function WreckPlan(file, crossings, busy)
                         end
                         ::next::
                     end
-                    -- a lorry beside an exit that leaves, on the grass past the guard rail
+                    -- a lorry before an exit that leaves, on the hard shoulder before its extra lane
                     if C.Lorry then
                         for _, e in ipairs(r.exits or {}) do
-                            if e.off and e.side == side then put(LORRY, e.at - e.way * 40, e.side * spot.lorry, way, 45, 2) end
+                            if e.off and e.side == side then put(LORRY, e.at + e.way * (lane + 45), shoulder, way, 6, 2) end      -- on the hard shoulder before the extra lane: the slip road stays free
                         end
                     end
                 end
