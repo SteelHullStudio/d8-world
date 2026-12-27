@@ -1,0 +1,65 @@
+-- luajit tests/signs_test.lua <folder of d8-world>: the road signs of shared/signs.lua on a few roads of a stand-in world.
+local root = arg[1] or 'resources/d8-world'
+function GetGameSurfaces() return { { name = 'Concrete_blue' }, { name = 'Concrete_green' }, { name = 'Concrete_white' }, { name = 'Concrete_red' }, { name = 'Rust_black' }, { name = 'Concrete_yellow' } } end
+dofile(root .. '/shared/signs.lua')
+local fails = 0
+local function check(ok, what) if not ok then fails = fails + 1 print('FAIL ' .. what) else print('ok   ' .. what) end end
+
+local function straight(x0, z0, x1, z1, step)
+    local l, d = {}, math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+    for i = 0, math.floor(d / step) do local t = i * step / d l[#l + 1] = x0 + (x1 - x0) * t l[#l + 1] = 40 l[#l + 1] = z0 + (z1 - z0) * t end
+    return l
+end
+-- a provincial road from a town to lights with a bend of 90 degrees half way
+local bendy = {}
+for i = 0, 100 do bendy[#bendy + 1] = 0 bendy[#bendy + 1] = 40 bendy[#bendy + 1] = i * 10 end                 -- 1000 m north
+for i = 1, 30 do local a = math.rad(i * 3) bendy[#bendy + 1] = 60 - 60 * math.cos(a) bendy[#bendy + 1] = 40 bendy[#bendy + 1] = 1000 + 60 * math.sin(a) end   -- right, r 60
+for i = 1, 100 do bendy[#bendy + 1] = 60 + i * 10 bendy[#bendy + 1] = 40 bendy[#bendy + 1] = 1060 end       -- 1000 m east
+local file = { roads = {
+    { kind = 'provincial', line = bendy, first = 'town', last = 'lights' },
+    { kind = 'highway', line = straight(-3000, -2000, 3000, -2000, 20), exits = { { at = 2710, side = 1, way = -1, off = true }, { at = 3290, side = 1, way = 1, off = false } } },
+    { kind = 'village', line = straight(1200, 1060, 1200, 3000, 10), first = 'town', last = 'town' },
+} }
+file.roads[1].line[2] = 40
+
+local t = Signs.Towns(file)
+check(#t == 3, 'three towns, from the ends of roads in a town: ' .. #t)
+local names = {} for _, v in ipairs(t) do names[v.name] = true end
+check(#t == 0 or (function() local n = 0 for _ in pairs(names) do n = n + 1 end return n == #t end)(), 'every town has its own name')
+Signs.Towns(file)
+check(Signs.Towns(file)[1].name == t[1].name, 'the same names the next time')
+
+local function kinds(list) local k = {} for _, s in ipairs(list) do k[s.kind] = (k[s.kind] or 0) + 1 end return k end
+local p = Signs.Of(file, file.roads[1])
+local k = kinds(p)
+check(k.place == 1, 'provincial: one place name, coming into the town')
+check(k.ahead and k.ahead >= 3, 'provincial: the bend both ways and the lights ahead: ' .. tostring(k.ahead))
+check(k.zebra == 1 and k.cycle == 2 and k.speed and k.speed >= 1, ('provincial: zebra, cycle path both ways, speed after the town (%s %s %s)'):format(tostring(k.zebra), tostring(k.cycle), tostring(k.speed)))
+for _, s in ipairs(p) do if s.kind == 'ahead' and (s.picture == 'right' or s.picture == 'left') then
+    check((s.way == 1 and s.picture == 'right' and s.m < 1000) or (s.way == -1 and s.picture == 'left' and s.m > 1100), ('the bend at %d m for way %d is %s'):format(s.m, s.way, s.picture)) end end
+for i, a in ipairs(p) do for j, b in ipairs(p) do if i < j and a.way == b.way and (a.kind == 'cycle') == (b.kind == 'cycle') then assert(math.abs(a.m - b.m) >= Signs.Config.Apart, 'too close') end end end
+check(true, 'no two signs for one way within ' .. Signs.Config.Apart .. ' m')
+
+local h = Signs.Of(file, file.roads[2])
+local gore = 0 for _, s in ipairs(h) do if s.kind == 'gore' then gore = gore + 1 end end
+check(gore == 1, 'one EXIT board where the slip road leaves')
+local ex = 0 for _, s in ipairs(h) do if s.kind == 'exit' then ex = ex + 1 check(s.way == 1 and s.m < 2710, ('exit board %d m before, way %d'):format(2710 - s.m, s.way)) end end
+check(ex == 2, 'two exit boards for the exit that leaves, none for the one that comes on')
+
+-- boxes: one stretch over the whole road, metres as they are
+local b = {}
+local n = Signs.Stretch(file, file.roads[1], 0, 2200, function(m) return m end, b)
+check(n == #p, ('every sign of the provincial road is laid: %d of %d'):format(n, #p))
+local mats, bad = {}, 0
+for _, v in ipairs(b) do mats[v.material] = true if not (v.width > 0 and v.height > 0 and v.top >= v.height - 1e-6 and v.long > 0) then bad = bad + 1 end end
+check(bad == 0, 'every box has a size and stands on or over the ground')
+local ml = 0 for _ in pairs(mats) do ml = ml + 1 end
+check(ml <= 8, 'few paints: ' .. ml)
+print(('%d boxes and %d of the game\'s signs for %d signs of the provincial road'):format(#b, #(b.things or {}), n))
+local hb = {} Signs.Stretch(file, file.roads[2], 0, 6000, function(m) return m end, hb)
+print(('%d boxes for the highway\'s exit boards'):format(#hb))
+local rows = Signs.Text('Hogeveen', 'w')
+check(#rows == 7 and #rows[1] == 8 * 6 - 1, 'a text of 8 letters is 47 cells wide and 7 high')
+for _, r in ipairs(Signs.Triangle('right')) do print('      ' .. r) end
+print(fails == 0 and 'ALL PASSED' or (fails .. ' FAILED'))
+os.exit(fails == 0 and 0 or 1)
