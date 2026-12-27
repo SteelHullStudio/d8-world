@@ -399,6 +399,16 @@ function Street.Height(st, s, lower)
     end
     return h
 end
+--- Where that comes to another slope, metres along the street and in order: between two of them it goes straight.
+function Street.Turns(st, lower)
+    local out, l = {}, st.line.length
+    for _, e in ipairs{ st.first or false, st.last or false } do
+        local t = e and (e.gate and e.y and 20 or e.into and st.k.flat and not e.from.flat and 6)
+        if t and abs(Street.Height(st, e.way > 0 and 0 or l, lower) - Street.Height(st, l / 2, lower)) > 0.0005 then out[#out + 1] = e.way > 0 and t or l - t end
+    end
+    table.sort(out)
+    return out
+end
 --- Where the ground of a street lies as deep as its lanes: { from, to, left, right }, metres along it and to the right of its line.
 function Street.Lows(st, all)
     local k, l, out = st.k, st.line.length, {}
