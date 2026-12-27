@@ -422,7 +422,14 @@ AddWorldStep('ground', function(w)
 
     -- the paint of the game under the new roads, a little narrower than what lies over it
     local wide = { slip = 5, main = 6.6, lane = 6.6, ring = 6.2, square = 18, patch = 6.6, ['end'] = 5 }
-    for _, r in ipairs(lines) do if wide[r.kind] then w:paint{ line = r.line, width = wide[r.kind], surface = 'asphalt', over = true } end end
+    for _, r in ipairs(lines) do
+        if wide[r.kind] then
+            local l = r.line
+            -- a crossing without a road on the far side: no paint behind its pavement
+            if r.kind == 'patch' and r.arms == 3 then l = { l[1], l[2], l[3], l[4] - (l[4] - l[1]) * 0.4, l[5], l[6] - (l[6] - l[3]) * 0.4 } end
+            w:paint{ line = l, width = wide[r.kind], surface = 'asphalt', over = true }
+        end
+    end
     for _, r in ipairs(highways) do
         for _, e in ipairs(r.exits or {}) do
             w:paint{ line = lane(r, e, 0, LANE - 10, 12.6), width = 3.4, surface = 'asphalt', over = true }
