@@ -66,6 +66,14 @@ check(ml <= 8, 'few paints: ' .. ml)
 print(('%d boxes and %d of the game\'s signs for %d signs of the provincial road'):format(#b, #(b.things or {}), n))
 local hb = {} Signs.Stretch(file, file.roads[2], 0, 6000, function(m) return m end, hb)
 print(('%d boxes for the highway\'s exit boards'):format(#hb))
+-- wide boards stand off the pavement, the shoulder and the guard rail, on both sides and with the longest name
+for _, kind in ipairs{ 'village', 'highway' } do
+    local r = { kind = kind, line = { 0, 50, 0, 0, 50, 900 }, begins = 'town', ends = 'town', rails = {}, bridges = {}, exits = kind == 'highway' and { { at = 760, way = -1, side = 1, off = true } } or nil }
+    local v, nearest, wide = {}, 1e9, 0
+    local n = Signs.Stretch({ roads = { r } }, r, 0, 900, function(m) return m end, v)
+    for _, q in ipairs(v) do nearest = math.min(nearest, math.abs(q.x) - q.width / 2) wide = math.max(wide, q.width) end
+    check(n > 2 and wide > 2 and nearest >= (kind == 'village' and 6 or 13), ('%s: %d signs, the widest board %.1f m, nothing of them nearer to the middle than %.2f m'):format(kind, n, wide, nearest))
+end
 local rows = Signs.Text('Hogeveen', 'w')
 check(#rows == 7 and #rows[1] == 8 * 6 - 1, 'a text of 8 letters is 47 cells wide and 7 high')
 for _, r in ipairs(Signs.Triangle('right')) do print('      ' .. r) end
