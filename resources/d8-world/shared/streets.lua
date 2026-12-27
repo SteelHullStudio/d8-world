@@ -1,5 +1,6 @@
 -- Streets of towns and villages: which kinds there are, which town gets which, which houses stand along them, and the geometry the other scripts share.
--- world/streets.lua plans them (step 'towns') and lets them into the ground (step 'ground'), server/streets.lua lays their models.
+-- world/streets.lua plans them (step 'towns') and lets them into the ground (step 'ground'), shared/strips.lua says what they are made of, server/streets.lua lays that
+-- as models.
 -- For another country, or your own taste: Config.Streets in config.lua, in the same form. It is laid over this field by field; a list (bands, sizes) is replaced
 -- as a whole. Only counts when the server makes a new world, but for look: that one works at every start.
 StreetRules = {
@@ -79,14 +80,19 @@ StreetRules = {
     green = { main = { tree = 7, bench = 4, bin = 2, bicycle = 3, bollard = 26 }, court = { tree = 3, bench = 1, bin = 1 } },
     -- Parts of the game; false: none
     stop = 'part_bus_stop_01',
-    sign = true,        -- a blue sign where a road comes into a town
+    sign = true,        -- a blue sign where a road comes into a town, in a world without road signs (those have the name on it: shared/signs.lua)
     middle = { 'part_well_01', 'part_sculpture_01', 'part_street_clock' },      -- one of these stands on the green
     -- What the models are made of: a surface of the game (GetGameSurfaces), and what an older Day8Core has in its place. Works at every start.
     look = {
         lane = { 'Asphalt', 'asphalt' }, cycle = { 'red', 'red' }, pavement = { 'Sidewalk_wasteland', 'concrete' }, kerb = { 'Concrete_trim', 'concrete' },
-        brick = { 'Brick_pavers', 'red' }, parking = { 'Flagstone', 'concrete' }, hump = { 'Brick_pavers', 'red' }, line = { 'white', 'white' }, sign = { 'Concrete_blue', 'metal' },
+        brick = { 'Brick_pavers', 'red' }, parking = { 'Flagstone', 'concrete' }, hump = { 'Brick_pavers', 'red' }, line = { 'white', 'white' }, sign = { 'Concrete_blue', 'metal' }, post = { 'metal' },
     },
-    range = { 280, 200, 120 },      -- from how many metres players see through streets, all others, and small parts such as ramps and corners
+    -- What the ground under each of them looks like: that is what players see of a street from far away, where its models are not drawn, and at its edges near by.
+    -- asphalt, concrete or gravel (w:paint); left out or false: the ground stays as it is, as between the trees.
+    paint = { lane = 'asphalt', brick = 'asphalt', cycle = 'asphalt', pavement = 'concrete', parking = 'concrete', kerb = 'concrete' },
+    -- From how many metres (50 to 1200) players see the model of each of them; further away they see the ground, with the same look. What has the same number is drawn as one
+    -- thing, so rather a few different numbers than many. small: the most for round corners, ramps and humps.
+    range = { lane = 800, brick = 800, cycle = 800, pavement = 800, parking = 800, line = 800, kerb = 200, sign = 200, post = 200, hump = 150, small = 150 },
 }
 
 Street = {}
@@ -154,50 +160,51 @@ local function Turn(a) return (a + pi) % (2 * pi) - pi end
 function Street.Rest() end
 
 --- Places along a curve about every `step` metres, closer together in a tight bend. curve: x, z of its first point, then for each piece two handles and its last
---- point (x, z, x, z, x, z). Gives x, z, h (the heading, radians clockwise from north) and s (metres from the begin), and length.
+--- point (x, z, x, z, x, z). Gives x, z, h (the heading, radians clockwise from north), c and d (its cosine and sine) and s (metres from the begin) of every place,
+--- n (how many) and length. A whole map has 50,000 of them, so all that is the same for a piece is worked out before.
 function Street.Line(curve, step)
-    local X, Z, H, L, n, s = {}, {}, {}, {}, 0, 0
+    local X, Z, H, C, D, L, n, s = {}, {}, {}, {}, {}, {}, 0, 0
     local ax, az = curve[1], curve[2]
+    local ox, oz, from, first = ax, az, 0, 0          -- ox, oz: the place before
     for i = 3, #curve, 6 do
         local bx, bz, cx, cz, dx, dz = curve[i], curve[i + 1], curve[i + 2], curve[i + 3], curve[i + 4], curve[i + 5]
-        local h0, h1 = atan2(bx - ax, bz - az), atan2(dx - cx, dz - cz)
         local long = (sqrt((bx - ax) ^ 2 + (bz - az) ^ 2) + sqrt((cx - bx) ^ 2 + (cz - bz) ^ 2) + sqrt((dx - cx) ^ 2 + (dz - cz) ^ 2) + sqrt((dx - ax) ^ 2 + (dz - az) ^ 2)) / 2
-        local count = max(1, ceil(long / step), ceil(abs(Turn(h1 - h0)) / 0.13))
-        for k = n == 0 and 0 or 1, count do
+        local count = max(1, ceil(long / step), ceil(abs(Turn(atan2(dx - cx, dz - cz) - atan2(bx - ax, bz - az))) / 0.13))
+        -- the curve as powers of t, 0 to 1 over the piece, and the way it runs there
+        local x1, z1 = 3 * (bx - ax), 3 * (bz - az)
+        local x2, z2 = 3 * (cx - bx) - x1, 3 * (cz - bz) - z1
+        local x3, z3 = dx - ax - x1 - x2, dz - az - z1 - z2
+        local u2, u3, v2, v3 = 2 * x2, 3 * x3, 2 * z2, 3 * z3
+        if long < 0.001 then count = -1 else from, first = 1, from end       -- two corners that touch have nothing between them
+        for k = first, count do
             local t = k / count
-            local u = 1 - t
-            local p, q, r, v = u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t
-            local x, z = p * ax + q * bx + r * cx + v * dx, p * az + q * bz + r * cz + v * dz
-            p, q, r = u * u, 2 * u * t, t * t
-            if n > 0 then s = s + sqrt((x - X[n]) ^ 2 + (z - Z[n]) ^ 2) end
+            local x, z, u, v = ((x3 * t + x2) * t + x1) * t + ax, ((z3 * t + z2) * t + z1) * t + az, (u3 * t + u2) * t + x1, (v3 * t + v2) * t + z1
+            local q = sqrt(u * u + v * v)
             n = n + 1
-            X[n], Z[n], L[n] = x, z, s
-            H[n] = atan2(p * (bx - ax) + q * (cx - bx) + r * (dx - cx), p * (bz - az) + q * (cz - bz) + r * (dz - cz))
-            if n % 32 == 0 then Street.Rest() end
+            X[n], Z[n], H[n], C[n], D[n] = x, z, atan2(u, v), v / q, u / q
+            ox, oz = x - ox, z - oz
+            s = s + sqrt(ox * ox + oz * oz)
+            L[n] = s
+            ox, oz = x, z
         end
         ax, az = dx, dz
+        Street.Rest()
     end
-    return { x = X, z = Z, h = H, s = L, n = n, length = s }
+    return { x = X, z = Z, h = H, c = C, d = D, s = L, n = n, length = s }
 end
 --- The place `s` metres along a line: x, z and heading.
 function Street.At(line, s)
-    local L, a, b = line.s, 1, line.n
-    if s <= 0 then return line.x[1] + sin(line.h[1]) * s, line.z[1] + cos(line.h[1]) * s, line.h[1] end
-    if s >= line.length then
-        local more = s - line.length
-        return line.x[b] + sin(line.h[b]) * more, line.z[b] + cos(line.h[b]) * more, line.h[b]
-    end
-    local last = line.last          -- mostly near the place that was asked before
-    if last and L[last] <= s then
-        if L[last + 1] > s then a, b = last, last + 1 elseif last + 2 <= b and L[last + 2] > s then a, b = last + 1, last + 2 else a = last end
-    elseif last then b = last end
-    while b - a > 1 do
-        local m = floor((a + b) / 2)
-        if L[m] <= s then a = m else b = m end
-    end
-    line.last = a
-    local t = (s - L[a]) / max(1e-9, L[b] - L[a])
-    return line.x[a] + (line.x[b] - line.x[a]) * t, line.z[a] + (line.z[b] - line.z[a]) * t, line.h[a] + Turn(line.h[b] - line.h[a]) * t
+    local X, Z, H, L, n, long = line.x, line.z, line.h, line.s, line.n, line.length
+    if s <= 0 then return X[1] + line.d[1] * s, Z[1] + line.c[1] * s, H[1] end
+    if s >= long then return X[n] + line.d[n] * (s - long), Z[n] + line.c[n] * (s - long), H[n] end
+    local a = floor(s / long * (n - 1)) + 1         -- they lie about as far from each other everywhere, so it is this one or one near it
+    while L[a] > s do a = a - 1 end
+    local b = a + 1
+    while L[b] <= s do a, b = b, b + 1 end
+    local t, x, z, h = (s - L[a]) / (L[b] - L[a]), X[a], Z[a], H[a]
+    local turn = H[b] - h
+    if turn > pi then turn = turn - 2 * pi elseif turn < -pi then turn = turn + 2 * pi end
+    return x + (X[b] - x) * t, z + (Z[b] - z) * t, h + turn * t, a
 end
 --- What lies at one side of a street (1: right, -1: left), metres away from the middle of its lanes. low: all that lies as deep as the lanes; inner: that without
 --- places to park, which stop before a corner; beside: the pavement lies right beside it. bands: what Street.Bands gave.
@@ -439,21 +446,27 @@ end
 
 --- A flat list x, y, z, yaw, ... of a line from s1 to s2, `aside` metres to its right, for w:shape and PlaceTrackLine; height is a number or a function of s.
 function Street.Places(line, s1, s2, aside, height, yaw)
-    local out, last, high = {}, -1e9, type(height) == 'function'
-    local function put(s, x, z, h)
-        if s - last < 0.15 then return end
-        last = s
-        local y = high and height(s) or height
-        local i = #out
-        out[i + 1], out[i + 2], out[i + 3] = x + cos(h) * aside, y, z - sin(h) * aside
-        if yaw then out[i + 4] = (h * 180 / pi) % 360 end
+    Street.Rest()
+    local X, Z, H, C, D, L, n = line.x, line.z, line.h, line.c, line.d, line.s, line.n
+    local out, high, near = {}, type(height) == 'function' and height, 0.15        -- none nearer to the next than that
+    local x, z, h, i = Street.At(line, s1)
+    out[1], out[2], out[3] = x + cos(h) * aside, high and high(s1) or height, z - sin(h) * aside
+    local o, last = 3, s1
+    if yaw then out[4] = h * 180 / pi % 360 o = 4 end
+    i = i or s1 <= 0 and 1 or n + 1
+    while i <= n and L[i] <= s1 + near do i = i + 1 end
+    while i <= n do
+        local s = L[i]
+        if s >= s2 - near then break end
+        out[o + 1], out[o + 2], out[o + 3] = X[i] + C[i] * aside, high and high(s) or height, Z[i] - D[i] * aside
+        o = o + 3
+        if yaw then o = o + 1 out[o] = H[i] * 180 / pi % 360 end
+        last, i = s, i + 1
     end
-    put(s1, Street.At(line, s1))
-    for i = 1, line.n do
-        local s = line.s[i]
-        if s > s1 + 0.15 and s < s2 - 0.15 then put(s, line.x[i], line.z[i], line.h[i]) end
-        if i % 32 == 0 then Street.Rest() end
+    if s2 - last >= near then
+        x, z, h = Street.At(line, s2)
+        out[o + 1], out[o + 2], out[o + 3] = x + cos(h) * aside, high and high(s2) or height, z - sin(h) * aside
+        if yaw then out[o + 4] = h * 180 / pi % 360 end
     end
-    put(s2, Street.At(line, s2))
     return out
 end
