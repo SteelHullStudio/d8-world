@@ -52,7 +52,7 @@ Presets['example'] = {
         -- crossings = { { x = , z = , near = 'round', far = 'lights' } },     -- an exit of a highway: see greatlake.lua and the guide
 
         -- THE RAILWAY, for d8-rails; without that resource there is none. It finds its own way over water, through hills and across roads.
-        -- closed = true: the last point is joined to the first. Keep it 500 m from the middle of a town, or the town moves.
+        -- closed = true: the last point is joined to the first. Keep it 150 m outside the radius of a town, or the town moves.
         rails = {
             { closed = true, points = { { -300, -1500 }, { 700, -1500 }, { 1150, -900 }, { 1200, 0 }, { 1150, 800 }, { 700, 1200 }, { 0, 1250 }, { -700, 1050 }, { -1100, 500 }, { -1150, -200 }, { -1000, -1100 } } },
         },

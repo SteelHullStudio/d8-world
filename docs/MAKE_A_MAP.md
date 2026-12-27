@@ -1,0 +1,149 @@
+# Make a map of your own
+
+A map is one Lua file: where the lake is, where the river runs, which towns there are, how the roads and the railway go. No pictures, no editor, no C#. Day8 makes the world out of it when the server starts: hills, woods, beaches, bridges, streets, buildings, level crossings and road signs come by themselves.
+
+You need a server with Day8 0.7.254 or newer and the resource `d8-world`. For the railway also `d8-rails`; without it the map simply has none.
+
+## 1. Copy the example
+
+1. Copy `resources/d8-world/presets/example.lua` to `resources/d8-world/presets/my-map.lua`.
+2. In that new file, change the name in the line `Presets['example'] = {` to `Presets['my-map'] = {`.
+3. In `resources/d8-world/config.lua` set `Preset = 'my-map'`. (Is there no `config.lua` yet? Start the server once, or copy `config.default.lua`.)
+4. In `day8.cfg`:
+
+```
+world RWG
+world_size 6144
+world_seed anything
+game_name MyMap1
+day8_worldPictures 1
+
+ensure d8-rails
+ensure d8-world
+```
+
+5. Start the server. A world of this size takes about two minutes.
+
+You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it.
+
+## 2. Look at it before you play
+
+With `day8_worldPictures 1` the server writes pictures of the world into its folder `worldstage`:
+
+| Picture | What you see |
+|---|---|
+| `<name> land.png` | only the land: water, hills, the deadly rim in dark red |
+| `<name> first.png` | the land with your roads and railway (red) and where you asked a town (white circles) |
+| `<name> ready.png` | everything, with streets and buildings |
+
+The log of the server says the rest: how many of your towns stand where you asked them, how long the longest bridge is, and what did not fit.
+
+## 3. How places are written
+
+Every place is `{ x, z }` in metres from the middle of the world: x to the east, z to the north. In a world of 6144 m both go from -3072 to 3072.
+
+```
+              z = 3072
+                 |
+                 |      { 1000, 2000 } is here: 1000 m east, 2000 m north
+                 |
+ x = -3072 ----- 0 ----- x = 3072
+                 |
+                 |
+              z = -3072
+```
+
+In the game the map shows the same numbers: `1000 E 2000 N` is `{ 1000, 2000 }`, `500 W 300 S` is `{ -500, -300 }`.
+
+The outer 460 m of a world of 6144 m are the wasteland, and the outer half of that is deadly. Keep towns and roads out of it; rivers may run through.
+
+## 4. The land
+
+```lua
+land = {
+    level = 60, depth = 20,         -- how high the water stands, and how deep it is in the middle
+    hills = 0.8,                    -- 0 = flat, 1 = hills and plateaus, 3 = wild
+    woods = 0.5,                    -- 0 = all grass, 1 = all wood
+    rivers = { { width = 50, points = { { -3200, 500 }, { 0, 500 }, { 3200, 300 } } } },
+    lakes = { { 0, 500, 420 } },
+    mountains = { { height = 130, radius = 650, points = { { -1700, 1950 }, { -1050, 2200 } } } },
+},
+```
+
+- **River**: points on its way. Begin and end it outside the world, and it runs from edge to edge. A small one ends in a large one when its last point lies in it.
+- **Lake**: middle and size. Two or three that overlap make one lake with bays.
+- **Mountain**: one point is one top, more points are a ridge.
+- **An island in the sea**: give `outline`, a line all round. What is outside it is sea.
+- The ground under every town is made level for you.
+- Another `world_seed` gives other hills and woods, with your rivers, lakes and mountains in the same places.
+
+Every field, with what it may be, is in the Day8 documentation under *The world stage*, *Land in numbers*.
+
+## 5. Towns
+
+```lua
+towns = {
+    { name = 'Lakewood', x = -300, z = -900, radius = 400, kind = 'city' },
+},
+```
+
+| kind | How large | radius |
+|---|---|---|
+| `citybig` | 24 to 32 squares of 150 m: a real city with tall buildings | 830 |
+| `city` | 11 to 16 | 400 |
+| `town` | 6 to 9 | 260 |
+| `countrytown`, `forest_countrytown` | 4 to 6: a village | 260 |
+
+- Keep a town 300 m from water, and two towns at least the sum of their radius apart.
+- Set `towns = { count = { ... } }` at the bottom of the file to as many of each kind as you drew.
+- Which building stands where follows from the place: farms in the fields, petrol stations along the highway, offices in the middle of a city. No building comes twice before all others were used.
+
+## 6. Roads
+
+```lua
+roads = {
+    { kind = 'highway', points = { { -300, -900 }, { 700, -1050 }, { 1700, -850 } } },
+},
+```
+
+| kind | What it is |
+|---|---|
+| `highway` | two lanes each way, a median, guard rails, signs |
+| `provincial` | two lanes and a cycle path beside them |
+| `village` | one lane, cycle lanes and a pavement on both sides |
+
+- Let a road begin and end in the middle of a town: it goes in at the edge, at the street that suits it best. It may run through towns on its way.
+- Give a point every 500 to 1000 m. The core makes one flowing line through them; a highway needs wide bends.
+- Bridges come by themselves where a road crosses water. Cross a river straight, not along its length.
+- **An exit of a highway**: `crossings = { { x = , z = , near = 'round', far = 'lights' } }`, with a place on the highway. `near` is the side a road comes from: let that road end 244 m beside the highway. `'round'` is a roundabout, `'lights'` a crossing with traffic lights. `presets/greatlake.lua` has four of them.
+
+## 7. The railway
+
+```lua
+rails = { { closed = true, points = { { -300, -1500 }, { 700, -1500 }, { 1150, -900 } } } },     -- and so on, back to the first
+stations = { { name = 'Lakewood', x = -300, z = -1500 } },
+```
+
+- `closed = true` makes a ring. A line without it that begins and ends on the ring joins it.
+- Pass a town 150 m outside its `radius` or more, or the town has to move.
+- Bridges, tunnels, level crossings with barriers, signals and overhead lines come by themselves.
+
+## 8. Again and again
+
+A world that exists is never changed. To see what you changed, make a new one: give another `game_name`, or stop the server and throw away the folder of the world in `GeneratedWorlds` and its save game. Do that before players build on it.
+
+Change one thing at a time, and look at the pictures.
+
+## 9. Share it
+
+Your map is that one file. Whoever puts it in their `presets` folder and uses the same `world_seed` and `world_size`, with the same versions of the game, Day8 and `d8-world`, gets the very same world.
+
+## When something is wrong
+
+| You see | What it is |
+|---|---|
+| `d8-world takes no further part: ... my-map.lua:23: ...` in the log | a mistake in the file, with the line. Often a comma or a `}` that is missing |
+| `land: rivers, number 1: width must be from 12 to 2000` | a number that cannot be; the text says which one and what it may be |
+| a town stands somewhere else | it was too near to water, a railway or another town. The log says how far it moved |
+| a road stops before a town | give it a last point in the middle of the town |
+| the map is another one than you wanted | `config.lua` still has another `Preset`, or the world was already there |
