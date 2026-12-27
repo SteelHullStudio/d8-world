@@ -22,9 +22,14 @@ ensure d8-rails
 ensure d8-world
 ```
 
-5. Start the server. A world of this size takes about two minutes.
+5. Start the server. A world of this size takes one to three minutes.
 
-You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it.
+You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it. This is what the example looks like in the game, exactly as the file is:
+
+| | |
+|---|---|
+| ![The lake with its island and the harbour building on the beach](images/example-lake.jpg) | ![Lakewood, the city](images/example-city.jpg) |
+| ![The highway between two towns, with old wrecks](images/example-highway.jpg) | ![A village street with cycle lanes and pavements](images/example-village.jpg) |
 
 ## 2. Look at it before you play
 
@@ -93,6 +98,8 @@ towns = {
 | `city` | 11 to 16 | 400 |
 | `town` | 6 to 9 | 260 |
 | `countrytown`, `forest_countrytown` | 4 to 6: a village | 260 |
+
+![Millbrook, a town, from the air](images/example-town.jpg)
 
 - Keep a town 300 m from water, and two towns at least the sum of their radius apart.
 - Set `towns = { count = { ... } }` at the bottom of the file to as many of each kind as you drew.
