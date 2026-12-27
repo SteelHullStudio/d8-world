@@ -245,7 +245,7 @@ AddWorldStep('ground', function(w)
                 if Free(a, b, 0.8, 1) and not OnWay(a, b, st) then Set(t[1], a, b, h + pi) end
             end end
             Some(rules.yard.beside)
-            if Free(x + ox * 10, z + oz * 10, 4, 0) then Some(rules.yard.behind) end
+            if Free(x + ox * 10, z + oz * 10, 2.5, 0) then Some(rules.yard.behind) end
         end
     end end
 
