@@ -319,7 +319,7 @@ local function wanted(file, r)
                 local jx, jz = place(line, at, e.at + way * 290)            -- the junction, at the bridge
                 local t = nearest(file, jx, jz, C.NamesWithin)
                 for _, d in ipairs(C.ExitBefore) do add({ m = e.at - way * d, way = way, kind = 'exit', name = t and t.name, far = d, x = e.side * 15.2, rank = 1 }) end
-                add({ m = e.at + way * 12, way = way, kind = 'gore', x = e.side * 15.2, rank = 1 })
+                add({ m = e.at + way * ((e.clear or 42) + 8), way = way, kind = 'gore', x = e.side * 16, rank = 1 })      -- in the nose, where the slip road is far enough from the highway
             end
         end
     end

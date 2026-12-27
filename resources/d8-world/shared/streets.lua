@@ -80,7 +80,7 @@ StreetRules = {
     green = { main = { tree = 7, bench = 4, bin = 2, bicycle = 3, bollard = 26 }, court = { tree = 3, bench = 1, bin = 1 } },
     -- Parts of the game; false: none
     stop = 'part_bus_stop_01',
-    sign = true,        -- a blue sign where a road comes into a town
+    sign = true,        -- a blue sign where a road comes into a town, in a world without road signs (those have the name on it: shared/signs.lua)
     middle = { 'part_well_01', 'part_sculpture_01', 'part_street_clock' },      -- one of these stands on the green
     -- What the models are made of: a surface of the game (GetGameSurfaces), and what an older Day8Core has in its place. Works at every start.
     look = {
@@ -90,7 +90,9 @@ StreetRules = {
     -- What the ground under each of them looks like: that is what players see of a street from far away, where its models are not drawn, and at its edges near by.
     -- asphalt, concrete or gravel (w:paint); left out or false: the ground stays as it is, as between the trees.
     paint = { lane = 'asphalt', brick = 'asphalt', cycle = 'asphalt', pavement = 'concrete', parking = 'concrete', kerb = 'concrete' },
-    range = { 280, 200, 120 },      -- from how many metres players see through streets, all others, and small parts such as ramps and corners
+    -- From how many metres (50 to 1200) players see the model of each of them; further away they see the ground, with the same look. What has the same number is drawn as one
+    -- thing, so rather a few different numbers than many. small: the most for round corners, ramps and humps.
+    range = { lane = 800, brick = 800, cycle = 800, pavement = 800, parking = 800, line = 800, kerb = 200, sign = 200, post = 200, hump = 150, small = 150 },
 }
 
 Street = {}

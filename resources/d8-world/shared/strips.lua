@@ -186,7 +186,7 @@ local function Own(st)
                 end
             end
         end
-        if e.gate and Street.Rules().sign then           -- a town sign: blue with a white edge, for who comes in
+        if e.gate and Street.Rules().sign and not (Signs and Signs.Config.Enabled) then      -- a town sign: blue with a white edge, for who comes in; with road signs (shared/signs.lua) there is one with a name
             local q, o = e.way, e.from and e.from.side[e.way]
             local x = max(e.wide or k.side[q].low, o and (o.shoulder and o.far or o.low) or 0) + 1.4       -- beside the asphalt of the road outside too
             local function Board(material, wide, high, tall, t) local m = e.way > 0 and t or long - t b[#b + 1] = { what = material, x = q * x, width = wide, top = high, height = tall, from = m - begin, to = m - begin, every = 1, long = 0.05 } end

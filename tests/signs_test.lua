@@ -51,6 +51,7 @@ for _, s in ipairs(own) do if s.kind == 'place' then check(s.way == -1 and s.m =
 local h = Signs.Of(file, file.roads[2])
 local gore = 0 for _, s in ipairs(h) do if s.kind == 'gore' then gore = gore + 1 end end
 check(gore == 1, 'one EXIT board where the slip road leaves')
+for _, v in ipairs(h) do if v.kind == 'gore' then check(v.m == 2710 + 50 and v.x == 16, ('it stands in the nose behind the slip road\'s beginning, not on its asphalt (%d, %.1f)'):format(v.m, v.x)) end end
 local ex = 0 for _, s in ipairs(h) do if s.kind == 'exit' then ex = ex + 1 check(s.way == 1 and s.m < 2710, ('exit board %d m before, way %d'):format(2710 - s.m, s.way)) end end
 check(ex == 2, 'two exit boards for the exit that leaves, none for the one that comes on')
 
