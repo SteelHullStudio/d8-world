@@ -24,13 +24,22 @@ function Street.Rest()
 end
 
 local lines, boxes = 0, 0
+--- What is seen from far away and what only near by become lines of their own: a player's game has the small things only where they can be seen.
 local function Lay(places, b, part, closed)
-    for i = 1, #b do b[i].material = materials[b[i].what] end
-    local range = rules.range[part == 'small' and 3 or 1]
-    local made, why = PlaceTrackLine(places, { track = false, tolerance = 0.02, closed = closed or nil, range = range, build = b })
-    if not made then print('streets: a line cannot be laid: ' .. tostring(why)) return end
-    lines, boxes = lines + 1, boxes + #b
-    Street.Rest()
+    local by, ranges = {}, {}
+    for i = 1, #b do
+        local range = rules.range[b[i].what] or 200
+        if part == 'small' then range = math.min(range, rules.range.small or range) end
+        if not by[range] then by[range] = {} ranges[#ranges + 1] = range end
+        local list = by[range]
+        b[i].material = materials[b[i].what]
+        list[#list + 1] = b[i]
+    end
+    for _, range in ipairs(ranges) do
+        local made, why = PlaceTrackLine(places, { track = false, tolerance = 0.02, closed = closed or nil, range = range, build = by[range] })
+        if made then lines, boxes = lines + 1, boxes + #by[range] else print('streets: a line cannot be laid: ' .. tostring(why)) end
+        Street.Rest()
+    end
 end
 
 CreateThread(function()
