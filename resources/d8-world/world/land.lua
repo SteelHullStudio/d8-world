@@ -70,6 +70,7 @@ end
 
 AddWorldStep('land', function(w)
     print('this world is made as ' .. name)
+    if P.size and P.size ~= w.size then print(('WRONG SIZE: the map %s is made for world_size %d and this world is %d. Set world_size %d in day8.cfg and make the world again'):format(name, P.size, w.size, P.size)) end
     if drawing then drawn(w) end
     for _, p in ipairs(drawing and drawing.places or {}) do
         local how = { name = p.name, x = p.x, z = p.z, reach = p.reach or 350, at = 'shore' }

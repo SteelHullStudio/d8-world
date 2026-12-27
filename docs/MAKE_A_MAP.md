@@ -6,9 +6,21 @@ You need a server with Day8 0.7.254 or newer and the resource `d8-world`. For th
 
 ## 1. Copy the example
 
-1. Copy `resources/d8-world/presets/example.lua` to `resources/d8-world/presets/my-map.lua`.
-2. In that new file, change the name in the line `Presets['example'] = {` to `Presets['my-map'] = {`.
-3. In `resources/d8-world/config.lua` set `Preset = 'my-map'`. (Is there no `config.lua` yet? Start the server once, or copy `config.default.lua`.)
+Your map is a small resource of its own, so it stays yours when `d8-world` gets an update, and you can give it to others.
+
+1. Make a folder `resources/my-map`. The name is yours to choose: small letters, digits and `-`.
+2. Copy `resources/d8-world/presets/example.lua` into it and call the copy `map.lua`. Change the name in the line `Presets['example'] = {` to that of your map: `Presets['my-map'] = {`.
+3. Make a file `resource.lua` beside it:
+
+```lua
+name 'my-map'
+version '1.0.0'
+author 'Your name'
+description 'A lake, five towns and a railway'
+
+world_map 'map.lua'
+```
+
 4. In `day8.cfg`:
 
 ```
@@ -20,9 +32,12 @@ day8_worldPictures 1
 
 ensure d8-rails
 ensure d8-world
+ensure my-map
 ```
 
 5. Start the server. A world of this size takes one to three minutes.
+
+That is all: `d8-world` sees that your resource brings a map and makes the world with it. There is nothing to set in its `config.lua`.
 
 You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it. This is what the example looks like in the game, exactly as the file is:
 
@@ -143,14 +158,21 @@ Change one thing at a time, and look at the pictures.
 
 ## 9. Share it
 
-Your map is that one file. Whoever puts it in their `presets` folder and uses the same `world_seed` and `world_size`, with the same versions of the game, Day8 and `d8-world`, gets the very same world.
+Zip the folder `my-map`: that is your map. Whoever puts it in `resources`, writes `ensure my-map` and uses the same `world_seed` and `world_size`, with the same versions of the game, Day8, `d8-world` and `d8-rails`, gets the very same world.
+
+- `size` in the map says which `world_size` it is drawn for. A server with another size says so in its log.
+- Players download nothing extra for it: the server makes the world and hands it out, as with every world.
+- A server can have more than one map resource. `Preset = 'my-map'` in the `config.lua` of `d8-world` then says which one is made; without that it is the first in `day8.cfg`.
+- Does your map use pictures of its own for the land (`height`, `water`, `trees` in `drawing`)? Put them in your resource and write their place in it: `height = 'land/height.png'`.
 
 ## When something is wrong
 
 | You see | What it is |
 |---|---|
-| `d8-world takes no further part: ... my-map.lua:23: ...` in the log | a mistake in the file, with the line. Often a comma or a `}` that is missing |
+| `my-map: world_map: @my-map/map.lua:23: ...` in the log | a mistake in the file, with the line. Often a comma or a `}` that is missing |
 | `land: rivers, number 1: width must be from 12 to 2000` | a number that cannot be; the text says which one and what it may be |
 | a town stands somewhere else | it was too near to water, a railway or another town. The log says how far it moved |
 | a road stops before a town | give it a last point in the middle of the town |
-| the map is another one than you wanted | `config.lua` still has another `Preset`, or the world was already there |
+| the map is another one than you wanted | the world was already there, or there is no `ensure my-map` in `day8.cfg` |
+| `my-map: world_map 'map.lua': there is no such file` | the file has another name or lies in another folder than `resource.lua` says |
+| `WRONG SIZE: the map my-map is made for world_size 6144 and this world is 8192` | set that `world_size` in `day8.cfg` and make the world again |

@@ -1,10 +1,11 @@
 -- A small map to start your own from: a lake with a river, a mountain, five towns, roads and a railway. How it works, step by step: docs/MAKE_A_MAP.md
 --
--- Copy this file, for example to presets/my-map.lua, give it a name of its own in the line below, and set Preset = 'my-map' in config.lua.
+-- Copy this file to a resource of your own as map.lua, with one line in its resource.lua: world_map 'map.lua'. Give the map its own name below.
 -- Places are in metres from the middle of the world: { x, z }, x to the east, z to the north. This map is made for world_size 6144,
 -- so x and z go from -3072 to 3072, and the outer 460 m are the deadly rim.
 Presets = Presets or {}
 Presets['example'] = {
+    size = 6144,                -- the world_size this map is drawn for
     base = 'greatlake',         -- everything this file does not say is as that preset has it: biomes, rim, streets, which building belongs where
 
     drawing = {

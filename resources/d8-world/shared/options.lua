@@ -176,6 +176,32 @@ function DeadlyWidth(P, size)
     return P.rim.chunks * 16
 end
 
+-- Maps that are resources of their own: world_map 'map.lua' in their resource.lua (docs/MAKE_A_MAP.md). A file that returns a table is one map,
+-- with the name of its resource; one that fills Presets, as those in presets/ do, brings each of them by its own name.
+local brought           -- the names of those maps, in the order their resources start
+local function bring(say)
+    if brought then return brought end
+    brought = {}
+    for _, m in ipairs(GetProvided and GetProvided('world_map') or {}) do
+        local maps = m.data.Presets or { [m.resource] = m.data }
+        for _, name in ipairs(sorted(maps)) do
+            local map = maps[name]
+            if type(map) ~= 'table' then
+                say(m.resource .. ', ' .. m.file .. ': the map ' .. show(name) .. ' must be a table, not ' .. show(map) .. ': left out')
+            else
+                if Presets[name] then say('the map ' .. show(name) .. ' of ' .. m.resource .. ' is used in place of the one that was there') end
+                local d = map.drawing
+                for _, k in ipairs{ 'height', 'water', 'trees' } do      -- its pictures lie in that resource
+                    if type(d) == 'table' and type(d[k]) == 'string' and d[k]:sub(1, 1) ~= '@' then d[k] = '@' .. m.resource .. '/' .. d[k] end
+                end
+                Presets[name] = map
+                brought[#brought + 1] = name
+            end
+        end
+    end
+    return brought
+end
+
 -- A preset may say base = 'another preset': what it does not say itself is as that one has it, setting by setting. Only a drawing is never
 -- mixed with another: it is one map.
 local function whole(name, say, seen)
@@ -195,7 +221,8 @@ end
 
 -- The settings that count: the preset, then Config.Change, then the line from day8.cfg.
 function WorldSettings(say)
-    local name, over = Config.Preset, nil
+    local name, over, chosen = Config.Preset, nil, false
+    local own = bring(say)
     local text = Config.Settings or ''
     if text ~= '' then
         local from = 'd8-world.Settings'
@@ -206,10 +233,16 @@ function WorldSettings(say)
         else
             for _, k in ipairs(sorted(got)) do if k ~= 'preset' and k ~= 'change' then say(from .. ': there is no ' .. tostring(k) .. ' (only preset and change): left out') end end
             if got.preset ~= nil then
-                if type(got.preset) == 'string' and Presets[got.preset] then name = got.preset else say(from .. ': there is no preset ' .. show(got.preset) .. ': ' .. show(name) .. ' is used') end
+                if type(got.preset) == 'string' and Presets[got.preset] then name, chosen = got.preset, true else say(from .. ': there is no preset ' .. show(got.preset) .. ': ' .. show(name) .. ' is used') end
             end
             over = got.change
         end
+    end
+    -- Who starts the resource of a map wants that map. With more than one of them Preset says which, else it is the first.
+    for _, n in ipairs(own) do if n == name then chosen = true end end
+    if own[1] and not chosen then
+        name = own[1]
+        if own[2] then say('there are ' .. #own .. ' maps (' .. table.concat(own, ', ') .. ') and Preset names none of them: ' .. show(name) .. ' is used') end
     end
     if not Presets[name] then say('config.lua: there is no preset ' .. show(name) .. ": 'green-island' is used"); name = 'green-island' end
     local preset = whole(name, say)

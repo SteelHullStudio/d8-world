@@ -7,6 +7,7 @@ Config = {
     -- 'vanilla':      the world the game makes by itself
     -- 'greatlake':    our own drawn map, for a world of 12288 m: a great lake and river, a capital, towns, highways, a railway
     -- 'example':      a small drawn map to make your own from, for a world of 6144 m: see docs/MAKE_A_MAP.md
+    -- A map that is a resource of its own (ensure my-map in day8.cfg) goes before this; with more of them this says which one.
     Preset = 'heartland',
 
     -- Anything here goes over the preset, field by field. All settings are in shared/options.lua, with what they may be.

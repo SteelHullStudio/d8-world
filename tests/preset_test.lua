@@ -31,6 +31,7 @@ fresh()
 -- the drawn maps: everything inside, towns apart, every road begins and ends somewhere sensible
 for name, half in pairs{ example = 3072, greatlake = 6144 } do
     local d = Presets[name].drawing
+    check(Presets[name].size == half * 2, name .. ' says how large its world is')
     local free = half - 460
     local function inside(x, z, more) return math.abs(x) <= half + (more or 0) and math.abs(z) <= half + (more or 0) end
     local wrong = {}
@@ -45,17 +46,53 @@ for name, half in pairs{ example = 3072, greatlake = 6144 } do
     end end
     check(#wrong == 0, name .. ': everything lies where it can' .. (#wrong > 0 and ': ' .. table.concat(wrong, ', ') or ''))
 end
+-- maps that are resources of their own (world_map in their resource.lua, GetProvided)
+local function with(list, preset, launcher)
+    fresh()
+    GetProvided = function(key) return key == 'world_map' and list or {} end
+    json = { decode = function() return launcher end }
+    Config.Preset, Config.Settings, said = preset, launcher and '{}' or '', {}
+    local P, got = WorldSettings(say)
+    local again, same = WorldSettings(function() end)
+    check(same == got, 'asked twice it is the same map: ' .. got)
+    return P, got
+end
+local own = function() return { size = 4096, base = 'greatlake', drawing = { height = 'land/h.png', water = '@other/w.png', towns = {} } } end
+local P, got = with({ { resource = 'my-map', file = 'map.lua', data = own() } }, 'heartland')
+check(got == 'my-map' and P.size == 4096 and P.streets == 'own' and #said == 0, 'a started map is the map, whatever Preset says, with the name of its resource' .. (said[1] and ': ' .. said[1] or ''))
+check(P.drawing.height == '@my-map/land/h.png' and P.drawing.water == '@other/w.png' and P.drawing.trees == nil, 'its pictures are looked for in its own resource')
+P, got = with({ { resource = 'a', file = 'a.lua', data = own() }, { resource = 'b', file = 'b.lua', data = { Presets = { two = own(), one = own() } } } }, 'two')
+check(got == 'two' and #said == 0, 'with more maps Preset says which: ' .. got .. (said[1] and ': ' .. said[1] or ''))
+P, got = with({ { resource = 'a', file = 'a.lua', data = own() }, { resource = 'b', file = 'b.lua', data = { Presets = { two = own(), one = own() } } } }, 'heartland')
+check(got == 'a' and #said == 1 and said[1]:find('there are 3 maps (a, one, two)', 1, true) and said[1]:find("'a' is used", 1, true), 'and else it is the first, which is told: ' .. tostring(said[1]))
+P, got = with({ { resource = 'my-map', file = 'map.lua', data = own() } }, 'heartland', { preset = 'vanilla' })
+check(got == 'vanilla' and P.drawing == nil, 'what the launcher chose goes before it')
+P, got = with({ { resource = 'copy', file = 'map.lua', data = { Presets = { example = own() } } } }, 'heartland')
+check(got == 'example' and P.size == 4096 and said[1]:find("the map 'example' of copy is used in place of", 1, true), 'a copy of the example with its name unchanged counts: ' .. tostring(said[1]))
+P, got = with({ { resource = 'bad', file = 'map.lua', data = { Presets = { x = 5 } } } }, 'vanilla')
+check(got == 'vanilla' and said[1]:find("bad, map.lua: the map 'x' must be a table", 1, true), 'what is no map is told and left out: ' .. tostring(said[1]))
+P, got = with({ { resource = 'shape', file = 'map.lua', data = { drawing = { towns = {} } } } }, 'vanilla')
+check(got == 'shape' and #said == 0 and P.edge == nil, 'a map without a base is good as well')
+GetProvided = nil
+json = { decode = function() error('not here') end }
+fresh()
 -- the step that makes the land asks for level ground under every town
 Config.Preset = 'example'
 local steps, asked = {}, nil
 function AddWorldStep(name, fn) steps[name] = steps[name] or fn end
 RegisterRoadKind = nil
 local loud = print
-print = function() end
+local lines = {}
+print = function(t) lines[#lines + 1] = tostring(t) end
 dofile(folder .. '/world/land.lua')
 local w = setmetatable({ size = 6144 }, { __index = function(_, k) return function(_, o) if k == 'land' then asked = o end return nil end end })
 steps.land(w)
+local quiet = not table.concat(lines, '\n'):find('WRONG SIZE', 1, true)
+rawset(w, 'size', 8192)
+steps.land(w)
 print = loud
+check(quiet and table.concat(lines, '\n'):find('WRONG SIZE: the map example is made for world_size 6144 and this world is 8192', 1, true), 'a world of another size than the map is drawn for is told')
+rawset(w, 'size', 6144)
 check(asked and #asked.flat == 5 and asked.flat[1][3] == 460 and #asked.rivers == 2 and asked.height == nil, 'example: the land is asked in numbers, level under its five towns')
 print(bad == 0 and 'ALL PASSED' or bad .. ' FAILED')
 os.exit(bad == 0 and 0 or 1)

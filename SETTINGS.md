@@ -31,7 +31,9 @@ Two more are **drawn maps**: the seed only decides the details, the lakes, towns
 | `greatlake` | 12288 | our own map: a great river with a lake, a capital, 18 towns and villages, highways and a railway |
 | `example` | 6144 | a small map in one file, to make your own from: `docs/MAKE_A_MAP.md` |
 
-Any file in `presets/` adds one. It may say `base = 'the name of another preset'`: what it does not say itself is then as that one has it. The columns below are of the presets that are not drawn.
+A map can also be a **resource of its own** (`docs/MAKE_A_MAP.md`): `world_map 'map.lua'` in its `resource.lua` and `ensure my-map` in `day8.cfg`. A map that is started this way is the map, whatever `Preset` says; a preset that the launcher's line names goes before it. With more than one of them `Preset` says which.
+
+Any file in `presets/` adds one as well. It may say `base = 'the name of another preset'`: what it does not say itself is then as that one has it. The columns below are of the presets that are not drawn.
 
 ## The list
 Made from `d8-world/shared/options.lua`, which also does the checking.

@@ -1,5 +1,6 @@
 Presets = Presets or {}
 Presets['greatlake'] = {
+    size = 12288,       -- the world_size this map is drawn for
     -- How often each biome is chosen. Only what is more than 0 exists; the strip below is laid over it.
     biomes = { forest = 100, burnt_forest = 0, desert = 0, snow = 0, wasteland = 0 },
     land = { plains = 5, hills = 4, mountains = 0 },         -- the game's mountains are loose lumps; the real ones are below
