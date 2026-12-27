@@ -45,7 +45,7 @@ AddWorldStep('setup', function(w)
     end
     if P.traders == 'everywhere' then ask.prefabs = { { match = 'trader_*', biomes = 'any', min = 2 } } end
     w:set(ask)
-    if P.repeats == 'last' and not pcall(w.set, w, { repeats = 'last' }) then print('buildings may stand there twice: that needs Day8Core 0.7.254') end
+    if P.repeats == 'last' and not pcall(w.set, w, { repeats = 'last' }) then print('buildings may stand there twice: that needs Day8Core 0.7.255') end
     if P.buildings == 'by place' then
         local done, why = pcall(w.set, w, { buildings = Config.Buildings or BuildingRules })
         if not done then print('the rules for buildings are not used: ' .. tostring(why)) end

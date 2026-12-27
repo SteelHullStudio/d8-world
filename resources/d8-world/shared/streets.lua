@@ -55,7 +55,7 @@ StreetRules = {
         village = { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } },
         highway = { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 }, { 'shoulder', 3 } },
     },
-    -- What stands along the streets: blocks of the game, so players loot and break them, and no download is needed (w:block, from Day8Core 0.7.254; false: nothing).
+    -- What stands along the streets: blocks of the game, so players loot and break them, and no download is needed (w:block, from Day8Core 0.7.255; false: nothing).
     -- blocks: one of these by chance, { name, how often } when not all are as likely; or a list like that for each biome. front: where its front looks as the game has the block,
     -- in degrees (0 north, 90 east): counted in the game's own streets. A front looks to the lanes. wide: metres, for a block of two. pole: a block and how many of it
     -- it stands on. lit: how many of the lamps still burn, 0 to 1.

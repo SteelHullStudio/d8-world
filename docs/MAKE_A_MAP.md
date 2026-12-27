@@ -2,7 +2,7 @@
 
 A map is one Lua file: where the lake is, where the river runs, which towns there are, how the roads and the railway go. No pictures, no editor, no C#. Day8 makes the world out of it when the server starts: hills, woods, beaches, bridges, streets, buildings, level crossings and road signs come by themselves.
 
-You need a server with Day8 0.7.254 or newer and the resource `d8-world`. For the railway also `d8-rails`; without it the map simply has none.
+You need a server with Day8 0.7.255 or newer and the resource `d8-world`. For the railway also `d8-rails`; without it the map simply has none.
 
 ## 1. Copy the example
 
