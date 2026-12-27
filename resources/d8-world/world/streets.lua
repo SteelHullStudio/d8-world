@@ -13,7 +13,6 @@ local function Random(seed)
     local n = floor(abs(seed)) % 2147483646 + 1
     return function(a, b) n = n * 48271 % 2147483647 local r = n / 2147483647 return a and a + (b - a) * r or r end
 end
-local function Key(x, z) return x * 65536 + z end
 
 -- ---- curves ----
 
@@ -72,9 +71,16 @@ local function Plan(w, town, laid, streets, greens)
     local rules = Street.Rules()
     local R, random = Street.Of(rules.towns, town.type), Random(w.seed * 7 + town.x * 31 + town.z * 17)
     local at, edges, pieces, first, green0 = {}, {}, {}, #streets, #greens
-    local y = town.squares[1].y
-    for _, q in ipairs(town.squares) do q.arms, q.plots, q.parts, q.count, q.mx, q.mz = {}, {}, {}, {}, q.x + T / 2, q.z + T / 2 at[Key(q.x, q.z)] = q end
-    local function Square(x, z) return at[Key(floor((x - town.squares[1].x) / T) * T + town.squares[1].x, floor((z - town.squares[1].z) / T) * T + town.squares[1].z)] end
+    local x0, y, z0 = town.squares[1].x, town.squares[1].y, town.squares[1].z
+    for _, q in ipairs(town.squares) do
+        q.arms, q.plots, q.parts, q.count, q.mx, q.mz = {}, {}, {}, {}, q.x + T / 2, q.z + T / 2
+        at[(q.x - x0) / T * 4096 + (q.z - z0) / T] = q
+    end
+    --- The square of the town a place lies in. (v - v % 1 is floor(v), only quicker: this is asked tens of thousands of times.)
+    local function Square(x, z)
+        x, z = (x - x0) / T, (z - z0) / T
+        return at[(x - x % 1) * 4096 + (z - z % 1)]
+    end
 
     -- the ways in: a street begins exactly where the lanes of the road outside end
     local gates = {}
@@ -106,7 +112,7 @@ local function Plan(w, town, laid, streets, greens)
     -- the ways from square to square
     for _, q in ipairs(town.squares) do
         for d = 0, 1 do
-            local o = q[NAMES[d]] == 'street' and at[Key(q.x + DX[d] * T, q.z + DZ[d] * T)]
+            local o = q[NAMES[d]] == 'street' and Square(q.mx + DX[d] * T, q.mz + DZ[d] * T)
             if o then
                 local off = floor(random(-R.bend, R.bend) + 0.5)
                 local e = { a = q, b = o, x = q.mx + DX[d] * T / 2 + DZ[d] * off, z = q.mz + DZ[d] * T / 2 + DX[d] * off, ends = {}, d = d }
@@ -179,8 +185,7 @@ local function Plan(w, town, laid, streets, greens)
         for i = 1, l.n do
             local s = l.s[i]
             if on.closed or s > 22 and s < l.length - 22 then
-                local tx, tz = sin(l.h[i]), cos(l.h[i])
-                local dx, dz = x - l.x[i], z - l.z[i]
+                local tx, tz, dx, dz = l.d[i], l.c[i], x - l.x[i], z - l.z[i]
                 local side = dx * tz - dz * tx > 0 and 1 or -1
                 local nx, nz = tz * side, -tx * side
                 local along = dx * tx + dz * tz - shift
@@ -335,13 +340,21 @@ local function Plan(w, town, laid, streets, greens)
         end
     end
     -- where one ends on another
-    local function Near(l, x, z, from, to)
-        local best, k = 1e18, 1
-        for i = 1, l.n do
-            local d = (l.x[i] - x) ^ 2 + (l.z[i] - z) ^ 2
-            if d < best and l.s[i] >= from and l.s[i] <= to then best, k = d, i end
+    local function Near(l, x, z, from, to, closed)
+        local X, Z, L, best, k = l.x, l.z, l.s, 1e18, 1
+        local function Look(a, b, step)
+            best = 1e18
+            for i = a, b, step do
+                local dx, dz = X[i] - x, Z[i] - z
+                local d = dx * dx + dz * dz
+                if d < best and L[i] >= from and L[i] <= to then best, k = d, i end
+            end
         end
-        return l.s[k] + (x - l.x[k]) * sin(l.h[k]) + (z - l.z[k]) * cos(l.h[k])
+        if closed then Look(1, l.n, 1) else
+            Look(1, l.n, 5)                                 -- a place on the line itself: roughly first, then beside that one
+            Look(max(1, k - 5), min(l.n, k + 5), 1)
+        end
+        return L[k] + (x - X[k]) * l.d[k] + (z - Z[k]) * l.c[k]
     end
     --- The pavement and the cycle path of a street go on over the mouth of a lower one; two of a kind get round corners, and so do lanes of asphalt on a roundabout.
     local function Over(on, k)
@@ -356,7 +369,7 @@ local function Plan(w, town, laid, streets, greens)
             if e and e.on then
                 local on, x, z = e.on.street, Street.At(e.on.line, e.s)
                 local long, own = on.line.length, on == st         -- one that goes round and ends on itself: not at that very end
-                local s = max(0, min(long, Near(on.line, x, z, own and name == 'first' and 40 or 0, own and name == 'last' and long - 40 or long)))
+                local s = max(0, min(long, Near(on.line, x, z, own and name == 'first' and 40 or 0, own and name == 'last' and long - 40 or long, on.closed)))
                 local side = e.on.onward and e.side or -e.side
                 on.mouths[#on.mouths + 1] = { at = s, side = side, street = i, over = Over(on.k, st.k) }
                 st[name] = { on = on.index, at = s, side = side, over = Over(on.k, st.k) }
@@ -372,21 +385,33 @@ local function Plan(w, town, laid, streets, greens)
             end
         end
     end
-    -- where the streets and the greens are, in squares of 16 m
+    -- where the streets and the greens are: places every few metres, x, z, x, z, by squares of 16 m
     local cells = {}
     local function Point(x, z)
-        local k = floor(x / 16) * 65536 + floor(z / 16)
-        local c = cells[k]
-        if not c then c = {} cells[k] = c end
-        local n = #c
-        c[n + 1], c[n + 2] = x, z
+        local key = floor(x / 16) * 65536 + floor(z / 16)
+        local c = cells[key]
+        if not c then c = { n = 0 } cells[key] = c end
+        c[c.n + 1] = x c[c.n + 2] = z c.n = c.n + 2
     end
+    --- A street: every four metres a place at both its edges, for nothing that is asked here fits between them; every two in a bend.
     local function Cover(st)
         local l, k = st.line, st.k
-        local step = (k.right - k.left) / ceil((k.right - k.left) / 6)
-        for n = 1, l.n do
-            local c, s = cos(l.h[n]), sin(l.h[n])
-            if n % 2 == 1 or n == l.n or min(abs(c), abs(s)) > 0.05 then for x = k.left, k.right + 0.01, step do Point(l.x[n] + c * x, l.z[n] - s * x) end end
+        local X, Z, C, D, n = l.x, l.z, l.c, l.d, l.n
+        for q = 1, 2 do
+            local a, last, c = q == 1 and k.left or k.right, nil, nil
+            for i = 1, n do
+                local cos, sin = C[i], D[i]
+                if i % 2 == 1 or i == n or (cos > 0.05 or cos < -0.05) and (sin > 0.05 or sin < -0.05) then
+                    local x, z = X[i] + cos * a, Z[i] - sin * a
+                    local key = (x - x % 16) * 4096 + (z - z % 16) / 16         -- floor(x / 16) * 65536 + floor(z / 16)
+                    if key ~= last then
+                        c, last = cells[key], key
+                        if not c then c = { n = 0 } cells[key] = c end
+                    end
+                    local m = c.n
+                    c[m + 1] = x c[m + 2] = z c.n = m + 2
+                end
+            end
         end
         for name, s in pairs{ first = 0, last = l.length } do
             if st[name] and st[name].yard then
@@ -403,21 +428,47 @@ local function Plan(w, town, laid, streets, greens)
         for a = -g.long, g.long, g.long / 4 do for b = -g.wide, g.wide, g.wide / 3 do Point(g.x + g.nz * a + g.nx * b, g.z - g.nx * a + g.nz * b) end end
     end
     -- alleys: a lane into an empty block, with room for houses at both sides behind those along the street
-    local function Empty(x, z, ox, oz, from, to, wide, town)      -- from, to: metres out of the street; wide: to both sides; town: it must be ground of the town
-        for _, p in ipairs(town and { { from, -wide }, { from, wide }, { to, -wide }, { to, wide } } or {}) do if not Square(x + ox * p[1] + oz * p[2], z + oz * p[1] - ox * p[2]) then return false end end
-        local mx, mz, a, b = x + ox * (from + to) / 2, z + oz * (from + to) / 2, (to - from) / 2, wide
-        local ex, ez = abs(ox) * a + abs(oz) * b, abs(oz) * a + abs(ox) * b
-        for cx = floor((mx - ex) / 16), floor((mx + ex) / 16) do
-            for cz = floor((mz - ez) / 16), floor((mz + ez) / 16) do
-                local c = cells[cx * 65536 + cz]
-                if c then for i = 1, #c, 2 do
-                    local dx, dz = c[i] - mx, c[i + 1] - mz
-                    if abs(dx * ox + dz * oz) < a and abs(dx * oz - dz * ox) < b then return false end
-                end end
+    --- Asks whether a box beside a street is empty, from .. to metres out of its edge and `wide` metres to both sides. town: it must be ground of the town. What was in
+    --- the way the last time comes first: six metres further on it mostly still is.
+    local function Box(from, to, wide, town)
+        from, to, wide = from + 0.01, to - 0.01, wide - 0.01        -- streets lie on whole metres: what is right at its edge is not in the way, nor over the edge of the town
+        local bx, bz, middle, half, corner, bad = 1e9, 1e9, (from + to) / 2, (to - from) / 2, { from, -wide, from, wide, to, -wide, to, wide }, 1
+        return function(x, z, ox, oz, edge)
+            local mx, mz = x + ox * (edge + middle), z + oz * (edge + middle)
+            local dx, dz = bx - mx, bz - mz
+            local a, b = dx * ox + dz * oz, dx * oz - dz * ox
+            if a < half and a > -half and b < wide and b > -wide then return false end
+            if town then
+                for i = bad, bad + 6, 2 do          -- the corner that was outside the last time first
+                    local k = i > 8 and i - 8 or i
+                    a, b = edge + corner[k], corner[k + 1]
+                    if not Square(x + ox * a + oz * b, z + oz * a - ox * b) then bad = k return false end
+                end
             end
+            local ex, ez = abs(ox) * half + abs(oz) * wide, abs(oz) * half + abs(ox) * wide
+            local xa, xb, za, zb = mx - ex, mx + ex, mz - ez, mz + ez
+            local z1, z2 = floor(za / 16), floor(zb / 16)
+            for kx = floor(xa / 16) * 65536, floor(xb / 16) * 65536, 65536 do
+                for k = kx + z1, kx + z2 do
+                    local c = cells[k]
+                    if c then for i = 1, c.n, 2 do
+                        local px = c[i]
+                        if px > xa and px < xb then
+                            local pz = c[i + 1]
+                            if pz > za and pz < zb then
+                                dx, dz = px - mx, pz - mz
+                                a, b = dx * ox + dz * oz, dx * oz - dz * ox
+                                if a < half and a > -half and b < wide and b > -wide then bx, bz = px, pz return false end
+                            end
+                        end
+                    end end
+                end
+            end
+            return true
         end
-        return true
     end
+    -- the lane itself, its houses, and beyond them those of the next streets; and the same for small houses
+    local Lane, Houses, Beyond, Small, Next = Box(1, 44, 4, true), Box(46, 90, 46, true), Box(44, 130, 82), Box(46, 74, 29, true), Box(44, 112, 64)
     for i = first + 1, #streets do
         local st = streets[i]
         local l, k = st.line, st.k
@@ -427,16 +478,18 @@ local function Plan(w, town, laid, streets, greens)
                 while s < till do
                     local x, z, h = Street.At(l, s)
                     local ox, oz = cos(h) * side, -sin(h) * side
-                    local q = Square(x + ox * (edge + 60), z + oz * (edge + 60))
+                    local q = Square(x + ox * (edge + 59.9), z + oz * (edge + 59.9))
                     local go = 6
                     if q and q.district ~= 'rural' and q.district ~= 'gateway' and max(abs(ox), abs(oz)) > 0.94 then
                         local clear = true
-                        for _, m in ipairs(st.mouths) do if abs(m.at - s) < (m.side == side and 30 or 9) then clear = false end end
-                        local small = PlotRules(q.district).small
-                        -- its houses, and beyond them those of the next streets
-                        local deep = clear and Empty(x, z, ox, oz, edge + 1, edge + 44, 4, true) and (Empty(x, z, ox, oz, edge + 46, edge + 90, 46, true) and Empty(x, z, ox, oz, edge + 44, edge + 130, 82) and 84
-                            or small and Empty(x, z, ox, oz, edge + 46, edge + 74, 29, true) and Empty(x, z, ox, oz, edge + 44, edge + 112, 64) and 68)
-                        if deep and random() < R.courts then
+                        for n = 1, #st.mouths do
+                            local m = st.mouths[n]
+                            local off, room = m.at - s, m.side == side and 30 or 9
+                            if off < room and off > -room then clear = false end
+                        end
+                        local deep = clear and (Houses(x, z, ox, oz, edge) and Beyond(x, z, ox, oz, edge) and 84
+                            or PlotRules(q.district).small and Small(x, z, ox, oz, edge) and Next(x, z, ox, oz, edge) and 68)
+                        if deep and Lane(x, z, ox, oz, edge) and random() < R.courts then
                             local far = edge + deep
                             local n = #streets + 1
                             local alley = { kind = 'lane', alley = true, k = Street.Kind('lane'), y = y, mouths = {}, town = town, index = n, last = { yard = true }, first = { on = i, at = s, side = side, over = true },
@@ -454,171 +507,227 @@ local function Plan(w, town, laid, streets, greens)
         end
     end
     Street.Ready(streets, first + 1)
-    return { R = R, random = random, middle = middle, order = order, Square = Square, first = first + 1, gates = gates, y = y, cells = cells }
+    return { R = R, random = random, middle = middle, order = order, Square = Square, first = first + 1, gates = gates, x = x0, y = y, z = z0, cells = cells }
 end
 
 -- ---- plots ----
 
-local function Plots(town, plan, streets, w)
-    local rules, random = Street.Rules(), plan.random
-    local least, Square = cos(rules.askew * pi / 180), plan.Square
-    local cells, taken, made = plan.cells, {}, 0
-    -- where houses can stand in a row: a side of a street as long as it looks the same way. u runs along the row, v away from the street
-    local runs = {}
-    local function Run(front, st)
-        local r = { front = front, street = st, lo = 1e9, hi = -1e9, v = {}, n = 0, x = 0, z = 0 }
-        runs[#runs + 1] = r
+local OUT = { 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6 }        -- from the middle to both ends
+local FRONTS = { [true] = { [1] = 'west', [-1] = 'east' }, [false] = { [1] = 'south', [-1] = 'north' } }
+
+local function Plots(plan, streets)
+    local rules, random, Square, cells = Street.Rules(), plan.random, plan.Square, plan.cells
+    local least, taken, made, rows = cos(rules.askew * pi / 180), {}, 0, {}
+    -- Where houses can stand in a row: a side of a street as long as it looks the same way. Along the row it is counted in whole metres, u, from 1 to hi; v[u] is how far out
+    -- the street comes there, and grows away from it. across: the row runs north and v is x, else it runs east and v is z; sign: 1 when v grows with it, -1 when against it;
+    -- base: what u is counted from. turns: where v goes up before and not after, or down before and not after.
+    local function Row(st, across, sign, x, z, n)
+        local r = { street = st, across = across, sign = sign, front = FRONTS[across][sign], v = {}, turns = {}, hi = 0 }
+        r.far = sqrt((x / n - plan.middle.mx) ^ 2 + (z / n - plan.middle.mz) ^ 2) - st.k.rank * 150 - (st.alley and 1e6 or 0)
+        r.x, r.z = x / n, z / n
+        rows[#rows + 1] = r
         return r
     end
-    local function Edge(r, x, z)
-        local f, u, v = r.front, nil, nil
-        if f == 'west' then u, v = z, x elseif f == 'east' then u, v = z, -x elseif f == 'south' then u, v = x, z else u, v = x, -z end
-        if r.u then
-            local a, b, va, vb = r.u, u, r.w, v
-            if a > b then a, b, va, vb = b, a, vb, va end
-            for k = ceil(a), floor(b) do
-                local e = b - a > 1e-6 and va + (vb - va) * (k - a) / (b - a) or max(va, vb)
-                if not r.v[k] or r.v[k] < e then r.v[k] = e end
-                if k < r.lo then r.lo = k end
-                if k > r.hi then r.hi = k end
+    --- One side of a stretch of street, from place a to place b of its line, where it runs about north (way 1), south (2), east (3) or west (4).
+    local function Side(st, side, way, a, b)
+        local l, edge = st.line, side > 0 and st.k.right or st.k.left
+        local X, Z, C, D, step = l.x, l.z, l.c, l.d, 1
+        local across, sign = way < 3, (way == 1 or way == 4) and side or -side
+        if way == 2 or way == 4 then a, b, step = b, a, -1 end          -- u grows
+        local v, turns, m, base, u0, v0, from, was, sx, sz = {}, {}, 0, nil, nil, nil, 1, 0, 0, 0
+        for n = a, b, step do
+            local x, z = X[n] + C[n] * edge, Z[n] - D[n] * edge
+            sx, sz = sx + x, sz + z
+            local u, e = x, z * sign
+            if across then u, e = z, x * sign end
+            if not base then
+                base = ceil(u) - 1
+                u = u - base
+            else
+                u = u - base
+                local rise = (e - v0) / (u - u0)
+                for k = from, u do v[k] = v0 + (k - u0) * rise end
+                if was > 1e-9 and rise <= 1e-9 or was < -1e-9 and rise >= -1e-9 then turns[m + 1] = u0 - u0 % 1 turns[m + 2] = u0 - u0 % 1 + 1 m = m + 2 end
+                from, was = u - u % 1 + 1, rise
             end
+            u0, v0 = u, e
         end
-        r.u, r.w = u, v
-        r.x, r.z, r.n = r.x + x, r.z + z, r.n + 1
+        if from < 2 then return end
+        local r = Row(st, across, sign, sx, sz, abs(b - a) + 1)
+        r.v, r.turns, r.hi, r.base = v, turns, from - 1, base
     end
     for i = plan.first, #streets do
         local st = streets[i]
         local l, k = st.line, st.k
         local a, b = st.first and st.first.trim or 0, l.length - (st.last and st.last.trim or 0)
         if st.alley then a = a + 45 end         -- the houses of the street stand there
-        for side = -1, 1, 2 do
-            local edge, run = side > 0 and k.right or k.left, nil
-            for n = 1, l.n do
-                local c, s, front = cos(l.h[n]), sin(l.h[n]), nil
-                if l.s[n] >= a and l.s[n] <= b then
-                    local nx, nz = c * side, -s * side
-                    if abs(nx) >= least then front = nx > 0 and 'west' or 'east' elseif abs(nz) >= least then front = nz > 0 and 'south' or 'north' end
-                end
-                if not front then run = nil elseif not run or run.front ~= front then run = Run(front, st) end
-                if run then Edge(run, l.x[n] + c * edge, l.z[n] - s * edge) end
+        local C, D, L, way, from = l.c, l.d, l.s, nil, 1
+        for n = 1, l.n + 1 do
+            local now
+            if n <= l.n and L[n] >= a and L[n] <= b then
+                local c, d = C[n], D[n]
+                if c >= least then now = 1 elseif c <= -least then now = 2 elseif d >= least then now = 3 elseif d <= -least then now = 4 end
+            end
+            if now ~= way then
+                if way then Side(st, -1, way, from, n - 1) Side(st, 1, way, from, n - 1) end
+                way, from = now, n
             end
         end
         for _, e in ipairs{ st.first or false, st.last or false } do       -- a yard at its end: a house looks down the street
             if e and e.yard then
-                local s = e == st.last and l.length or 0
-                local x, z, h = Street.At(l, s)
-                if s == 0 then h = h + pi end
+                local x, z, h = Street.At(l, e == st.last and l.length or 0)
+                if e ~= st.last then h = h + pi end
                 local ox, oz = sin(h), cos(h)
-                local front = abs(ox) > abs(oz) and (ox > 0 and 'west' or 'east') or (oz > 0 and 'south' or 'north')
-                if max(abs(ox), abs(oz)) >= least then local r = Run(front, st) r.yard = true Edge(r, x + ox * 5 + oz * 5, z + oz * 5 - ox * 5) Edge(r, x + ox * 5 - oz * 5, z + oz * 5 + ox * 5) end
+                local across = abs(ox) > abs(oz)
+                if max(abs(ox), abs(oz)) >= least then
+                    local r = Row(st, across, (across and ox or oz) > 0 and 1 or -1, 2 * (x + ox * 5), 2 * (z + oz * 5), 2)
+                    -- ten metres right across the end of the street
+                    local u, e, lean = across and z + oz * 5 or x + ox * 5, (across and x + ox * 5 or z + oz * 5) * r.sign, across and -oz / ox * r.sign or -ox / oz * r.sign
+                    local half = 5 * (across and abs(ox) or abs(oz))
+                    r.base, r.hi, r.yard, r.far = ceil(u - half) - 1, floor(u + half) - ceil(u - half) + 1, true, r.far - 200
+                    for q = 1, r.hi do r.v[q] = e + (r.base + q - u) * lean end
+                end
             end
         end
     end
-    for _, r in ipairs(runs) do
-        r.x, r.z = r.x / max(1, r.n), r.z / max(1, r.n)
-        r.far = sqrt((r.x - plan.middle.mx) ^ 2 + (r.z - plan.middle.mz) ^ 2) - r.street.k.rank * 150 - (r.yard and 200 or 0) - (r.street.alley and 1e6 or 0)
-    end
-    table.sort(runs, function(p, q) if p.far ~= q.far then return p.far < q.far end if p.x ~= q.x then return p.x < q.x end return p.z < q.z end)
+    table.sort(rows, function(p, q) if p.far ~= q.far then return p.far < q.far end if p.x ~= q.x then return p.x < q.x end return p.z < q.z end)
 
-    local function Free(x0, z0, x1, z1)
-        for cx = floor(x0 / 50), floor(x1 / 50) do
-            for cz = floor(z0 / 50), floor(z1 / 50) do
-                local list = taken[cx * 65536 + cz]
-                if list then for i = 1, #list do local p = list[i] if p.x0 < x1 and x0 < p.x1 and p.z0 < z1 and z0 < p.z1 then return false end end end
+    --- The nearest and the furthest edge of the street from u = a to u = b.
+    local function Range(r, a, b)
+        local v, turns = r.v, r.turns
+        local low, high = v[a], v[b]
+        if low > high then low, high = high, low end
+        for n = 1, #turns do
+            local k = turns[n]
+            if k > a and k < b then
+                local e = v[k]
+                if e < low then low = e elseif e > high then high = e end
             end
         end
-        for cx = floor(x0 / 16), floor(x1 / 16) do
-            for cz = floor(z0 / 16), floor(z1 / 16) do
-                local c = cells[cx * 65536 + cz]
-                if c then for i = 1, #c, 2 do local x, z = c[i], c[i + 1] if x > x0 - 0.5 and x < x1 + 0.5 and z > z0 - 0.5 and z < z1 + 0.5 then return false end end end
+        return low, high
+    end
+    --- What is in the way of a plot: the sides of a plot that has the place already, of a square that is not of the town, or of a place on a street. Nothing when it is free.
+    local function InTheWay(x0, z0, x1, z1, across, home)
+        local a0, a1, b0, b1 = (x0 - x0 % 50) / 50, (x1 - x1 % 50) / 50, (z0 - z0 % 50) / 50, (z1 - z1 % 50) / 50
+        for a = a0, a1 do for b = b0, b1 do
+            local list = taken[a * 65536 + b]
+            if list then for i = 1, list.n do
+                local p = list[i]
+                if p[1] < x1 and x0 < p[3] and p[2] < z1 and z0 < p[4] then return p[1], p[2], p[3], p[4] end
+            end end
+        end end
+        if x0 < home.x or x1 > home.x + T or z0 < home.z or z1 > home.z + T then for a = x0, x1 - 1, x1 - x0 - 1 do for b = z0, z1 - 1, z1 - z0 - 1 do
+            if not Square(a, b) then
+                a, b = a - (a - plan.x) % T, b - (b - plan.z) % T
+                return a, b, a + T, b + T
             end
-        end
-        return Square(x0, z0) and Square(x1 - 1, z0) and Square(x0, z1 - 1) and Square(x1 - 1, z1 - 1) and true or false
+        end end end
+        -- the places on the streets: from the end of the row back and from the middle of the plot out, so what is found is in the way for as long as can be
+        a0, a1, b0, b1 = (x0 - x0 % 16) / 16, (x1 - x1 % 16) / 16, (z0 - z0 % 16) / 16, (z1 - z1 % 16) / 16
+        local ka, kb = 65536, 1
+        if across then a0, a1, b0, b1, ka, kb = b0, b1, a0, a1, 1, 65536 end
+        x0, z0, x1, z1 = x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5
+        local middle = b0 + floor((b1 - b0) / 2)
+        for a = a1, a0, -1 do for i = 1, b1 - b0 + 1 do
+            local c = cells[a * ka + (middle + OUT[i]) * kb]
+            if c then for n = 1, c.n, 2 do
+                local x = c[n]
+                if x > x0 and x < x1 then
+                    local z = c[n + 1]
+                    if z > z0 and z < z1 then return x - 0.5, z - 0.5, x + 0.5, z + 0.5 end
+                end
+            end end
+        end end
     end
     --- The sizes of a district, the likeliest mostly first.
     local function Order(sizes)
-        local out = {}
-        for i, s in ipairs(sizes) do out[i] = { s, random() ^ (1 / s[2]) } end
-        table.sort(out, function(p, q) return p[2] > q[2] end)
+        local out, by = {}, {}
+        for i = 1, #sizes do
+            local s, k = sizes[i], i
+            local e = random() ^ (1 / s[2])
+            while k > 1 and by[k - 1] < e do out[k], by[k] = out[k - 1], by[k - 1] k = k - 1 end
+            out[k], by[k] = s, e
+        end
         return out
-    end
-    --- The furthest edge of the street from u1 to u2 along a row; asked for every size at every place, so out of the furthest over 16 and 32 metres from each metre on.
-    local function Furthest(r, u1, u2)
-        local v, n, most = r.v, u2 - u1 + 1, -1e9
-        if n < 16 then
-            for k = u1, u2 do local e = v[k] if e and e > most then most = e end end
-            return most
-        end
-        if not r.far32 then
-            local a, step = v, 1
-            for _ = 1, 5 do
-                local b = {}
-                for k = r.lo, r.hi do
-                    local p, q = a[k] or -1e9, a[k + step]
-                    b[k] = q and q > p and q or p
-                end
-                a, step = b, step * 2
-                if step == 16 then r.far16 = a end
-            end
-            r.far32 = a
-        end
-        local list, long = r.far32, 32
-        if n < 32 then list, long = r.far16, 16 end
-        for k = u1, u2 - long, long do local e = list[k] if e > most then most = e end end
-        local e = list[u2 - long + 1]
-        return e > most and e or most
     end
     local smallest = 1e9
     for _, D in pairs(rules.plots) do for _, p in ipairs(D.sizes or {}) do smallest = min(smallest, p[1]) end end
+    --- Houses along a row, every three metres a try; fill: what is left behind and between those of the first time.
     local function March(r, fill)
-        local u, order, of = r.lo - (r.yard and 60 or 15), nil, nil
-        local used, next = r.used or {}, 1        -- the second time only what is left between the houses of the first
+        local v, hi, across, sign, base = r.v, r.hi, r.across, r.sign, r.base
+        local start = across and plan.z or plan.x
+        local u, order, of, wait = 1 - (r.yard and 60 or 15), nil, nil, {}
+        local used, next = r.used or {}, 1
+        if fill then u = used[1][2] end         -- before its first house nothing fitted, and there is not more room now
         r.used = used
-        while u <= r.hi do
+        while u <= hi do
             if fill then
                 while used[next] and u > used[next][1] - smallest do u = max(u, used[next][2]) next = next + 1 end
-                if u > r.hi then break end
+                if u > hi then break end
             end
-            local go = 3
-            local probe = r.v[max(r.lo, min(r.hi, u + 18))]
-            local f = r.front
-            local q = f == 'west' and Square(probe + 20, u + 18) or f == 'east' and Square(-probe - 20, u + 18) or f == 'south' and Square(u + 18, probe + 20) or f == 'north' and Square(u + 18, -probe - 20)
+            local go, at = 3, u + 18
+            local out = v[at < 1 and 1 or at > hi and hi or at] + 20
+            local q
+            if across then q = Square(out * sign, base + at) else q = Square(base + at, out * sign) end
             if q then
                 local D = PlotRules(q.district)
-                if of ~= q.district or not order then of, order = q.district, Order(D.sizes) end
-                for _, o in ipairs(order) do
-                    local size = o[1]
-                    local wide = size[1]
-                    local m = floor(u + wide / 2)
-                    if m >= r.lo and m <= r.hi and (not fill or wide <= 42) then
-                        local front = ceil(Furthest(r, max(u, r.lo), min(u + wide, r.hi)) + D.back - 0.01)
-                        if front - r.v[m] - D.back <= rules.gap then
-                            local x, z
-                            if f == 'west' then x, z = front, u elseif f == 'east' then x, z = -front - wide, u elseif f == 'south' then x, z = u, front else x, z = u, -front - wide end
-                            local home = Square(x + wide / 2, z + wide / 2)
-                            if home and home.district == q.district and (home.count[wide] or 0) < (size.most or 99) and Free(x, z, x + wide, z + wide) then
-                                home.plots[#home.plots + 1] = { x = x, z = z, size = wide, front = f, tags = size.tags }
-                                home.count[wide] = (home.count[wide] or 0) + 1
-                                made = made + 1
-                                local p = { x0 = x, z0 = z, x1 = x + wide, z1 = z + wide }
-                                for cx = floor(p.x0 / 50), floor(p.x1 / 50) do for cz = floor(p.z0 / 50), floor(p.z1 / 50) do
-                                    local key = cx * 65536 + cz
-                                    taken[key] = taken[key] or {}
-                                    taken[key][#taken[key] + 1] = p
-                                end end
-                                if not fill then used[#used + 1] = { u, u + wide } end
-                                go, order = wide + floor(random(D.apart[1], D.apart[2]) + 0.5), nil
-                                break
+                if of ~= D or not order then of, order = D, Order(D.sizes) end
+                local soon = u + T - (base + at - start) % T            -- up to the next square, for that may be of another kind
+                for i = 1, #order do
+                    local size = order[i]
+                    if (wait[size] or u) <= u then
+                        local wide, past = size[1], u + 3
+                        local m = u + floor(wide / 2)
+                        if m > hi or fill and wide > 42 then past = 1e9
+                        elseif m >= 1 then
+                            local _, far = Range(r, u < 1 and 1 or u, u + wide > hi and hi or u + wide)
+                            local front = ceil(far + D.back - 0.01)
+                            if front - v[m] - D.back <= rules.gap then
+                                local x, z = base + u, sign > 0 and front or -front - wide
+                                if across then x, z = z, x end
+                                local home, x0, z0, x1, z1 = Square(x + wide / 2, z + wide / 2), nil, nil, nil, nil
+                                local deep, near = 0, wide
+                                if not home or home.district ~= q.district or (home.count[wide] or 0) >= (size.most or 99) then
+                                    -- as long as its middle is in that square
+                                    x0, z0 = x + wide / 2, z + wide / 2
+                                    x0, z0 = x0 - (x0 - plan.x) % T, z0 - (z0 - plan.z) % T
+                                    x1, z1, deep, near = x0 + T, z0 + T, wide / 2, wide / 2
+                                else x0, z0, x1, z1 = InTheWay(x, z, x + wide, z + wide, across, home) end
+                                if not x0 then
+                                    home.plots[#home.plots + 1] = { x = x, z = z, size = wide, front = r.front, tags = size.tags }
+                                    home.count[wide] = (home.count[wide] or 0) + 1
+                                    made = made + 1
+                                    local p = { x, z, x + wide, z + wide }
+                                    for a = floor(x / 50), floor((x + wide) / 50) do for b = floor(z / 50), floor((z + wide) / 50) do
+                                        local list = taken[a * 65536 + b]
+                                        if not list then list = { n = 0 } taken[a * 65536 + b] = list end
+                                        list.n = list.n + 1
+                                        list[list.n] = p
+                                    end end
+                                    if not fill then used[#used + 1] = { u, u + wide } end
+                                    go, order = wide + floor(random(D.apart[1], D.apart[2]) + 0.5), nil
+                                    break
+                                end
+                                -- what is in the way stays there until the row is past it: sure when that is so for the nearest and for the furthest a house can stand on the way there
+                                local till, c, d = (across and z1 or x1) - base - deep, across and x0 or z0, across and x1 or z1
+                                if till > past then
+                                    if sign < 0 then c, d = -d, -c end
+                                    local low, high = Range(r, past < 1 and 1 or past > hi and hi or past, till + wide > hi and hi or floor(till + wide))
+                                    if c < low + D.back - 0.01 + near and d > high + D.back + 1 + deep then past = till end
+                                end
                             end
                         end
+                        wait[size] = past
                     end
+                    soon = min(soon, wait[size])
                 end
+                if order then go = max(3, 3 * ceil((soon - u) / 3)) end
             end
             u = u + go
         end
     end
-    for _, r in ipairs(runs) do if r.hi >= r.lo then March(r) end end
-    for _, r in ipairs(runs) do if r.hi >= r.lo then March(r, true) end end
+    for _, r in ipairs(rows) do if r.hi > 0 then March(r) end end
+    for _, r in ipairs(rows) do if r.hi > 0 and r.used[1] then March(r, true) end end
     return made
 end
 
@@ -653,7 +762,7 @@ local good, why = pcall(AddWorldStep, 'towns', function(w)
     for _, town in ipairs(w:towns()) do
         if town.type and #town.squares > 0 then
             local plan = Plan(w, town, laid, all, green)
-            plots = plots + Plots(town, plan, all, w)
+            plots = plots + Plots(plan, all)
             Furniture(plan, all, green)
             for _, q in ipairs(town.squares) do w:tile{ x = q.x, z = q.z, plots = q.plots, parts = q.parts } squares = squares + 1 end
         end
@@ -706,15 +815,18 @@ AddWorldStep('ground', function(w)
         local l, k = st.line, st.k
         local first = st.first and (st.first.yard and -5 or st.first.reach) or 0
         local last = l.length - (st.last and (st.last.yard and -5 or st.last.reach) or 0)
-        local function height(s) return Street.Height(st, s, lower) end
         -- everything but the strips with trees: those stay the grass that was there, a little of it under the kerbs
         local from = k.left
-        local function Bed(left, right) Clear(Street.Places(l, first, last, (left + right) / 2, st.y), right - left, 0) end
-        for _, p in ipairs(k) do if p[1] == 'trees' then Bed(from, p[2] + 0.3) from = p[3] - 0.3 end end
-        Bed(from, k.right)
-        Clear(Street.Places(l, first, last, (k.left + k.right) / 2, st.y), 0, (k.right - k.left) / 2 + 2)
+        local function Bed(left, right, beside) Clear(Street.Places(l, first, last, (left + right) / 2, st.y), right - left, beside) end
+        for _, p in ipairs(k) do if p[1] == 'trees' then Bed(from, p[2] + 0.3, 0) from = p[3] - 0.3 end end
+        Bed(from, k.right, from == k.left and 2 or 0)
+        if from ~= k.left then Clear(Street.Places(l, first, last, (k.left + k.right) / 2, st.y), 0, (k.right - k.left) / 2 + 2) end
+        -- the same height all along it, but for a way in and the end of a street without kerbs
+        local e1, e2 = st.first or {}, st.last or {}
+        local function high(s) return Street.Height(st, s, lower) end
+        local height = (e1.gate or e1.into or e2.gate or e2.into) and high or high(0)
         for _, p in ipairs(lower > 0 and Street.Lows(st, all) or {}) do
-            w:shape{ line = Street.Places(l, p[1], p[2], (p[3] + p[4]) / 2, height), bed = p[4] - p[3] + 1, side = 1 / lower, blend = 0 }
+            w:shape{ line = Street.Places(l, p[1], p[2], (p[3] + p[4]) / 2, height), bed = p[4] - p[3] + 1, side = 1 / lower, blend = 0, reach = 6 }       -- and never the hill beside the town
         end
     end
     -- the ground gets the look of what lies on it, box by box: no wider than the street, and right where two of them meet

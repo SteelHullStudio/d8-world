@@ -18,16 +18,16 @@ AddWorldStep('ground', function(w)
     local all, greens = Street.Plan(w)
     if not all then return end
     local random, things = Random(w.seed * 3 + 101), rules.things
-    local busy, taken, counts, total = {}, {}, {}, 0        -- buildings by 16 metres; metres with a thing on them
+    local busy, taken, counts, total = {}, {}, {}, 0        -- buildings by squares of 16 metres; metres with a thing on them, by squares of 8
 
     for _, b in ipairs(w:buildings()) do
         if b.kind ~= 'tile' then
             for cx = floor(b.x / 16), floor((b.x + b.width) / 16) do for cz = floor(b.z / 16), floor((b.z + b.depth) / 16) do
                 local k = cx * 65536 + cz
                 local c = busy[k]
-                if not c then c = {} busy[k] = c end
-                local n = #c
-                c[n + 1], c[n + 2], c[n + 3], c[n + 4] = b.x, b.z, b.x + b.width, b.z + b.depth
+                if not c then c = { n = 0 } busy[k] = c end
+                local n = c.n
+                c[n + 1], c[n + 2], c[n + 3], c[n + 4], c.n = b.x, b.z, b.x + b.width, b.z + b.depth, n + 4
             end end
         end
     end
@@ -35,48 +35,75 @@ AddWorldStep('ground', function(w)
     local function Free(x, z, r, apart)
         for cx = floor((x - r) / 16), floor((x + r) / 16) do for cz = floor((z - r) / 16), floor((z + r) / 16) do
             local c = busy[cx * 65536 + cz]
-            if c then for i = 1, #c, 4 do if x > c[i] - r and z > c[i + 1] - r and x < c[i + 2] + r and z < c[i + 3] + r then return false end end end
+            if c then for i = 1, c.n, 4 do if x > c[i] - r and x < c[i + 2] + r and z > c[i + 1] - r and z < c[i + 3] + r then return false end end end
         end end
-        for ix = floor(x - apart), floor(x + apart) do for iz = floor(z - apart), floor(z + apart) do if taken[ix * 65536 + iz] then return false end end end
+        local x0, x1, z0, z1 = floor(x - apart), floor(x + apart), floor(z - apart), floor(z + apart)
+        for cx = (x0 - x0 % 8) / 8, (x1 - x1 % 8) / 8 do for cz = (z0 - z0 % 8) / 8, (z1 - z1 % 8) / 8 do
+            local c = taken[cx * 65536 + cz]
+            if c then for i = 1, c.n, 2 do if c[i] >= x0 and c[i] <= x1 and c[i + 1] >= z0 and c[i + 1] <= z1 then return false end end end
+        end end
         return true
     end
-    -- where the lanes and the cycle paths are: every place of a street's line, by 16 metres
+    local function Take(x, z)       -- whole metres
+        local k = (x - x % 8) / 8 * 65536 + (z - z % 8) / 8
+        local c = taken[k]
+        if not c then c = { n = 0 } taken[k] = c end
+        c[c.n + 1] = x c[c.n + 2] = z c.n = c.n + 2
+    end
+    -- where the lanes and the cycle paths are: by squares of 16 metres the streets there, each with the places of its line
     local ways = {}
     for _, st in ipairs(all) do
-        local l = st.line
-        for i = 1, l.n do
-            local k = floor(l.x[i] / 16) * 65536 + floor(l.z[i] / 16)
-            local c = ways[k]
-            if not c then c = {} ways[k] = c end
-            local n = #c
-            c[n + 1], c[n + 2] = st, i
+        local X, Z, last, list = st.line.x, st.line.z, nil, nil
+        for i = 1, st.line.n do
+            local x, z = X[i], Z[i]
+            local k = (x - x % 16) * 4096 + (z - z % 16) / 16         -- floor(x / 16) * 65536 + floor(z / 16)
+            if k ~= last then
+                local c = ways[k]
+                if not c then c = { n = 0 } ways[k] = c end
+                last, list = k, { n = 0 }
+                c[c.n + 1] = st c[c.n + 2] = list c.n = c.n + 2
+            end
+            list.n = list.n + 1
+            list[list.n] = i
         end
     end
     --- Is a place on the lanes or the cycle path of a street, or right beside them? Not counting the street `own`.
     local function OnWay(x, z, own)
         for cx = floor((x - 10) / 16), floor((x + 10) / 16) do for cz = floor((z - 10) / 16), floor((z + 10) / 16) do
             local c = ways[cx * 65536 + cz]
-            if c then for n = 1, #c, 2 do
-                local st, i = c[n], c[n + 1]
+            if c then for n = 1, c.n, 2 do
+                local st = c[n]
                 if st ~= own then
-                    local l = st.line
-                    local dx, dz, s, h = x - l.x[i], z - l.z[i], sin(l.h[i]), cos(l.h[i])
-                    if abs(dx * s + dz * h) < 1.3 then
-                        local aside = dx * h - dz * s
-                        local side = st.k.side[aside < 0 and -1 or 1]
-                        if abs(aside) < (side.track and side.track[2] or side.low) + 0.6 then return true end
+                    local list, l = c[n + 1], st.line
+                    for q = 1, list.n do
+                        local i = list[q]
+                        local dx, dz, cos, sin = x - l.x[i], z - l.z[i], l.c[i], l.d[i]
+                        local along = dx * sin + dz * cos
+                        if along < 1.3 and along > -1.3 then
+                            local aside = dx * cos - dz * sin
+                            local side = st.k.side[aside < 0 and -1 or 1]
+                            if abs(aside) < (side.track and side.track[2] or side.low) + 0.6 then return true end
+                        end
                     end
                 end
             end end
         end end
         return false
     end
+    local shares = {}       -- of each list: name, how often, name, how often, and sum
     local function Pick(list, x, z)
         if list[1] == nil then list = list[w:biome(x, z) or 'forest'] or list.forest or {} end
-        local sum = 0
-        for _, b in ipairs(list) do sum = sum + (type(b) == 'table' and b[2] or 1) end
-        local r = random() * sum
-        for _, b in ipairs(list) do r = r - (type(b) == 'table' and b[2] or 1) if r <= 0 then return type(b) == 'table' and b[1] or b end end
+        local share = shares[list]
+        if not share then
+            share = { sum = 0, n = 2 * #list }
+            for i, b in ipairs(list) do
+                local often = type(b) == 'table' and b[2] or 1
+                share[2 * i - 1] = type(b) == 'table' and b[1] or b share[2 * i] = often share.sum = share.sum + often
+            end
+            shares[list] = share
+        end
+        local r = random() * share.sum
+        for i = 1, share.n, 2 do r = r - share[i + 1] if r <= 0 then return share[i] end end
     end
     --- One thing with its middle in the metre (x, z); it looks that way (radians). False when there is no such thing.
     local function Set(what, x, z, way)
@@ -86,14 +113,14 @@ AddWorldStep('ground', function(w)
         local yaw = way * DEG - (t.front or 0)
         if t.wide then      -- the game counts a block of two from its second metre
             local a = floor(yaw / 90 + 0.5) * 90 / DEG
-            taken[floor(x) * 65536 + floor(z)] = true
+            Take(floor(x), floor(z))
             x, z = floor(x + cos(a) * 0.5), floor(z - sin(a) * 0.5)
         end
         x, z = floor(x), floor(z)
         local up = 0
         if t.pole then for _ = 1, t.pole[2] do w:block{ name = t.pole[1], x = x, z = z, up = up } up = up + 1 end end
         w:block{ name = name, x = x, z = z, up = up, yaw = yaw, lit = t.lit and random() < t.lit or nil }
-        taken[x * 65536 + z] = true
+        Take(x, z)
         counts[what], total = (counts[what] or 0) + 1, total + 1
         return true
     end
@@ -103,8 +130,9 @@ AddWorldStep('ground', function(w)
             local at = s + (k % 2 == 0 and k / 2 or -(k + 1) / 2)
             if at > 0 and at < st.line.length then
                 local x, z, h = Street.At(st.line, at)
-                local bx, bz = floor(x + cos(h) * (a + b) / 2) + 0.5, floor(z - sin(h) * (a + b) / 2) + 0.5
-                local off = (bx - x) * cos(h) - (bz - z) * sin(h)       -- where the middle of that metre lies, seen from the line
+                local c, d = cos(h), sin(h)
+                local bx, bz = floor(x + c * (a + b) / 2) + 0.5, floor(z - d * (a + b) / 2) + 0.5
+                local off = (bx - x) * c - (bz - z) * d       -- where the middle of that metre lies, seen from the line
                 if off >= a and off <= b and Free(bx, bz, r, apart) and not OnWay(bx, bz, st) then return Set(what, bx, bz, h + way) end
             end
         end
@@ -117,7 +145,10 @@ AddWorldStep('ground', function(w)
         --- No street comes out at that side (0: at both) within r metres.
         local function Clear(s, side, r)
             if s < from + r - 1.5 or s > to - r + 1.5 then return false end
-            for _, m in ipairs(st.mouths) do if (side == 0 or m.side == side) and s > m.from - r and s < m.to + r then return false end end
+            for i = 1, #st.mouths do
+                local m = st.mouths[i]
+                if s > m.from - r and s < m.to + r and (side == 0 or m.side == side) then return false end
+            end
             return true
         end
         -- where across it, for each side: from and to, metres to the right of the line
