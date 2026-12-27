@@ -704,24 +704,29 @@ AddWorldStep('ground', function(w)
     end end
     for _, st in ipairs(all) do
         local l, k = st.line, st.k
-        local a, b = st.first and st.first.reach or 0, l.length - (st.last and st.last.reach or 0)
-        local first, last = st.first and st.first.yard and -5 or a, st.last and st.last.yard and l.length + 5 or b
+        local first = st.first and (st.first.yard and -5 or st.first.reach) or 0
+        local last = l.length - (st.last and (st.last.yard and -5 or st.last.reach) or 0)
         local function height(s) return Street.Height(st, s, lower) end
-        local function Paint(s1, s2, left, right, surface) w:paint{ line = Street.Places(l, s1, s2, (left + right) / 2, st.y), width = right - left, surface = surface, over = true } end
         -- everything but the strips with trees: those stay the grass that was there, a little of it under the kerbs
         local from = k.left
-        local function Bed(left, right)
-            Paint(a, b, left, right, 'gravel')
-            Clear(Street.Places(l, first, last, (left + right) / 2, st.y), right - left, 0)
-        end
+        local function Bed(left, right) Clear(Street.Places(l, first, last, (left + right) / 2, st.y), right - left, 0) end
         for _, p in ipairs(k) do if p[1] == 'trees' then Bed(from, p[2] + 0.3) from = p[3] - 0.3 end end
         Bed(from, k.right)
         Clear(Street.Places(l, first, last, (k.left + k.right) / 2, st.y), 0, (k.right - k.left) / 2 + 2)
-        for _, p in ipairs(Street.Lows(st, all)) do
-            if lower > 0 then
-                w:shape{ line = Street.Places(l, p[1], p[2], (p[3] + p[4]) / 2, height), bed = p[4] - p[3] + 1, side = 1 / lower, blend = 0 }
-            end
-            Paint(p[1], p[2], p[3], p[4], 'asphalt')
+        for _, p in ipairs(lower > 0 and Street.Lows(st, all) or {}) do
+            w:shape{ line = Street.Places(l, p[1], p[2], (p[3] + p[4]) / 2, height), bed = p[4] - p[3] + 1, side = 1 / lower, blend = 0 }
         end
     end
+    -- the ground gets the look of what lies on it, box by box: no wider than the street, and right where two of them meet
+    Street.Boxes(all, lower, function(places, boxes)
+        local line, strips, n = {}, {}, 0
+        for _, b in ipairs(boxes) do
+            b.surface = rules.paint[b.what]
+            if b.surface then n = n + 1 strips[n] = b end
+        end
+        if n == 0 then return end
+        n = 0
+        for i = 1, #places, 4 do line[n + 1], line[n + 2], line[n + 3] = places[i], places[i + 1], places[i + 2] n = n + 3 end
+        w:paint{ line = line, strips = strips, over = true }
+    end)
 end)

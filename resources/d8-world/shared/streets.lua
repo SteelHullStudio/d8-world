@@ -1,5 +1,6 @@
 -- Streets of towns and villages: which kinds there are, which town gets which, which houses stand along them, and the geometry the other scripts share.
--- world/streets.lua plans them (step 'towns') and lets them into the ground (step 'ground'), server/streets.lua lays their models.
+-- world/streets.lua plans them (step 'towns') and lets them into the ground (step 'ground'), shared/strips.lua says what they are made of, server/streets.lua lays that
+-- as models.
 -- For another country, or your own taste: Config.Streets in config.lua, in the same form. It is laid over this field by field; a list (bands, sizes) is replaced
 -- as a whole. Only counts when the server makes a new world, but for look: that one works at every start.
 StreetRules = {
@@ -84,8 +85,11 @@ StreetRules = {
     -- What the models are made of: a surface of the game (GetGameSurfaces), and what an older Day8Core has in its place. Works at every start.
     look = {
         lane = { 'Asphalt', 'asphalt' }, cycle = { 'red', 'red' }, pavement = { 'Sidewalk_wasteland', 'concrete' }, kerb = { 'Concrete_trim', 'concrete' },
-        brick = { 'Brick_pavers', 'red' }, parking = { 'Flagstone', 'concrete' }, hump = { 'Brick_pavers', 'red' }, line = { 'white', 'white' }, sign = { 'Concrete_blue', 'metal' },
+        brick = { 'Brick_pavers', 'red' }, parking = { 'Flagstone', 'concrete' }, hump = { 'Brick_pavers', 'red' }, line = { 'white', 'white' }, sign = { 'Concrete_blue', 'metal' }, post = { 'metal' },
     },
+    -- What the ground under each of them looks like: that is what players see of a street from far away, where its models are not drawn, and at its edges near by.
+    -- asphalt, concrete or gravel (w:paint); left out or false: the ground stays as it is, as between the trees.
+    paint = { lane = 'asphalt', brick = 'asphalt', cycle = 'asphalt', pavement = 'concrete', parking = 'concrete', kerb = 'concrete' },
     range = { 280, 200, 120 },      -- from how many metres players see through streets, all others, and small parts such as ramps and corners
 }
 
