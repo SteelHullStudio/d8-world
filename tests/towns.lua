@@ -10,7 +10,7 @@ dofile(root .. '/shared/options.lua')
 for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dofile(root .. '/presets/' .. p .. '.lua') end
 Config = Config or {}
 Config.Preset = 'greatlake'
-for _, f in ipairs{ 'shared/streets', 'shared/strips', 'world/ends', 'world/streets', 'world/furniture' } do dofile(root .. '/' .. f .. '.lua') end
+for _, f in ipairs{ 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/ends', 'world/streets', 'world/furniture' } do dofile(root .. '/' .. f .. '.lua') end
 local T = 150
 
 --- A town of columns by rows squares with a road from outside at each of its sides: { kind, side, column or row, begins there }.
@@ -40,16 +40,32 @@ local function Town(kind, columns, rows, roads, seed)
     return { town = { id = 1, type = kind, x = X + columns * T / 2, z = Z + rows * T / 2, squares = squares }, laid = laid, seed = seed }
 end
 
---- Both steps for one town: what they asked for.
-local function Make(world)
-    local out = { plots = {}, blocks = {}, files = {}, shapes = {}, paths = {}, tiles = 0 }
+--- Both steps for one town: what they asked for. older: a Day8Core that knows no names of buildings in w:tile.
+local function Make(world, older)
+    local out = { plots = {}, parts = {}, blocks = {}, files = {}, shapes = {}, paths = {}, tiles = 0 }
+    local size = {}         -- of the parts before large buildings, as they stand with their front to the north or south
+    for _, court in pairs(City.Rules() and City.Rules().courts or {}) do for _, p in ipairs(court.parts or {}) do size[p[1]] = { p[4], p[5] } end end
     local w = { seed = world.seed }
     function w:laid() return world.laid end
     function w:towns() return { world.town } end
-    function w:tile(t) out.tiles = out.tiles + 1 for _, p in ipairs(t.plots or {}) do out.plots[#out.plots + 1] = { x = p.x, z = p.z, width = p.size or p.width, depth = p.size or p.depth, front = p.front } end end
+    function w:tile(t)
+        for _, p in ipairs(older and t.plots or {}) do if p.name then error('tile: a plot has no field name') end end
+        out.tiles = out.tiles + 1
+        for _, p in ipairs(t.plots or {}) do out.plots[#out.plots + 1] = { x = p.x, z = p.z, width = p.size or p.width, depth = p.size or p.depth, front = p.front, name = p.name } end
+        for _, p in ipairs(t.parts or {}) do
+            local s = size[p.name] or { 3, 3 }
+            if p.front == 'east' or p.front == 'west' then s = { s[2], s[1] } end
+            out.parts[#out.parts + 1] = { name = p.name, x = p.x, z = p.z, width = s[1], depth = s[2], front = p.front }
+        end
+    end
     function w:save(name, t) out.files[name] = t end
     function w:load(name) return out.files[name] end
-    function w:buildings() local list = {} for i, p in ipairs(out.plots) do list[i] = { kind = 'house', x = p.x, z = p.z, width = p.width, depth = p.depth } end return list end
+    function w:buildings()
+        local list = {}
+        for i, p in ipairs(out.plots) do list[i] = { kind = 'building', x = p.x, z = p.z, width = p.width, depth = p.depth } end
+        for _, p in ipairs(out.parts) do list[#list + 1] = { kind = 'part', x = p.x, z = p.z, width = p.width, depth = p.depth } end
+        return list
+    end
     function w:block(b) out.blocks[#out.blocks + 1] = b end
     function w:biome() return 'forest' end
     function w:shape(s) out.shapes[#out.shapes + 1] = s end

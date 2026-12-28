@@ -31,13 +31,13 @@ local function Load(names, config)
     Street, StreetRules, Roadworks = nil, nil, nil
     for _, f in ipairs(names) do dofile(root .. '/' .. f .. '.lua') end
 end
-local SCRIPTS = { 'shared/streets', 'shared/strips', 'world/furniture', 'world/roadworks', 'world/wrecks' }
+local SCRIPTS = { 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/furniture', 'world/roadworks', 'world/wrecks' }
 
 local streets, roads, rails
 if streetfile then
     streets, roads, rails = function() return dofile(streetfile) end, function() return dofile(roadfile) end, railfile and function() return dofile(railfile) end or nil
 else        -- two towns of 5 x 5 squares, and one of each kind of road
-    Load{ 'shared/streets', 'shared/strips', 'world/streets' }
+    Load{ 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/streets' }
     local T, squares, file, town = 150, nil, nil, {}
     local w = { seed = 77 }
     for n = 0, 1 do

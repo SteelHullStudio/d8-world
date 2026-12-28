@@ -42,6 +42,11 @@ Config = {
     -- instance, ends no street in a turning circle or a farm track, and more of them at posts with a path for bicycles:
     -- Streets = { ends = { circle = false, track = false, posts = { often = 12 } } },
     Streets = {},
+    -- The largest buildings of the game (hospital, stadium, prison, army base, ...), each once in the world on a square of its own with what belongs before it, and the tall ones in the
+    -- middle of the capital: in towns with our own streets, when the world is made. What you want otherwise than shared/city.lua has it, in the same form and laid over it field by
+    -- field. false: none of it, the game spreads its buildings by itself. This one, for instance, leaves one of them out and gives a town one for every ten squares it has:
+    -- City = { never = { 'prison_01' }, share = 10 },
+    City = {},
     -- Wrecks of the game along the drawn roads, when the world is made (world/wrecks.lua): blocks that players loot and break. false: none.
     -- Wild and Town = metres of road a side for one wreck, InLane = how many of them stand in the outer lane, Jam = before highway bridges.
     Wrecks = { Wild = 650, Town = 140, InLane = 0.08, Jam = { Long = 90, Every = 7, Fill = 0.6, Lane = 0.2, Bridge = 100 }, Lorry = true, Bits = 1.4 },

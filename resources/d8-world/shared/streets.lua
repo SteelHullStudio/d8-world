@@ -8,7 +8,9 @@ StreetRules = {
     -- The line of a street is the middle of its lanes. rank: where two streets meet the higher one runs on, and the lower one ends on it; pavement and cycle path
     -- of a higher street go on over the mouth. flat: no kerbs, everybody shares it. humps: metres from one to the next.
     -- along: what stands along it (things, below): { which, every = metres, at = where }, and turns = true for one side and then the other. at: kerb (on the pavement, near the
-    -- lanes), back (behind the pavement), trees (in the strip of grass), gutter, lane, or parking: there share says how many of the places are taken, 0 to 1.
+    -- lanes), back (behind the pavement), trees (in the strip of grass), gutter, lane, or parking: there share says how many of the places are taken, 0 to 1; gaps: one on every
+    -- piece of pavement between two rows of places. bays: { metres of a place along the street, how many in a row, metres of pavement after them }, { 5.5, 4, 2.5 } when left out;
+    -- a place that is deeper than it is long is one that cars stand square in.
     kinds = {
         main = { rank = 3, corner = 8, bands = { { 'pavement', 3 }, { 'cycle', 2 }, { 'trees', 2 }, { 'lane', 3 }, { 'lane', 3 }, { 'trees', 2 }, { 'cycle', 2 }, { 'pavement', 3 } },
             along = { { 'tall', every = 30, at = 'trees', turns = true }, { 'tree', every = 13, at = 'trees' }, { 'bench', every = 75, at = 'back' }, { 'bin', every = 70, at = 'kerb' }, { 'bicycle', every = 60, at = 'back' },
@@ -20,6 +22,10 @@ StreetRules = {
             along = { { 'lamp', every = 36, at = 'kerb', turns = true }, { 'car', at = 'parking', share = 0.18 }, { 'tree', every = 30, at = 'back' }, { 'bin', every = 150, at = 'kerb' }, { 'hydrant', every = 260, at = 'kerb' },
                 { 'box', every = 280, at = 'back' }, { 'bicycle', every = 120, at = 'back' }, { 'litter', every = 90, at = 'gutter' } } },
         lane = { rank = 0, corner = 4, flat = true, bands = { { 'brick', 4 } }, along = { { 'lamp', every = 40, at = 'back', turns = true }, { 'tree', every = 35, at = 'back' } } },
+        -- before a large building (shared/city.lua): a car park with trees between the places, and where the building's own drive crosses the pavement
+        carpark = { rank = 0, corner = 4, bays = { 2.5, 8, 2.5 }, bands = { { 'pavement', 1.5 }, { 'parking', 5 }, { 'lane', 6 }, { 'parking', 5 }, { 'pavement', 1.5 } },
+            along = { { 'car', at = 'parking', share = 0.22 }, { 'tree', at = 'gaps' }, { 'lamp', every = 24, at = 'back', turns = true }, { 'litter', every = 40, at = 'gutter' } } },
+        drive = { rank = 0, corner = 4, flat = true, bands = { { 'lane', 7 } } },
         round = { rank = 4, corner = 7, radius = 14, bands = { { 'apron', 1.5 }, { 'lane', 5.5 }, { 'trees', 3 }, { 'cycle', 2 }, { 'pavement', 2.5 } },     -- a roundabout, its middle at the left (what stands there: world/traffic_islands.lua)
             along = { { 'tall', at = 'trees', between = 30 } } },
     },
@@ -85,6 +91,16 @@ StreetRules = {
         picnic = { blocks = { 'decoPicnicTable' } },
         hay = { blocks = { 'hayBaleRound' }, wide = 2 },
         tractor = { blocks = { 'tractorRed' }, long = 4 },
+        -- what belongs before large buildings (shared/city.lua). over: blocks on top of it, from below
+        flag = { blocks = { 'flagPoleWhiteRiver' } }, stars = { blocks = { 'flagPoleAmerican' } }, banner = { blocks = { 'flagPoleWhiteRiver', 'flagPoleTrader' } },
+        ambulance = { blocks = { 'cntAmbulanceTruck01' }, long = 7 }, police = { blocks = { 'cntPoliceCar01' }, long = 5.5 }, army = { blocks = { 'cntArmyTruckClosed', 'cntArmyTruckOpen' }, long = 8 },
+        bus = { blocks = { 'cntBusCity' }, long = 11 }, schoolbus = { blocks = { 'cntBusSchool' }, long = 11 },
+        mesh = { blocks = { 'chainlinkFenceTopPlainRail' }, front = 0, over = { 'chainlinkFenceTopPlainRail' } },
+        wire = { blocks = { 'chainlinkFenceTopPlainRail' }, front = 0, over = { 'chainlinkFenceTopPlainRail', 'barbedWireSheet' } },
+        concrete = { blocks = { 'barrierConcrete' }, front = 0, wide = 3 }, blinker = { blocks = { 'roadBarricadeLight' }, front = 0, wide = 3 }, sandbag = { blocks = { 'sandbagStraight01' }, front = 0 },
+        swing = { blocks = { 'decoSwingSet' } }, slide = { blocks = { 'decoMetalSlide' } }, hoop = { blocks = { 'decoBasketBallHoop' } },
+        parasol = { blocks = { 'umbrellaTableUpRed', 'umbrellaTableUpOrange', 'umbrellaTableUpBlue' } }, forklift = { blocks = { 'forkliftYellow', 'forkliftOrange' } },
+        pallet = { blocks = { 'palletBrownBoxesBase', 'palletTarpBaseBlue', 'palletTarpBaseGreen', 'palletBricksBase', 'palletEmptyStack' } },
     },
     mouths = 'bollard',         -- one at each side where a street comes out on another, so nobody cuts the corner; false: none
     -- Round the green in the middle of a town, and round those of the courts: how many
@@ -97,7 +113,7 @@ StreetRules = {
     -- (Chosen when a world is made, in world/ends.lua; its bricks are laid at every start.) Metres: first beyond the end of the street, then to the right as you drive out there;
     -- half of the ends are the other way round.
     --   behind     what it is for: 'house' (a house right behind it), 'street' (another street near enough for a path) or 'field' (open ground); or a list of them
-    --   often      how often it is taken, next to the others (1). districts: only in these parts of a town
+    --   often      how often it is taken, next to the others (1); 0: only where another rule asks for it. districts: only in these parts of a town
     --   circle     { radius, green middle } of a turning circle, in the place of the yard
     --   parking    a place to park at one side of the yard, so many metres wide
     --   drive      { metres wide, what of } from the yard on to the house or the street right behind it; what of: one of those in look below
@@ -124,6 +140,7 @@ StreetRules = {
         gate = { behind = 'field', often = 2, track = { 3, 10, 25, 'dirt' }, rows = { { 'gate', 5.6, -1, 2.1 }, { 'rail', 5.6, 2.1, 7.4 } } },
         track = { behind = 'field', often = 2, districts = { 'rural', 'countryresidential', 'countrytown' }, track = { 3, 30, 70, 'dirt' }, things = { { 'rock', 5.9, -2.9 }, { 'rock', 5.9, 2.9 } },
             goal = { { 'hay', 2, 2.5 }, { 'hay', 4.5, -1.5, 90 }, { 'tractor', 0, -4, 0, 0.4 } } },
+        carpark = { often = 0, rows = { { 'hedge', 5.6, -1, 9 } } },         -- of a car park: bricks to turn on
         rest = { behind = 'field', things = { { 'bench', 6.6, 0 }, { 'tree', 7.6, -4 }, { 'tree', 7.6, 4 }, { 'bin', 6.4, 2.5 } } },
     },
     -- Parts of the game; false: none
@@ -154,6 +171,7 @@ local function Over(under, over)
     for k, v in pairs(over) do t[k] = Over(t[k], v) end
     return t
 end
+Street.Over = Over         -- a table of settings with another one over it, field by field; a list is replaced as a whole
 local rules
 --- The rules above with the owner's own over them.
 function Street.Rules()
@@ -459,7 +477,10 @@ function Street.Humps(st)
     end
     return out
 end
---- Where cars can park at one side of a street: { { from, to }, ... } in metres from its begin, four places at most and then a piece of pavement.
+local PLACES = { 5.5, 4, 2.5 }
+--- The places to park along a kind of street: metres of one along it, how many in a row, and metres of pavement after them.
+function Street.Park(name) local kind = Street.Rules().kinds[name] return kind and kind.bays or PLACES end
+--- Where cars can park at one side of a street: { { from, to }, ... } in metres from its begin, four places at most and then a piece of pavement (or as `bays` of its kind says).
 function Street.Bays(st, side)
     local place, out = st.k.side[side].parking, {}
     if not place or not place.low or st.closed then return out end
@@ -468,13 +489,14 @@ function Street.Bays(st, side)
     for _, m in ipairs(st.mouths) do if m.side == side then stops[#stops + 1] = { m.from - 5, m.to + 5 } end end
     stops[#stops + 1] = { st.line.length - (st.last and st.last.start or 0) - 5, 1e9 }
     table.sort(stops, function(p, q) return p[1] < q[1] end)
+    local bays = Street.Park(st.kind)
+    local long, most, gap = bays[1], bays[2], bays[3]
     for _, p in ipairs(stops) do
-        local n = floor((p[1] - a + 2.5) / 6.1)            -- 5.5 metres for a car, and 2.5 after every fourth
         local m = a
-        while p[1] - m >= 11 do
-            n = min(4, floor((p[1] - m) / 5.5))
-            out[#out + 1] = { m, m + n * 5.5 }
-            m = m + n * 5.5 + 2.5
+        while p[1] - m >= 2 * long do
+            local n = min(most, floor((p[1] - m) / long))
+            out[#out + 1] = { m, m + n * long }
+            m = m + n * long + gap
         end
         a = max(a, p[2])
     end

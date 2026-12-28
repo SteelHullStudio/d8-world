@@ -67,7 +67,7 @@ local function Small()
     dofile(root .. '/config.default.lua') dofile(root .. '/shared/options.lua')
     for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dofile(root .. '/presets/' .. p .. '.lua') end
     Config.Preset = 'greatlake'
-    for _, f in ipairs{ 'shared/streets', 'shared/strips', 'world/streets' } do dofile(root .. '/' .. f .. '.lua') end
+    for _, f in ipairs{ 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/streets' } do dofile(root .. '/' .. f .. '.lua') end
     local T, X, Z, at, squares = 150, -300, 450, {}, {}
     for i = 0, 3 do for j = 0, 3 do
         local q = { x = X + i * T, y = 60, z = Z + j * T, own = true, district = (i == 2 and j == 2) and 'downtown' or 'residential' }

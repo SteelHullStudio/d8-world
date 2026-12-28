@@ -115,7 +115,8 @@ local function Plan(w, town, laid, streets, greens)
             local o = q[NAMES[d]] == 'street' and Square(q.mx + DX[d] * T, q.mz + DZ[d] * T)
             if o then
                 local off = floor(random(-R.bend, R.bend) + 0.5)
-                local e = { a = q, b = o, x = q.mx + DX[d] * T / 2 + DZ[d] * off, z = q.mz + DZ[d] * T / 2 + DX[d] * off, ends = {}, d = d }
+                if q.landmark or o.landmark then off = 0 end           -- straight to the door of a large building (world/city.lua)
+                local e = { a = q, b = o, x = q.mx + DX[d] * T / 2 + DZ[d] * off, z = q.mz + DZ[d] * T / 2 + DX[d] * off, ends = {}, d = d, closed = q.shut and q.shut[d] }
                 edges[#edges + 1] = e
             end
         end
@@ -154,14 +155,22 @@ local function Plan(w, town, laid, streets, greens)
             end
         end
     end
+    for _, q in ipairs(town.squares) do         -- a better street goes to a large building, from the first through street on
+        local o = q.landmark and q
+        while o and back[o] and not back[o].through do
+            local e = back[o]
+            e.way = true
+            o = e.a == o and e.b or e.a
+        end
+    end
     for _, e in ipairs(edges) do        -- some ways between squares stay shut, so there are ends and courts
-        if not e.through and random() < (R.shut or 0) then
+        if not e.through and random() < (R.shut or 0) and not e.way and not e.closed then
             local seen, list = Reach(middle, e)
             if #list == #order then e.closed = true end
         end
         if not e.closed then
             local farm = e.a.district == 'rural' or e.b.district == 'rural'
-            local kind = e.through and R.through or farm and R.farm or R.side
+            local kind = e.through and R.through or e.way and City.Rules().way or farm and R.farm or R.side
             e.kind = kind
             e.a.arms[#e.a.arms + 1] = { d = e.d, x = e.x, z = e.z, ux = -DX[e.d], uz = -DZ[e.d], edge = e, kind = kind }
             e.b.arms[#e.b.arms + 1] = { d = e.d + 2, x = e.x, z = e.z, ux = DX[e.d], uz = DZ[e.d], edge = e, kind = kind }
@@ -214,7 +223,8 @@ local function Plan(w, town, laid, streets, greens)
     for _, q in ipairs(order) do
         local arms, busiest = q.arms, 0
         for _, a in ipairs(arms) do if a.kind == R.through then busiest = busiest + 1 end end
-        if #arms == 1 then
+        if #arms == 1 and q.landmark then City.Streets(q, arms[1], y, Add, End)
+        elseif #arms == 1 then
             local a = arms[1]
             local green = Rank(a.kind) > 0 and q.district ~= 'rural' and q.district ~= 'gateway'
             if green then
@@ -443,6 +453,7 @@ local function Plan(w, town, laid, streets, greens)
         local g = greens[i]
         for a = -g.long, g.long, g.long / 4 do for b = -g.wide, g.wide, g.wide / 3 do Point(g.x + g.nz * a + g.nx * b, g.z - g.nx * a + g.nz * b) end end
     end
+    for _, q in ipairs(order) do if q.site then City.Taken(q, Point) end end
     -- alleys: a lane into an empty block, with room for houses at both sides behind those along the street
     --- Asks whether a box beside a street is empty, from .. to metres out of its edge and `wide` metres to both sides. town: it must be ground of the town. What was in
     --- the way the last time comes first: six metres further on it mostly still is.
@@ -525,7 +536,7 @@ local function Plan(w, town, laid, streets, greens)
         end
     end
     Street.Ready(streets, first + 1)
-    return { R = R, random = random, middle = middle, order = order, Square = Square, first = first + 1, gates = gates, x = x0, y = y, z = z0, cells = cells }
+    return { R = R, random = random, middle = middle, order = order, Square = Square, first = first + 1, gates = gates, x = x0, y = y, z = z0, cells = cells, town = town, green = place and greens[#greens] }
 end
 
 -- ---- plots ----
@@ -668,6 +679,53 @@ local function Plots(plan, streets)
         end
         return out
     end
+    local function Build(home, x, z, wide, front, tags, name)
+        home.plots[#home.plots + 1] = { x = x, z = z, size = wide, front = front, tags = tags, name = name }
+        home.count[wide] = (home.count[wide] or 0) + 1
+        made = made + 1
+        local p = { x, z, x + wide, z + wide }
+        for a = floor(x / 50), floor((x + wide) / 50) do for b = floor(z / 50), floor((z + wide) / 50) do
+            local list = taken[a * 65536 + b]
+            if not list then list = { n = 0 } taken[a * 65536 + b] = list end
+            list.n = list.n + 1
+            list[list.n] = p
+        end end
+    end
+    --- Where a plot stands with its front at a street, `wide` metres from u on: x, z, its square and how far its front lies from the middle of that street's edge. Nothing past the row.
+    local function Spot(r, u, wide, back)
+        local m, hi = u + floor(wide / 2), r.hi
+        if m < 1 or m > hi then return end
+        local _, far = Range(r, u < 1 and 1 or u, u + wide > hi and hi or u + wide)
+        local front = ceil(far + back - 0.01)
+        local x, z = r.base + u, r.sign > 0 and front or -front - wide
+        if r.across then x, z = z, x end
+        return x, z, Square(x + wide / 2, z + wide / 2), front - r.v[m] - back
+    end
+    -- the tall ones of the middle choose first (world/city.lua)
+    local tall, parts = {}, {}
+    if City.Middle then tall, parts = City.Middle(plan.town) end
+    if tall[1] then
+        local can, sizes = {}, {}
+        for _, b in ipairs(tall) do
+            local size, known = b.size or 60, false
+            for _, s in ipairs(sizes) do if s == size then known = true end end
+            if not known then sizes[#sizes + 1] = size end
+        end
+        for _, r in ipairs(rows) do if r.hi > 0 and not r.yard and not r.street.alley then
+            for _, size in ipairs(sizes) do for u = -14, r.hi, 3 do
+                local x, z, home, gap = Spot(r, u, size, PlotRules(parts[1]).back)
+                if home and gap <= rules.gap then
+                    for _, d in ipairs(parts) do
+                        if home.district == d and not InTheWay(x, z, x + size, z + size, r.across, home) then
+                            can[#can + 1] = { x = x, z = z, size = size, front = r.front, across = r.across, home = home, more = r.street.k.rank * -25 }
+                        end
+                    end
+                end
+            end end
+        end end
+        City.Seats(plan.town, plan.green, tall, can, function(p) return not InTheWay(p.x, p.z, p.x + p.size, p.z + p.size, p.across, p.home) end,
+            function(p, name) Build(p.home, p.x, p.z, p.size, p.front, nil, name) end)
+    end
     local smallest = 1e9
     for _, D in pairs(rules.plots) do for _, p in ipairs(D.sizes or {}) do smallest = min(smallest, p[1]) end end
     --- Houses along a row, every three metres a try; fill: what is left behind and between those of the first time.
@@ -698,12 +756,9 @@ local function Plots(plan, streets)
                         local m = u + floor(wide / 2)
                         if m > hi or fill and wide > 42 then past = 1e9
                         elseif m >= 1 then
-                            local _, far = Range(r, u < 1 and 1 or u, u + wide > hi and hi or u + wide)
-                            local front = ceil(far + D.back - 0.01)
-                            if front - v[m] - D.back <= rules.gap then
-                                local x, z = base + u, sign > 0 and front or -front - wide
-                                if across then x, z = z, x end
-                                local home, x0, z0, x1, z1 = Square(x + wide / 2, z + wide / 2), nil, nil, nil, nil
+                            local x, z, home, gap = Spot(r, u, wide, D.back)
+                            if gap <= rules.gap then
+                                local x0, z0, x1, z1
                                 local deep, near = 0, wide
                                 if not home or home.district ~= q.district or (home.count[wide] or 0) >= (size.most or 99) then
                                     -- as long as its middle is in that square
@@ -712,17 +767,8 @@ local function Plots(plan, streets)
                                     x1, z1, deep, near = x0 + T, z0 + T, wide / 2, wide / 2
                                 else x0, z0, x1, z1 = InTheWay(x, z, x + wide, z + wide, across, home) end
                                 if not x0 then
-                                    home.plots[#home.plots + 1] = { x = x, z = z, size = wide, front = r.front, tags = size.tags }
-                                    home.count[wide] = (home.count[wide] or 0) + 1
-                                    made = made + 1
+                                    Build(home, x, z, wide, r.front, size.tags)
                                     if r.yard then r.yard.door = true end          -- its front looks down the street
-                                    local p = { x, z, x + wide, z + wide }
-                                    for a = floor(x / 50), floor((x + wide) / 50) do for b = floor(z / 50), floor((z + wide) / 50) do
-                                        local list = taken[a * 65536 + b]
-                                        if not list then list = { n = 0 } taken[a * 65536 + b] = list end
-                                        list.n = list.n + 1
-                                        list[list.n] = p
-                                    end end
                                     if not fill then used[#used + 1] = { u, u + wide } end
                                     go, order = wide + floor(random(D.apart[1], D.apart[2]) + 0.5), nil
                                     break
@@ -777,7 +823,7 @@ local function Round(v) return floor(v * 100 + 0.5) / 100 end
 
 --- The file for the server: only what cannot be worked out again.
 local function Save(w)
-    local out = { version = 1, lower = Street.Rules().lower, streets = {}, greens = {} }
+    local out = { version = 1, lower = Street.Rules().lower, streets = {}, greens = {}, sites = City.Sites and City.Sites() }
     for i, st in ipairs(all) do
         local s = { kind = st.kind, y = st.y, closed = st.closed, curve = {}, mouths = {} }
         for k = 1, #st.curve do s.curve[k] = Round(st.curve[k]) end
@@ -795,13 +841,24 @@ end
 
 local good, why = pcall(AddWorldStep, 'towns', function(w)
     all, green = {}, {}
-    local laid, plots, squares = w:laid(), 0, 0
-    for _, town in ipairs(w:towns()) do
+    local laid, plots, squares, towns = w:laid(), 0, 0, w:towns()
+    if City.Choose then City.Sites({}) City.Choose(towns) end           -- where the largest buildings of the game come
+    for _, town in ipairs(towns) do
         if town.type and #town.squares > 0 then
             local plan = Plan(w, town, laid, all, green)
             plots = plots + Plots(plan, all)
             Furniture(plan, all, green)
-            for _, q in ipairs(town.squares) do w:tile{ x = q.x, z = q.z, plots = q.plots, parts = q.parts } squares = squares + 1 end
+            for _, q in ipairs(town.squares) do
+                local function Lay() w:tile{ x = q.x, z = q.z, plots = q.plots, parts = q.parts } end
+                local named = false
+                for _, p in ipairs(q.plots) do named = named or p.name ~= nil end
+                if not named then Lay()
+                elseif not pcall(Lay) then          -- a plot names its building from Day8Core 0.7.257
+                    for _, p in ipairs(q.plots) do p.name = nil end
+                    Lay()
+                end
+                squares = squares + 1
+            end
         end
     end
     Save(w)
@@ -817,6 +874,7 @@ function Street.Plan(w)
         local file = w:load('streets')
         if not file then return end
         all, green = file.streets, file.greens
+        if City.Sites then City.Sites(file.sites or {}) end
         Street.Ready(all)
     end
     if Street.Decide and Street.Decide(w, all, green) then Save(w) end         -- how those end that go nowhere (world/ends.lua)
@@ -828,7 +886,7 @@ AddWorldStep('ground', function(w)
     local rules = Street.Rules()
     local lower = rules.lower
     --- No plants on a strip that wide, and no trees, boulders and wrecks of the wild so many metres further at both sides.
-    local function Clear(line, width, beside) if w.clear then w:clear{ line = line, width = width, beside = beside } end end
+    local function Clear(line, width, beside) if w.clear and line[4] then w:clear{ line = line, width = width, beside = beside } end end
     for _, g in ipairs(green) do
         local x, z = g.nz * g.long, -g.nx * g.long
         Clear({ g.x - x, 0, g.z - z, g.x + x, 0, g.z + z }, 0, g.wide)
@@ -885,4 +943,5 @@ AddWorldStep('ground', function(w)
         for i = 1, #places, 4 do line[n + 1], line[n + 2], line[n + 3] = places[i], places[i + 1], places[i + 2] n = n + 3 end
         w:paint{ line = line, strips = strips, over = true }
     end)
+    if City.Ground then City.Ground(w) end
 end)

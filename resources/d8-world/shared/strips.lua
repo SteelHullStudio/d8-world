@@ -317,7 +317,7 @@ local function Own(st)
         if p[1] == 'lane' and before and not st.closed then Dashes(b, p[2], 0.14, dashes[1] - begin, long - dashes[2] - begin, 9, 3) end
         before = p[1] == 'lane'
     end
-    local round, edges = st.closed and long or nil, {}
+    local round, edges, place = st.closed and long or nil, {}, Street.Park(st.kind)[1]
     for q = -1, 1, 2 do
         local d, over, curb, path, under_ = k.side[q], {}, {}, {}, {}
         for _, m in ipairs(st.mouths) do
@@ -362,7 +362,7 @@ local function Own(st)
                 for _, p in ipairs(bays) do
                     PutSide(PARK, q, d.parking[1], d.parking[2], UP, p[1], p[2])
                     PutSide(EDGE, q, d.low, d.low + 0.2, KERB, p[1], p[2])
-                    if p[2] - p[1] > 8 then b[#b + 1] = { what = WHITE, x = q * d.parking.middle, width = d.parking.wide, top = LINE, height = THIN, from = p[1] + 5.5 - begin, to = p[2] - 3 - begin, every = 5.5, long = 0.1 } end
+                    if p[2] - p[1] > 1.5 * place then b[#b + 1] = { what = WHITE, x = q * d.parking.middle, width = d.parking.wide, top = LINE, height = THIN, from = p[1] + place - begin, to = p[2] - place / 2 - 0.25 - begin, every = place, long = 0.1 } end
                 end
                 for _, m in ipairs(over) do PutSide(made, q, d.parking[1], d.parking[2], UP - 0.002, m[1], m[2]) end
             end

@@ -67,8 +67,8 @@ AddWorldStep('ground', function(w)
             list[list.n] = i
         end
     end
-    --- Is a place on the lanes or the cycle path of a street, or right beside them? Not counting the street `own`.
-    local function OnWay(x, z, own)
+    --- Is a place on the lanes or the cycle path of a street, or right beside them? Not counting the street `own`. whole: or on its pavements, and the bricks at its end.
+    local function OnWay(x, z, own, whole)
         for cx = floor((x - 10) / 16), floor((x + 10) / 16) do for cz = floor((z - 10) / 16), floor((z + 10) / 16) do
             local c = ways[cx * 65536 + cz]
             if c then for n = 1, c.n, 2 do
@@ -79,10 +79,18 @@ AddWorldStep('ground', function(w)
                         local i = list[q]
                         local dx, dz, cos, sin = x - l.x[i], z - l.z[i], l.c[i], l.d[i]
                         local along = dx * sin + dz * cos
-                        if along < 1.3 and along > -1.3 then
+                        local from, to = -1.3, 1.3
+                        if whole then
+                            if i == 1 and st.first and st.first.yard then from = -5.5 elseif i == l.n and st.last and st.last.yard then to = 5.5 end
+                        end
+                        if along < to and along > from then
                             local aside = dx * cos - dz * sin
-                            local side = st.k.side[aside < 0 and -1 or 1]
-                            if abs(aside) < (side.track and side.track[2] or side.low) + 0.6 then return true end
+                            if whole then
+                                if aside > st.k.left - 0.5 and aside < st.k.right + 0.5 then return true end
+                            else
+                                local side = st.k.side[aside < 0 and -1 or 1]
+                                if abs(aside) < (side.track and side.track[2] or side.low) + 0.6 then return true end
+                            end
                         end
                     end
                 end
@@ -111,15 +119,17 @@ AddWorldStep('ground', function(w)
         local name = t and Pick(t.blocks, x, z)
         if not name then return false end
         local yaw = way * DEG - (t.front or 0)
-        if t.wide then      -- the game counts a block of two from its second metre
+        if t.wide then      -- the game counts a block of two from its second metre, one of three from its middle
             local a = floor(yaw / 90 + 0.5) * 90 / DEG
             Take(floor(x), floor(z))
-            x, z = floor(x + cos(a) * 0.5), floor(z - sin(a) * 0.5)
+            if t.wide == 2 then x, z = floor(x + cos(a) * 0.5), floor(z - sin(a) * 0.5)
+            else for n = -1, 1, 2 do Take(floor(x + cos(a) * n), floor(z - sin(a) * n)) end end
         end
         x, z = floor(x), floor(z)
         local up = 0
         if t.pole then for _ = 1, t.pole[2] do w:block{ name = t.pole[1], x = x, z = z, up = up } up = up + 1 end end
         w:block{ name = name, x = x, z = z, up = up, yaw = yaw, lit = t.lit and random() < t.lit or nil }
+        for i, more in ipairs(t.over or {}) do w:block{ name = more, x = x, z = z, up = up + i, yaw = yaw } end         -- and what stands on top of it
         Take(x, z)
         counts[what], total = (counts[what] or 0) + 1, total + 1
         return true
@@ -142,6 +152,8 @@ AddWorldStep('ground', function(w)
     -- where people were at work first (world/roadworks.lua): nothing else stands there
     local works = Roadworks and Roadworks.Streets(w, all, Free, OnWay, Take) or 0
     if works > 0 then counts['at roadworks'], total = works, total + works end
+    -- and what belongs before the large buildings (world/city.lua), with dice of its own
+    if City.Furnish then City.Furnish(Set, Free, function(x, z) return OnWay(x, z, nil, true) end, Random(w.seed * 5 + 77)) end
 
     for i, st in ipairs(all) do
         local k, l, e1, e2 = st.k, st.line, st.first or {}, st.last or {}
@@ -184,21 +196,36 @@ AddWorldStep('ground', function(w)
             local t = things[what]
             if not t then -- a kind of thing the owner took out
             elseif at == 'parking' then
+                local long = Street.Park(st.kind)[1]
                 for side = -1, 1, 2 do
                     local p = k.side[side].parking
+                    local square = p and p.wide > long + 1         -- places deeper than they are long: cars stand square in them, their nose to the lane or away from it
                     for _, bay in ipairs(p and Street.Bays(st, side) or {}) do
-                        local n = floor((bay[2] - bay[1]) / 5.5 + 0.01)
+                        local n = floor((bay[2] - bay[1]) / long + 0.01)
                         for q = 1, n do
-                            local s = bay[1] + (q - 0.5) * 5.5
+                            local s = bay[1] + (q - 0.5) * long
                             if random() < (a.share or 0.2) then
                                 local x, z, h = Street.At(l, s)
                                 local askew = abs((h * DEG + 45) % 90 - 45)     -- a block stands square to the world, or half a quarter turned
                                 if askew < 9 or askew > 36 then
                                     local m = (p[1] + p[2]) / 2 * side
                                     local bx, bz = x + cos(h) * m, z - sin(h) * m
-                                    if Free(bx, bz, 1.2, 2) then Set(what, bx, bz, h + (random() < 0.8 and 0 or pi)) end
+                                    if Free(bx, bz, 1.2, square and 1 or 2) then Set(what, bx, bz, h + (square and pi / 2 or 0) + (random() < 0.8 and 0 or pi)) end
                                 end
                             end
+                        end
+                    end
+                end
+            elseif at == 'gaps' then        -- one on every piece of pavement between two rows of places
+                for side = -1, 1, 2 do
+                    local p, bays = k.side[side].parking, Street.Bays(st, side)
+                    for q = 1, p and #bays - 1 or 0 do
+                        local s, room = (bays[q][2] + bays[q + 1][1]) / 2, bays[q + 1][1] - bays[q][2]
+                        if room < 4 then
+                            local x, z, h = Street.At(l, s)
+                            local m = (p[1] + p[2]) / 2 * side
+                            local bx, bz = floor(x + cos(h) * m) + 0.5, floor(z - sin(h) * m) + 0.5
+                            if Free(bx, bz, 0.8, 1) then Set(what, bx, bz, h) end
                         end
                     end
                 end
