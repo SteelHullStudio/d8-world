@@ -11,7 +11,7 @@ CreateThread(function()
         local file = GetWorldFile(n == 1 and 'wall' or 'wall' .. n)
         if not file then break end
         if n == 1 then
-            -- from Day8Core 0.7.257 a line can be there from a distance only; one from before that would draw it in front of everybody's nose, and does not know the word
+            -- from Day8Core 0.7.258 a line can be there from a distance only; one from before that would draw it in front of everybody's nose, and does not know the word
             local ok, why = pcall(PlaceTrackLine, {}, { track = false, near = -1 })
             if ok or not tostring(why):find('near') then return end
             if GetGameSurfaces then for _, s in ipairs(GetGameSurfaces()) do names[s.name] = true end end
