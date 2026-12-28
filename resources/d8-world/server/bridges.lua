@@ -172,15 +172,26 @@ function BridgeBoxes(bridge, kind, length, at, height)
 end
 
 --- Where a place m metres along the places is, and the direction there (radians).
+local along = setmetatable({}, { __mode = 'k' })          -- the metres of every place, once for each bridge: a long one is asked for hundreds of places
 function BridgeAt(places, m)
-    local n = #places / 4
-    for i = 1, n - 1 do
-        local a, b = (i - 1) * 4, i * 4
-        local dx, dz = places[b + 1] - places[a + 1], places[b + 3] - places[a + 3]
-        local l = sqrt(dx * dx + dz * dz)
-        if m <= l or i == n - 1 then return places[a + 1] + dx / l * m, places[a + 3] + dz / l * m, atan2(dx, dz) end
-        m = m - l
+    local at, n = along[places], #places / 4
+    if not at then
+        at = { 0 }
+        for i = 2, n do
+            local dx, dz = places[i * 4 - 3] - places[i * 4 - 7], places[i * 4 - 1] - places[i * 4 - 5]
+            at[i] = at[i - 1] + sqrt(dx * dx + dz * dz)
+        end
+        along[places] = at
     end
+    local a, b = 1, n
+    while b - a > 1 do
+        local c = floor((a + b) / 2)
+        if at[c] >= m then b = c else a = c end
+    end
+    local p, q = (a - 1) * 4, a * 4
+    local dx, dz, l = places[q + 1] - places[p + 1], places[q + 3] - places[p + 3], at[a + 1] - at[a]
+    m = m - at[a]
+    return places[p + 1] + dx / l * m, places[p + 3] + dz / l * m, atan2(dx, dz)
 end
 
 CreateThread(function()

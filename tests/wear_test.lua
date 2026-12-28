@@ -40,7 +40,7 @@ local function Lay(streets, roads, wear, works)
     dofile(root .. '/config.default.lua')
     if wear ~= nil then Config.Wear = wear end
     Street, StreetRules, Signs, Roadside, Wear = nil, nil, nil, nil, nil
-    for _, f in ipairs{ 'streets', 'strips', 'wear', 'roadside', 'signs' } do dofile(root .. '/shared/' .. f .. '.lua') end
+    for _, f in ipairs{ 'pause', 'streets', 'strips', 'wear', 'roadside', 'signs' } do dofile(root .. '/shared/' .. f .. '.lua') end
     local lines, who = {}, nil
     local town, land = streets and streets() or nil, roads and roads() or nil
     for _, st in ipairs(town and town.streets or {}) do st.works = nil end          -- the made-up town is the same table every time

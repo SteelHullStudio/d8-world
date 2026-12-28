@@ -215,8 +215,9 @@ end
 
 local function Turn(a) return (a + pi) % (2 * pi) - pi end
 
---- Called now and then in long work. The world steps leave it empty; a server script puts a pause here, so the game goes on in the meantime (server/streets.lua).
-function Street.Rest() end
+--- Called now and then in long work: n = about how many thousand instructions that was. The world steps leave it empty; a server script puts a pause here, so the game
+--- goes on in the meantime (server/streets.lua, shared/pause.lua).
+function Street.Rest(n) end
 
 --- Places along a curve about every `step` metres, closer together in a tight bend. curve: x, z of its first point, then for each piece two handles and its last
 --- point (x, z, x, z, x, z). Gives x, z, h (the heading, radians clockwise from north), c and d (its cosine and sine) and s (metres from the begin) of every place,
@@ -247,7 +248,7 @@ function Street.Line(curve, step)
             ox, oz = x, z
         end
         ax, az = dx, dz
-        Street.Rest()
+        Street.Rest(1 + count / 7)
     end
     return { x = X, z = Z, h = H, c = C, d = D, s = L, n = n, length = s }
 end
@@ -323,7 +324,7 @@ end
 --- Where the line x metres to the right of street A comes `aside` metres to the right of street B, near the end e of B that lies on A: metres along A, and t.
 local function Meet(A, x, B, e, aside)
     local s, t, l = e.at, abs(x), A.line.length
-    Street.Rest()
+    Street.Rest(5)
     local function Miss(p)
         local ax, az, ah = Street.At(A.line, A.closed and p % l or p)
         local lateral
@@ -403,6 +404,7 @@ function Street.Ready(all, from)
     end
     -- the ways in, and where a street of another kind goes on
     for i = from or 1, #all do
+        Street.Rest(1)
         for _, e in ipairs{ all[i].first or false, all[i].last or false } do
             local profile = e and (e.gate and rules.outside[e.road] or e.into and rules.kinds[e.into].bands)
             if profile then
@@ -551,7 +553,7 @@ end
 
 --- A flat list x, y, z, yaw, ... of a line from s1 to s2, `aside` metres to its right, for w:shape and PlaceTrackLine; height is a number or a function of s.
 function Street.Places(line, s1, s2, aside, height, yaw)
-    Street.Rest()
+    Street.Rest(2 + (s2 - s1) / 20)
     local X, Z, H, C, D, L, n = line.x, line.z, line.h, line.c, line.d, line.s, line.n
     local out, high, near = {}, type(height) == 'function' and height, 0.15        -- none nearer to the next than that
     local x, z, h, i = Street.At(line, s1)

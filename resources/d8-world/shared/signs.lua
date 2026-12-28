@@ -64,18 +64,24 @@ local GLYPHS = {
 }
 
 --- A text as rows of cells: k = the paint of the letters, . = none. Small letters are written as capitals.
+local letters = {}          -- each letter in a paint is worked out once
 local function text(t, k)
-    local rows = {}
-    for y = 1, 7 do rows[y] = {} end
+    local rows, known = {}, letters[k] or {}
+    letters[k] = known
     t = tostring(t):upper()
     for i = 1, #t do
-        local g = GLYPHS[t:sub(i, i)] or GLYPHS[' ']
-        for y = 1, 7 do
-            for x = 1, 5 do rows[y][#rows[y] + 1] = g:sub((y - 1) * 5 + x, (y - 1) * 5 + x) == '1' and k or '.' end
-            if i < #t then rows[y][#rows[y] + 1] = '.' end
+        local c = t:sub(i, i)
+        if not known[c] then
+            local g = (GLYPHS[c] or GLYPHS[' ']):gsub('1', k):gsub('0', '.')
+            known[c] = {}
+            for y = 1, 7 do known[c][y] = g:sub(y * 5 - 4, y * 5) end
         end
     end
-    for y = 1, 7 do rows[y] = table.concat(rows[y]) end
+    for y = 1, 7 do
+        local row = {}
+        for i = 1, #t do row[i] = known[t:sub(i, i)][y] end
+        rows[y] = table.concat(row, '.')
+    end
     return rows
 end
 
@@ -89,7 +95,9 @@ local PICTURES = {
 }
 
 --- A warning triangle of 21 by 18 cells: a red rim, white inside, the picture low in the middle where it is wide.
+local triangles = {}
 local function triangle(picture)
+    if triangles[picture] then return triangles[picture] end
     local W, H, rows = 21, 18, {}
     for y = 0, H - 1 do
         local half = (y + 1) * (W / 2) / H
@@ -111,6 +119,7 @@ local function triangle(picture)
         end
     end
     for y = 1, H do rows[y] = table.concat(rows[y]) end
+    triangles[picture] = rows
     return rows
 end
 
@@ -144,18 +153,15 @@ local function cells(b, rows, m, way, x0, bottom, size, thick)
         open[key] = nil
     end
     for y = 1, H do
-        local seen, row, x = {}, rows[y], 1
-        while x <= W do
+        local seen, row = {}, rows[y]
+        local x = row:find('[^.]')
+        while x do
             local k = row:sub(x, x)
-            if k == '.' then x = x + 1
-            else
-                local e = x
-                while e < W and row:sub(e + 1, e + 1) == k do e = e + 1 end
-                local key = x .. ':' .. e .. ':' .. k
-                if open[key] and open[key][5] == y - 1 then open[key][5] = y else if open[key] then flush(key) end open[key] = { x, e, k, y, y } end
-                seen[key] = true
-                x = e + 1
-            end
+            local _, e = row:find(k .. '+', x)
+            local key = x .. ':' .. e .. ':' .. k
+            if open[key] and open[key][5] == y - 1 then open[key][5] = y else if open[key] then flush(key) end open[key] = { x, e, k, y, y } end
+            seen[key] = true
+            x = row:find('[^.]', e + 1)
         end
         for key in pairs(open) do if not seen[key] then flush(key) end end
     end
@@ -229,11 +235,12 @@ local function atgate(r, e)
 end
 
 --- Where roads come into our own streets: { x, z, town }, for the file GetWorldFile('streets'). Streets that touch are one town, however large it is.
-local function gates(streets)
+local function gates(streets, rest)
     local up, at, out = {}, {}, {}
     local function root(i) while up[i] ~= i do up[i] = up[up[i]] i = up[i] end return i end
     for i = 1, #streets do up[i] = i end
     for i, s in ipairs(streets) do
+        if rest and i % 50 == 0 then rest(45) end
         for _, m in ipairs(s.mouths or {}) do if up[m.street] then up[root(m.street)] = root(i) end end
         local c = s.curve or {}
         for e = 1, s.closed and 0 or 2 do
@@ -252,7 +259,7 @@ end
 
 -- the towns of a world: the ends of roads in the same streets, or near together where the streets are those of the game; every one gets a name
 local plan
-local function towns(file)
+local function towns(file, rest)
     if plan then return plan end
     local ends = {}
     for _, r in ipairs(file.roads or {}) do
@@ -261,8 +268,9 @@ local function towns(file)
         if comes(r, 2) == 'town' then ends[#ends + 1] = { l[#l - 2], l[#l] } end
     end
     local streets = GetWorldFile and GetWorldFile('streets')
-    local list, own = {}, streets and streets.streets and gates(streets.streets) or {}
+    local list, own = {}, streets and streets.streets and gates(streets.streets, rest) or {}
     for _, e in ipairs(ends) do
+        if rest then rest((#own + #list) / 40) end
         local found
         for _, g in ipairs(own) do if (g[1] - e[1]) ^ 2 + (g[2] - e[2]) ^ 2 < 20 * 20 then e.town = g[3] break end end
         for _, t in ipairs(list) do
@@ -307,7 +315,7 @@ local function townat(file, x, z)
 end
 
 --- Every sign of a road, in road metres: { m, way, kind, ... }. Made once a road.
-local function wanted(file, r)
+local function wanted(file, r, rest)
     local line, at = r.line, metres(r.line)
     local total = at[#at]
     local side = C.Sides[r.kind]
@@ -343,9 +351,11 @@ local function wanted(file, r)
         end
         -- bends
         if r.kind ~= 'highway' then
-            local m, last = 150, -1e9
+            local m, last, known = 150, -1e9, {}
+            local function way(m) if not known[m] then known[m] = heading(line, at, m) end return known[m] end
             while m < total - 150 do
-                local d = turn(heading(line, at, m), heading(line, at, m + C.BendOver))
+                if rest and m % 200 == 150 then rest(20) end
+                local d = turn(way(m), way(m + C.BendOver))
                 if abs(d) >= C.Bend and m - last > 200 then
                     add({ m = m - C.BendBefore, way = 1, kind = 'ahead', picture = d > 0 and 'right' or 'left', rank = 2 })
                     add({ m = m + C.BendOver + C.BendBefore, way = -1, kind = 'ahead', picture = d > 0 and 'left' or 'right', rank = 2 })
@@ -396,12 +406,17 @@ local made = setmetatable({}, { __mode = 'k' })
 function Signs.Stretch(file, r, from, to, M, b, rest)
     if not C.Enabled then return 0 end
     local list = made[r]
-    if not list then list = wanted(file, r) made[r] = list end
+    if not list then
+        towns(file, rest)
+        list = wanted(file, r, rest)
+        made[r] = list
+    end
     local side, count = C.Sides[r.kind], 0
     for _, s in ipairs(list) do
         if s.m > from + 3 and s.m < to - 3 then
             local m, way = M(s.m), s.way
             local x = s.x or (side and (way > 0 and side[1] or side[2])) or 0
+            local before = #b
             if s.kind == 'speed' then
                 local v = C.Speed[r.kind]
                 if v then model(b, 'sign_speed' .. v .. 'Prefab', m, way, x) count = count + 1 end
@@ -420,7 +435,7 @@ function Signs.Stretch(file, r, from, to, M, b, rest)
                 centred(top) for _ = 1, 4 do rows[#rows + 1] = ('.'):rep(W) end centred(low)
                 board(b, m, way, outside(r, x, W * 0.07 + 0.32), 'green', rows, 0.07, 2.2, 0.16) count = count + 1
             elseif s.kind == 'gore' then board(b, m, way, x, 'green', text('EXIT', 'w'), 0.07, 1.4, 0.14) count = count + 1 end
-            if rest then rest() end
+            if rest then rest(3 + (#b - before) / 3) end
         end
     end
     return count

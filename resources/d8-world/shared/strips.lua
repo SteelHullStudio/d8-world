@@ -419,7 +419,7 @@ local function Track(st, knots, shape, s1, s2, y1, y2, part, holes)
     table.sort(stops)
     local places, metres, m, px, pz, last = {}, {}, 0, nil, nil, -1e9
     for i, s in ipairs(stops) do
-        if i % 8 == 0 then Street.Rest() end
+        if i % 8 == 0 then Street.Rest(6) end
         if s - last > 0.3 or s == s2 then
             local x, z, h = Street.At(l, st.closed and s ~= l.length and s % l.length or s)
             local aside, a, c = shape(s), max(knots[1][1], s - 0.2), min(knots[#knots][1], s + 0.2)

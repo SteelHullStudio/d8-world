@@ -14,14 +14,8 @@ for what, list in pairs(rules.look) do
     for _, name in ipairs(type(list) == 'table' and list or { list }) do if names[name] then materials[what] = name break end end
 end
 
--- All streets of a map are seconds of work: it is done in small pieces, so the game goes on. Nobody there yet: longer ones.
-local busy, slice = 0, 0.004
-function Street.Rest()
-    if (os.clock() or 0) - busy < slice then return end
-    Wait(0)
-    slice = #GetPlayers() == 0 and 0.025 or 0.004
-    busy = os.clock() or 0
-end
+-- All streets of a map are seconds of work: it is done in small pieces, so the game goes on (shared/pause.lua). Nobody there yet: longer ones.
+Street.Rest = Pause(function() return #GetPlayers() == 0 and 25 or 4 end)
 
 local lines, boxes, things = 0, 0, 0
 --- What is seen from far away and what only near by become lines of their own: a player's game has the small things only where they can be seen.
@@ -40,12 +34,11 @@ local function Lay(places, b, part, closed)
         local rows = range == along and b.things or nil
         local made, why = PlaceTrackLine(places, { track = false, tolerance = 0.02, closed = closed or nil, range = range, build = by[range], props = rows })
         if made then lines, boxes, things = lines + 1, boxes + #by[range], things + (rows and #rows or 0) else print('streets: a line cannot be laid: ' .. tostring(why)) end
-        Street.Rest()
+        Street.Rest(6)
     end
 end
 
 CreateThread(function()
-    busy = os.clock() or 0
     Street.Ready(all)
     local works = GetWorldFile('roadworks')         -- where a street is dug up (world/roadworks.lua)
     for _, o in ipairs(works and works.streets or {}) do

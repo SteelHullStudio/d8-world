@@ -121,13 +121,8 @@ local function edges(profile, near)
     return out
 end
 
---- A pause when it has worked for a while: the server goes on, and a long road is not too much at once.
-local since = GetGameTimer()
-local function breathe()
-    if GetGameTimer() - since < 8 then return end
-    Wait(0)
-    since = GetGameTimer()
-end
+--- A pause when it has worked for a while: the server goes on, and a long road is not too much at once (shared/pause.lua).
+local breathe = Pause(8)
 
 --- Every kind of road: what lies on it from m1 to m2, p and q are its bands at both ends (the same but in front of a town).
 -- cut: the metres where the paths beside it end, at a junction
@@ -254,6 +249,7 @@ end
 local function stretches(line, gaps, closed)
     local n, at = floor(#line / 3), { 0 }
     for i = 2, n do at[i] = at[i - 1] + sqrt((line[i * 3 - 2] - line[i * 3 - 5]) ^ 2 + (line[i * 3] - line[i * 3 - 3]) ^ 2) end
+    breathe(n / 30)
     local out = {}
     without(0, at[n], gaps, function(a, b)
         local points = {}
@@ -270,8 +266,10 @@ local function stretches(line, gaps, closed)
             for i = 1, n do if at[i] > a + 0.3 and at[i] < b - 0.3 then points[#points + 1] = { line[i * 3 - 2], line[i * 3 - 1], line[i * 3], at[i] } end end
             point(b)
         end
+        breathe(n / 25)
         local places, long = {}, { 0 }
         for i, p in ipairs(points) do
+            if i % 300 == 0 then breathe(45) end
             local u, v = points[max(1, i - 1)], points[min(#points, i + 1)]
             if closed and i == 1 then u = points[#points - 1] elseif closed and i == #points then v = points[2] end
             local k = #places
@@ -391,7 +389,7 @@ local function railway(line)
     for _, c in ipairs(type(crossings) == 'table' and crossings.crossings or {}) do
         local q = type(c) == 'table' and c.road
         if type(q) == 'table' and #q >= 6 and around(q[1], q[3]) and around(q[#q - 2], q[#q]) then
-            breathe()
+            breathe(n / 20)
             local found = {}
             for e = 1, 2 do
                 local x, z, best, where, at = q[e == 1 and 1 or #q - 2], q[e == 1 and 3 or #q], 4, nil, 0
@@ -468,9 +466,9 @@ local function drawn(r)
     end
     local function ends(kind) return kind == 'round' and ROUND or kind == 'lights' and BLOCKS or 0 end
     local cut = { ends(r.first), total - ends(r.last) }
-    breathe()
+    breathe(#r.line / 40)
     for _, s in ipairs(stretches(r.line, gaps)) do
-        breathe()
+        breathe(#s.places / 25)
         local b, stops = {}, { s.from }
         local function stop(m) if m > s.from + 0.5 and m < s.to - 0.5 then stops[#stops + 1] = m end end
         if long1 > 1 then for k = 1, 7 do stop(long1 * k / 7) end end
@@ -504,7 +502,7 @@ local function drawn(r)
             if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
         end
         lamps(b, r, s, M, road, total, rails)
-        breathe()
+        breathe(10 + #b / 3)
         if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b, breathe) end
         if Roadside then Roadside.Stretch(file, r, s.from, s.to, M, b) end
         if Wear then
