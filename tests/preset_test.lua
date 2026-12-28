@@ -94,5 +94,21 @@ print = loud
 check(quiet and table.concat(lines, '\n'):find('WRONG SIZE: the map example is made for world_size 6144 and this world is 8192', 1, true), 'a world of another size than the map is drawn for is told')
 rawset(w, 'size', 6144)
 check(asked and #asked.flat == 5 and asked.flat[1][3] == 460 and #asked.rivers == 2 and asked.height == nil, 'example: the land is asked in numbers, level under its five towns')
+-- the banks of the roads: a Day8Core that knows the words gets them, an older one refuses them and gets the roads as they were
+for _, old in ipairs({ false, true }) do
+    Config.Preset, BankCover, lines = 'greatlake', nil, {}
+    local kinds, told = {}, 0
+    RegisterBridgeKind = function() end
+    RegisterRoadKind = function(name, profile, o)
+        for k in pairs(o) do if old and (k == 'rough' or k == 'banks') then error("RegisterRoadKind: '" .. k .. "' is not known") end end
+        kinds[name] = o
+    end
+    print = function(t) lines[#lines + 1] = tostring(t) end
+    local ok, why = pcall(dofile, folder .. '/world/land.lua')
+    print = loud
+    for _, l in ipairs(lines) do if l:find('straight banks', 1, true) then told = told + 1 end end
+    if old then check(ok and kinds.village and kinds.village.climb == 0.08 and kinds.village.rough == nil and not kinds.highway and BankCover == nil and told == 1, 'an older core: straight banks, the core\'s own highway, told once ' .. tostring(why))
+    else check(ok and kinds.highway.rough == 0.4 and kinds.provincial.rough == 0.4 and kinds.village.rough == 0.3 and kinds.highway.banks.stones and BankCover and told == 0, 'greatlake: its roads have banks like land ' .. tostring(why)) end
+end
 print(bad == 0 and 'ALL PASSED' or bad .. ' FAILED')
 os.exit(bad == 0 and 0 or 1)

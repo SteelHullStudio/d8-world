@@ -76,6 +76,14 @@ Presets['greatlake'] = {
             { x = 3081, z = 4431, radius = 260, kind = 'forest_countrytown' },
             { x = 4178, z = -1352, radius = 260, kind = 'countrytown' },
         },
+        -- The banks and cuttings of the roads. rough: 0 = straight slopes, up to 0.6 = like land, up and down and with a foot that wanders.
+        -- cover: stones on ground steeper than 1 : steep on slopes higher than high m, bare earth on a part of the rest, mud along water (wide m).
+        -- The banks of a road go 1 m up in 2 m at most, so steep stands just over 2. A kind of road can have its own: village = { rough = 0.2 }
+        banks = {
+            rough = 0.4,
+            cover = { stones = 0.4, steep = 2.3, high = 5, bare = 0.12, wet = 'dirt', wide = 2.5 },
+            village = { rough = 0.3, cover = { stones = 0.25, steep = 2.3, high = 5, bare = 0.08, wet = 'dirt', wide = 2 } },
+        },
         -- the roads as drawn; kinds in world/land.lua. One that ends 244 m beside a highway gets an exit there, see crossings
         roads = {
             { kind = 'highway', closed = true, points = { { -3686, -123 }, { -3932, 1229 }, { -3809, 2580 }, { -2703, 3502 }, { -1229, 3256 }, { 246, 3011 }, { 1720, 4116 }, { 3195, 3011 }, { 3342, 2089 }, { 3994, 369 }, { 4116, -1352 }, { 3686, -2765 }, { 2580, -3502 }, { 1229, -3686 }, { -123, -3072 }, { -1720, -3564 }, { -3011, -2703 }, { -3256, -1229 } } },

@@ -411,8 +411,8 @@ AddWorldStep('ground', function(w)
         end
         return line
     end
-    for _, r in ipairs(highways) do for _, e in ipairs(r.exits or {}) do w:shape{ line = lane(r, e, -40, LANE, 13), bed = 9, side = 2, blend = 4 } end end
-    for k = 1, 2 do for _, s in ipairs(shapes[k]) do w:shape(s) end end
+    for _, r in ipairs(highways) do for _, e in ipairs(r.exits or {}) do w:shape{ line = lane(r, e, -40, LANE, 13), bed = 9, side = 2, blend = 4, banks = BankCover } end end
+    for k = 1, 2 do for _, s in ipairs(shapes[k]) do s.banks = BankCover w:shape(s) end end      -- smooth slopes at an exit, with the same cover
     local done = {}
     for _, e in ipairs(shapes[3]) do
         local line = stretch(e.highway, e.m)
