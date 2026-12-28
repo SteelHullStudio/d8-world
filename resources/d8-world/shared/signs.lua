@@ -13,6 +13,8 @@ local C = {
     SpeedAfterTown = 130,               -- metres from where a road leaves a town
     SpeedEvery = 3000,                  -- and again after so many metres of open road
     PlaceBefore = 85,                   -- metres before the end in a town: the place name (the road narrows over the 70 m after it)
+    PlaceAtGate = 16,                   -- the same where the road goes on as it is in the town's own streets: at the way in, where the houses begin
+    Drawn = false,                      -- true: a town with a name in the drawing of the map (preset: drawing.towns, which the stations of a railway have too) gets that one
     Bend = 32, BendOver = 70,           -- degrees of turn within so many metres is a bend with a sign
     BendBefore = 110,                   -- metres before it
     AheadBefore = 160,                  -- a crossing with lights or a roundabout: metres before the end
@@ -210,7 +212,7 @@ end
 local function turn(a, b) local d = (b - a) % 360 if d > 180 then d = d - 360 end return d end
 
 --- What a road comes to at its first (1) or last end (2): 'town', 'lights', 'round' or nothing. A road that goes on as it is in a town's
--- own streets has no first or last there, but begins or ends says so.
+-- own streets has no first or last there, but begins or ends says so (atgate).
 local function comes(r, e)
     local town = r.begins
     if e == 2 then town = r.ends end
@@ -219,7 +221,36 @@ local function comes(r, e)
     return r.last
 end
 
--- the towns of a world: the ends of roads in a town, near together; every one gets a name
+--- How far before that end in a town its name stands.
+local function atgate(r, e)
+    local narrows = r.first
+    if e == 2 then narrows = r.last end
+    return narrows == 'town' and C.PlaceBefore or C.PlaceAtGate
+end
+
+--- Where roads come into our own streets: { x, z, town }, for the file GetWorldFile('streets'). Streets that touch are one town, however large it is.
+local function gates(streets)
+    local up, at, out = {}, {}, {}
+    local function root(i) while up[i] ~= i do up[i] = up[up[i]] i = up[i] end return i end
+    for i = 1, #streets do up[i] = i end
+    for i, s in ipairs(streets) do
+        for _, m in ipairs(s.mouths or {}) do if up[m.street] then up[root(m.street)] = root(i) end end
+        local c = s.curve or {}
+        for e = 1, s.closed and 0 or 2 do
+            local x, z, q = c[e == 1 and 1 or #c - 1], c[e == 1 and 2 or #c], s.first
+            if e == 2 then q = s.last end
+            for dx = -0.3, 0.3, 0.6 do for dz = -0.3, 0.3, 0.6 do        -- where it stops at the side of a square the next one begins
+                local key = floor(x + dx) * 65536 + floor(z + dz)
+                if at[key] then up[root(at[key])] = root(i) else at[key] = i end
+            end end
+            if q and q.gate then out[#out + 1] = { x, z, i } end
+        end
+    end
+    for _, g in ipairs(out) do g[3] = root(g[3]) end
+    return out
+end
+
+-- the towns of a world: the ends of roads in the same streets, or near together where the streets are those of the game; every one gets a name
 local plan
 local function towns(file)
     if plan then return plan end
@@ -229,12 +260,16 @@ local function towns(file)
         if comes(r, 1) == 'town' then ends[#ends + 1] = { l[1], l[3] } end
         if comes(r, 2) == 'town' then ends[#ends + 1] = { l[#l - 2], l[#l] } end
     end
-    local list = {}
+    local streets = GetWorldFile and GetWorldFile('streets')
+    local list, own = {}, streets and streets.streets and gates(streets.streets) or {}
     for _, e in ipairs(ends) do
         local found
-        for _, t in ipairs(list) do if (t.x - e[1]) ^ 2 + (t.z - e[2]) ^ 2 < 700 * 700 then found = t break end end
+        for _, g in ipairs(own) do if (g[1] - e[1]) ^ 2 + (g[2] - e[2]) ^ 2 < 20 * 20 then e.town = g[3] break end end
+        for _, t in ipairs(list) do
+            if e.town and t.town == e.town or not e.town and not t.town and (t.x - e[1]) ^ 2 + (t.z - e[2]) ^ 2 < 700 * 700 then found = t break end
+        end
         if found then found.n = found.n + 1 found.x, found.z = found.x + (e[1] - found.x) / found.n, found.z + (e[2] - found.z) / found.n
-        else list[#list + 1] = { x = e[1], z = e[2], n = 1 } end
+        else list[#list + 1] = { x = e[1], z = e[2], n = 1, town = e.town } end
     end
     table.sort(list, function(p, q) if p.x ~= q.x then return p.x < q.x end return p.z < q.z end)
     local used, names = {}, C.Names
@@ -244,7 +279,13 @@ local function towns(file)
         used[k] = true
         t.name = names[k + 1]
     end
-    plan = { towns = list }
+    local drawing = C.Drawn and WorldSettings and (WorldSettings(function() end) or {}).drawing
+    for _, t in ipairs(drawing and drawing.towns or {}) do
+        local best, d = nil, 900 * 900
+        for _, o in ipairs(t.name and list or {}) do local e = (o.x - t.x) ^ 2 + (o.z - t.z) ^ 2 if e < d then best, d = o, e end end
+        if best then best.name = t.name end
+    end
+    plan = { towns = list, gates = own }
     return plan
 end
 local function nearest(file, x, z, within)
@@ -254,6 +295,15 @@ local function nearest(file, x, z, within)
         if e < d then best, d = t, e end
     end
     return best
+end
+
+--- The town that a road comes into at x, z: that of the streets there, else the nearest.
+local function townat(file, x, z)
+    local p = towns(file)
+    for _, g in ipairs(p.gates) do if (g[1] - x) ^ 2 + (g[2] - z) ^ 2 < 20 * 20 then
+        for _, t in ipairs(p.towns) do if t.town == g[3] then return t end end
+    end end
+    return nearest(file, x, z, 900)
 end
 
 --- Every sign of a road, in road metres: { m, way, kind, ... }. Made once a road.
@@ -268,10 +318,10 @@ local function wanted(file, r)
         for e = 1, 2 do
             if comes(r, e) == 'town' then
                 local x, z = e == 1 and line[1] or line[#line - 2], e == 1 and line[3] or line[#line]
-                local t = nearest(file, x, z, 900)
+                local t = townat(file, x, z)
                 local into = e == 1 and -1 or 1
-                local m = e == 1 and C.PlaceBefore or total - C.PlaceBefore
-                if t and total > 2 * C.PlaceBefore + 60 then add({ m = m, way = into, kind = 'place', name = t.name, rank = 1 }) end
+                local before = atgate(r, e)
+                if t and total > 2 * before + 60 then add({ m = e == 1 and before or total - before, way = into, kind = 'place', name = t.name, rank = 1 }) end
                 local out_ = e == 1 and C.SpeedAfterTown or total - C.SpeedAfterTown
                 if total > 2 * C.SpeedAfterTown then add({ m = out_, way = -into, kind = 'speed', rank = 4 }) end
             end

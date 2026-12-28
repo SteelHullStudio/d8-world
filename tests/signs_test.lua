@@ -20,11 +20,12 @@ local file = { roads = {
     { kind = 'highway', line = straight(-3000, -2000, 3000, -2000, 20), exits = { { at = 2710, side = 1, way = -1, off = true }, { at = 3290, side = 1, way = 1, off = false } } },
     { kind = 'village', line = straight(1200, 1060, 1200, 3000, 10), first = 'town', last = 'town' },
     { kind = 'village', line = straight(1200, 3000, -400, 3000, 10), begins = 'town', last = 'lights' },
+    { kind = 'provincial', line = straight(-400, 5000, -200, 5000, 10), begins = 'town', ends = 'town' },
 } }
 file.roads[1].line[2] = 40
 
 local t = Signs.Towns(file)
-check(#t == 3, 'three towns, from the ends of roads in a town: ' .. #t)
+check(#t == 4, 'four towns, from the ends of roads in a town: ' .. #t)
 local names = {} for _, v in ipairs(t) do names[v.name] = true end
 check(#t == 0 or (function() local n = 0 for _ in pairs(names) do n = n + 1 end return n == #t end)(), 'every town has its own name')
 Signs.Towns(file)
@@ -46,7 +47,10 @@ local own = Signs.Of(file, file.roads[4])
 local o = kinds(own)
 check(o.place == 1 and o.speed and o.speed >= 1, ('a road into streets of our own: its place name and the speed after it (%s %s)'):format(tostring(o.place), tostring(o.speed)))
 check(o.zebra == 1 and o.ahead == 1, ('and nothing of the lights at its other end (%s %s)'):format(tostring(o.zebra), tostring(o.ahead)))
-for _, s in ipairs(own) do if s.kind == 'place' then check(s.way == -1 and s.m == Signs.Config.PlaceBefore, 'the place name looks at who comes into town') end end
+for _, s in ipairs(own) do if s.kind == 'place' then check(s.way == -1 and s.m == Signs.Config.PlaceAtGate, 'the place name looks at who comes into town, where the houses begin') end end
+for _, s in ipairs(p) do if s.kind == 'place' then check(s.way == -1 and s.m == Signs.Config.PlaceBefore, 'and before a road that narrows for a town') end end
+local short = Signs.Of(file, file.roads[5])
+check(kinds(short).place == 2 and short[1].m == 16 and short[2].m == 184, 'a road of 200 m between two gates has a name at both')
 
 local h = Signs.Of(file, file.roads[2])
 local gore = 0 for _, s in ipairs(h) do if s.kind == 'gore' then gore = gore + 1 end end
@@ -78,5 +82,25 @@ end
 local rows = Signs.Text('Hogeveen', 'w')
 check(#rows == 7 and #rows[1] == 8 * 6 - 1, 'a text of 8 letters is 47 cells wide and 7 high')
 for _, r in ipairs(Signs.Triangle('right')) do print('      ' .. r) end
+-- our own streets: ends of roads in streets that touch are one town with one name, and two towns near each other keep their own
+local wide = { roads = {
+    { kind = 'provincial', line = straight(0, -3000, 0, -900, 10), ends = 'town' }, { kind = 'provincial', line = straight(0, 900, 0, 3000, 10), begins = 'town' },
+    { kind = 'provincial', line = straight(300, 900, 3000, 900, 10), begins = 'town' },
+} }
+function GetWorldFile(name) return name == 'streets' and { streets = {
+    { kind = 'main', curve = { 0, -900, 0, 0 }, mouths = { { at = 100, side = 1, street = 3 } }, first = { gate = true } }, { kind = 'main', curve = { 0.01, 0, 0, 900 }, mouths = {}, last = { gate = true } },
+    { kind = 'lane', curve = { 0, -800, 60, -800 }, mouths = {} }, { kind = 'main', curve = { 300, 900, 300, 500 }, mouths = {}, first = { gate = true } },
+} } or nil end
+dofile(root .. '/shared/signs.lua')
+local two, at = Signs.Towns(wide), {}
+for i, r in ipairs(wide.roads) do for _, s in ipairs(Signs.Of(wide, r)) do if s.kind == 'place' then at[i] = s.name end end end
+check(#two == 2 and at[1] and at[1] == at[2] and at[3] and at[3] ~= at[1], ('%d towns; the same name 1800 m apart in one town (%s, %s), another one 300 m further (%s)'):format(#two, tostring(at[1]), tostring(at[2]), tostring(at[3])))
+GetWorldFile = nil
+-- the names of the drawing, when the owner wants the stations and the signs to say the same
+function WorldSettings() return { drawing = { towns = { { name = 'Weststad', x = 100, z = 40 }, { x = 1200, z = 3000 } } } } end
+Config = { Signs = { Drawn = true } }
+dofile(root .. '/shared/signs.lua')
+local drawn = {} for _, v in ipairs(Signs.Towns(file)) do drawn[v.name] = true end
+check(drawn.Weststad and #Signs.Towns(file) == 4, 'Drawn = true: a town with a name in the drawing has that one, the others one of the list')
 print(fails == 0 and 'ALL PASSED' or (fails .. ' FAILED'))
 os.exit(fails == 0 and 0 or 1)
