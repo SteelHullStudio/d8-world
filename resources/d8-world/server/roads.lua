@@ -9,7 +9,8 @@ if not file or (Config and Config.Roads == false) then return end
 if (file.version or 1) < 2 then print('the roads of this world were made by an older version of d8-world: they stay as they are painted') return end
 
 local sin, cos, rad, deg, sqrt, atan2 = math.sin, math.cos, math.rad, math.deg, math.sqrt, math.atan2 or math.atan
-local max, min, abs, ceil, floor = math.max, math.min, math.abs, math.ceil, math.floor
+local max, min, abs, ceil, floor, pi = math.max, math.min, math.abs, math.ceil, math.floor, math.pi
+local unpack = table.unpack or unpack
 local UP, LINE = 0.05, 0.062                -- metres the asphalt and the lines lie over the ground
 local NARROWS, STREET, PATH = 70, 9, 3      -- in front of a town: over so many metres, to a street so wide, with paths at most so wide beside it
 local ROUND, BLOCKS = 9.6, 7                -- metres a cycle path ends before a roundabout (at its own ring) and before traffic lights
@@ -20,6 +21,19 @@ local RAIL = 'game:Entities/OutdoorDecor/guardRailStraightLongPrefab.prefab'
 -- is off in the game's own model and lights 5 m, and the head with two arms (lightStreetLamp02Prefab) has a lamp in one of them only.
 local LAMP = 'game:Entities/Lighting/lightStreetLamp01Prefab.prefab'
 local SIGNAL = 'game:Entities/StreetSigns/trafficLightPrefab.prefab'
+-- Where the lamps stand (Config.Lamps; false: none): where people need light, never along a whole road through the land.
+local LIGHT = {
+    Village = 36, Exits = 46,       -- metres between two along a village road, in turns left and right, and along a highway at its exits (0: none)
+    Gate = 3,                       -- so many in a row where a provincial road comes into a town,
+    Arms = 2,                       -- and on every road that comes to a roundabout or to traffic lights (a slip road gets one of them),
+    Apart = 36,                     -- with so many metres between them
+    Ring = 4,                       -- round a roundabout
+    Corners = true,                 -- two at a crossing with traffic lights
+    Rails = true,                   -- one at both sides of a level crossing
+    High = 7, Away = 260,           -- metres to the lamp, and from how far players see it
+}
+if type(Config) == 'table' and type(Config.Lamps) == 'table' then for k, v in pairs(Config.Lamps) do LIGHT[k] = v end end
+local dark = type(Config) == 'table' and Config.Lamps == false
 
 local PROFILES = {                          -- from left to right
     highway = { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 }, { 'shoulder', 3 } },
@@ -54,6 +68,24 @@ local function thing(b, t) b.things = b.things or {} b.things[#b.things + 1] = t
 local function guard(b, g)
     local s = g.x > 0 and 1 or -1
     thing(b, { model = RAIL, x = g.x, x2 = g.x2, yaw = s * -90, from = g.from, to = g.to, away = 300 })     -- the beam on the side of the road, the posts behind it
+end
+--- Street lamps on poles of our own, x metres to the right, from metre `from` to `to`; way: the side their arm reaches to, -1 left or 1 right.
+local lamped = 0
+local function poles(b, x, way, from, to, every)
+    if dark or to < from then return end
+    every = max(1, every or 1)
+    b[#b + 1] = { material = 'metal', x = x, width = 0.16, top = LIGHT.High, height = LIGHT.High + 0.2, from = from, to = to, every = every, long = 0.16 }
+    thing(b, { model = LAMP, x = x, up = LIGHT.High, yaw = way < 0 and 0 or 180, from = from, to = to + 0.01, every = every, away = LIGHT.Away, lit = 'night' })
+    lamped = lamped + floor((to - from) / every + 0.001) + 1
+end
+--- So many of them in a row where a road comes to something at metre `stop`; way: 1 when that is at its end, -1 at its begin. first: metres before it.
+local function row(b, x, stop, way, first, n, from, to)
+    local a = stop - way * first
+    local c = a - way * (n - 1) * LIGHT.Apart
+    if a > c then a, c = c, a end
+    while a < from + 1 do a = a + LIGHT.Apart end           -- only what lies on this piece of the road
+    while c > to - 1 do c = c - LIGHT.Apart end
+    if n > 0 then poles(b, x, -1, a, c, LIGHT.Apart) end
 end
 --- What is left of m1 to m2 without the holes { { from, to }, ... }.
 local function without(m1, m2, holes, each)
@@ -175,6 +207,7 @@ function Look.slip(b, r, l)
     -- on the side of the highway the line begins where the two come apart
     paint(b, r.off and 2.7 or -2.7, 0.2, a, c) paint(b, r.off and -2.7 or 2.7, 0.2, r.off and 58 or a, r.off and c or l - 58)
     if r.finish then arrival(b, r.finish, l, 1, -3, 3, -3, 3) end
+    row(b, 4.4, r.finish and l or 0, r.finish and 1 or -1, 18, min(1, LIGHT.Arms), 0, l)     -- at the junction; behind the guard rail
 end
 function Look.main(b, r, l)
     local cut = r.finish == 'round' and l - ROUND or r.finish == 'lights' and l - BLOCKS or l
@@ -184,13 +217,21 @@ function Look.main(b, r, l)
         local function side(material, x1, x2, top) band(b, material, s > 0 and x1 or -x2, s > 0 and x2 or -x1, top, 0, cut) end
         side('red', 5, 7, UP) side('concrete', 4.86, 5, 0.075) side('concrete', 7, 8.2, 0.12)
     end
-    if r.finish then arrival(b, r.finish, l, 1, 0, 3.6, -4, 4) end
+    if r.finish then
+        arrival(b, r.finish, l, 1, 0, 3.6, -4, 4)
+        row(b, 4.58, l, 1, 18, LIGHT.Arms, 0, l)                    -- in the strip between the kerb and the cycle path
+    end
 end
 Look.lane = Look.main
 function Look.ring(b, r, l)
     band(b, 'asphalt', -3.7, 3.7, UP - 0.004, 0, l)
     -- the circle runs the way the traffic goes, so its middle is on the left: a red rim for long vehicles, then the kerb
     band(b, 'red', -5, -3.6, 0.1, 0, l) kerb(b, -5.1, 0, l, 1) paint(b, 3.3, 0.15, 0, l, 2, 0.7) paint(b, -3.4, 0.15, 0, l)
+    -- lamps between the roads that come here: the first halfway from the main road to the next
+    if LIGHT.Ring > 0 then
+        local step = l / LIGHT.Ring
+        poles(b, 4.6, -1, ((r.arm or 0) / (2 * pi) * l + step / 2) % step, l - 0.5, step)
+    end
 end
 function Look.cycle(b, r, l)
     band(b, 'red', -1.2, 1.2, UP + 0.008, 0, l) paint(b, -1.1, 0.1, 0, l, 1.5, 0.5) paint(b, 1.1, 0.1, 0, l, 1.5, 0.5)
@@ -287,7 +328,7 @@ local function corners(line, arms, ahead, cycles)
     local mx, y, mz = (line[1] + line[n - 2]) / 2, line[2], (line[3] + line[n]) / 2
     local h = atan2(line[n - 2] - line[1], line[n] - line[3])
     local fx, fz, rx, rz = sin(h), cos(h), cos(h), -sin(h)
-    local function along(points, wide, left)
+    local function along(points, wide, left, lamp)
         local p, l = {}, 0
         for i, v in ipairs(points) do
             local a, c = points[max(1, i - 1)], points[min(#points, i + 1)]
@@ -299,10 +340,11 @@ local function corners(line, arms, ahead, cycles)
         local b = {}
         band(b, 'asphalt', left and -0.1 or -2.2, left and 2.2 or 0.1, UP - 0.012, 0, l) kerb(b, 0, 0, l, left and 1 or -1)
         if left then band(b, 'concrete', -wide, -0.1, 0.12, 0, l) else band(b, 'concrete', 0.1, wide, 0.12, 0, l) end
+        if lamp and LIGHT.Corners then poles(b, left and -0.75 or 0.75, left and 1 or -1, l / 2, l / 2) end         -- on the pavement, over the crossing
         lay(p, b)
     end
     for _, f in ipairs({ -1, 1 }) do
-        if f > 0 and arms == 3 then along({ { ASIDE, -END }, { ASIDE, 0 }, { ASIDE, END } }, 1.9, true)      -- nothing ahead: straight on
+        if f > 0 and arms == 3 then along({ { ASIDE, -END }, { ASIDE, 0 }, { ASIDE, END } }, 1.9, true, true)      -- nothing ahead: straight on
         else
             for _, r in ipairs({ -1, 1 }) do
                 local points = { { f * BEGIN, r * SIDE } }
@@ -311,7 +353,7 @@ local function corners(line, arms, ahead, cycles)
                     points[#points + 1] = { f * (ASIDE + TURN - TURN * sin(a)), r * (SIDE + TURN - TURN * cos(a)) }
                 end
                 points[#points + 1] = { f * ASIDE, r * END }
-                along(points, f < 0 and 4 or ahead == 'provincial' and (cycles == r and 5.8 or 1.5) or 1.9, f * r > 0)
+                along(points, f < 0 and 4 or ahead == 'provincial' and (cycles == r and 5.8 or 1.5) or 1.9, f * r > 0, f == r)
             end
         end
     end
@@ -360,24 +402,32 @@ local function railway(line)
     return out
 end
 
---- Street lamps: along a village road on both sides in turns, along a highway at its exits: two arms on a pole in the median.
-local function lamps(b, r, s, M, road)
-    if Config and Config.Lamps == false then return end
+--- Street lamps on a piece of a drawn road: along a village road on both sides in turns, along a highway at its exits (two arms on a pole in the median), and on a
+--- provincial road only where it comes into a town, to a junction or to the railway: on the right of it, so the cycle path on the left has the light too.
+--- total: metres of the whole road; rails: the metres a level crossing lays.
+local function lamps(b, r, s, M, road, total, rails)
+    if dark then return end
     local long = M(s.to)
-    if r.kind == 'village' then
-        for side = -1, 1, 2 do
-            if long > 60 then
-                local from = side < 0 and 12 or 48
-                b[#b + 1] = { material = 'metal', x = side * 6.5, width = 0.16, top = 7, height = 7.2, from = from, to = long - 6, every = 72, long = 0.16 }
-                thing(b, { model = LAMP, x = side * 6.5, up = 7, yaw = side < 0 and 180 or 0, from = from, to = long - 6, every = 72, away = 260, lit = 'night' })
-            end
-        end
-    elseif r.kind == 'highway' and road.exits[1] then
+    if r.kind == 'village' and LIGHT.Village > 0 and long > 60 then
+        for side = -1, 1, 2 do poles(b, side * 6.5, -side, side < 0 and 12 or 12 + LIGHT.Village, long - 6, LIGHT.Village * 2) end
+    elseif r.kind == 'highway' and LIGHT.Exits > 0 and road.exits[1] then
         local a, c = long, 0
         for _, e in ipairs(road.exits) do a, c = min(a, e.at, e.at + e.way * file.lane), max(c, e.at, e.at + e.way * file.lane) end
         a, c = max(6, a - 100), min(long - 6, c + 100)
-        b[#b + 1] = { material = 'metal', x = 0, width = 0.2, top = 9, height = 8.2, from = a, to = c, every = 46, long = 0.2 }
-        for yaw = 0, 180, 180 do thing(b, { model = LAMP, x = 0, up = 9, yaw = yaw, from = a, to = c, every = 46, away = 420, lit = 'night' }) end
+        b[#b + 1] = { material = 'metal', x = 0, width = 0.2, top = 9, height = 8.2, from = a, to = c, every = LIGHT.Exits, long = 0.2 }
+        for yaw = 0, 180, 180 do thing(b, { model = LAMP, x = 0, up = 9, yaw = yaw, from = a, to = c, every = LIGHT.Exits, away = 420, lit = 'night' }) end
+        lamped = lamped + floor((c - a) / LIGHT.Exits) + 1
+    elseif r.kind == 'provincial' then
+        local function at(m) return m - s.from end          -- metres of the road to those of this piece, nearly: it climbs a little
+        for e = 1, 2 do
+            local town, what = r.begins, r.first
+            if e == 2 then town, what = r.ends, r.last end
+            local n = (what == 'round' or what == 'lights') and LIGHT.Arms or (what or town) == 'town' and LIGHT.Gate or 0
+            row(b, 6.6, e == 1 and at(0) or total - s.to < 0.5 and long or at(total), e == 1 and -1 or 1, (what == 'round' or what == 'lights') and 18 or 4, n, 0, long)
+        end
+        for _, g in ipairs(LIGHT.Rails and rails or {}) do
+            if abs(g[1] - s.to) < 1 then row(b, 6.6, long, 1, 1.2, 1, 0, long) elseif abs(g[2] - s.from) < 1 then row(b, 6.6, 0, -1, 1.2, 1, 0, long) end
+        end
     end
 end
 
@@ -385,6 +435,7 @@ end
 local function drawn(r)
     local profile, look = PROFILES[r.kind], Look[r.kind]
     local gaps, total = railway(r.line), 0
+    local rails = { unpack(gaps) }
     for i = 4, #r.line - 2, 3 do total = total + sqrt((r.line[i] - r.line[i - 3]) ^ 2 + (r.line[i + 2] - r.line[i - 1]) ^ 2) end
     local first, last = total, 0                                        -- the first and last bridge: it narrows behind them
     for _, b in ipairs(r.bridges or {}) do
@@ -435,7 +486,7 @@ local function drawn(r)
             local a, c = max(g.from, s.from, long1 > 1 and long1 + 2 or 0), min(g.to, s.to, long2 > 1 and total - long2 - 2 or total)
             if c - a > 6 then guard(b, { from = M(a), to = M(c), x = g.x, x2 = g.x2 }) end
         end
-        lamps(b, r, s, M, road)
+        lamps(b, r, s, M, road, total, rails)
         breathe()
         if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b, breathe) end
         if Roadside then Roadside.Stretch(file, r, s.from, s.to, M, b) end
@@ -467,7 +518,20 @@ local function drawn(r)
     end
 end
 
+--- From which side the main road comes to a roundabout: metres round its circle, as an angle from where that begins.
+local function arms(roads)
+    for _, r in ipairs(roads) do if r.kind == 'ring' then
+        local x, z, n = 0, 0, floor(#r.line / 3) - 1          -- its last place is the first again
+        for i = 1, n do x, z = x + r.line[i * 3 - 2] / n, z + r.line[i * 3] / n end
+        for _, m in ipairs(roads) do if m.kind == 'main' and m.finish == 'round' then
+            local dx, dz = m.line[#m.line - 2] - x, m.line[#m.line] - z
+            if dx * dx + dz * dz < 900 then r.arm = -atan2(dx, dz) % (2 * pi) end        -- the circle begins in the north and runs anticlockwise
+        end end
+    end end
+end
+
 CreateThread(function()
+    arms(file.roads or {})
     for i, r in ipairs(file.roads or {}) do
         local ok, wrong = true, nil
         if PROFILES[r.kind] then drawn(r)
@@ -503,5 +567,5 @@ CreateThread(function()
         if not ok then print(('road %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
         breathe()
     end
-    print(('%.1f km of road with a model: %d pieces of road, %d parts, %d signs'):format(metres / 1000, laid, count, signs))
+    print(('%.1f km of road with a model: %d pieces of road, %d parts, %d signs, %d lamps'):format(metres / 1000, laid, count, signs, lamped))
 end)

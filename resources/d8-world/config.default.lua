@@ -28,8 +28,10 @@ Config = {
 
     -- The smooth models of drawn roads (asphalt, lines, kerbs, cycle paths, guard rails, lights). false: only the ground.
     Roads = true,
-    -- Street lamps along village roads and at the exits of highways.
-    Lamps = true,
+    -- Street lamps where people need light. false: none. Village and Exits = metres between two along village roads and at the exits of highways (0: none).
+    -- On a provincial road only at its ends: Gate = so many before a town, Arms = before a roundabout or traffic lights, Apart = metres between two of those.
+    -- Ring = so many round a roundabout, Corners and Rails = true for those at traffic lights and at level crossings.
+    Lamps = { Village = 36, Exits = 46, Gate = 3, Arms = 2, Apart = 36, Ring = 4, Corners = true, Rails = true },
 
     -- Wrecks of the game along the drawn roads, when the world is made (world/wrecks.lua): blocks that players loot and break. false: none.
     -- Wild and Town = metres of road a side for one wreck, InLane = how many of them stand in the outer lane, Jam = before highway bridges.
