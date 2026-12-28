@@ -256,19 +256,41 @@ AddWorldStep('ground', function(w)
         end
     end
 
-    -- at the yard where a lane ends: a light beside it, and where no house looks down the lane something to end on
-    for _, st in ipairs(rules.yard and all or {}) do for n = 1, 2 do
-        local e = n == 1 and st.first or n == 2 and st.last
+    -- where a street goes nowhere: what the kind of its end asks for (shared/streets.lua: ends, chosen in world/ends.lua), and a light beside it
+    for _, st in ipairs(rules.yard and all or {}) do for _, e in ipairs{ st.first or false, st.last or false } do
         if e and e.yard then
-            local x, z, h = Street.At(st.line, n == 1 and 0 or st.line.length)
-            if n == 1 then h = h + pi end
-            local ox, oz, turn = sin(h), cos(h), random() < 0.5 and 1 or -1
-            local function Some(list) for _, t in ipairs(list or {}) do
-                local a, b = x + ox * t[2] + oz * t[3] * turn, z + oz * t[2] - ox * t[3] * turn
-                if Free(a, b, 0.8, 1) and not OnWay(a, b, st) then Set(t[1], a, b, h + pi) end
+            local kind, hand = Street.End(e), e.hand or 1
+            local x, z, h = Street.Beyond(st, e, 0, 0)
+            local till = e.long and not e.door and e.long - 0.6 or 1e9        -- a street lies there: nothing on its pavement
+            --- A list of things from a place, for who comes there that way.
+            local function Some(list, x, z, h) for _, t in ipairs(list or {}) do
+                if t[2] < till and (not t[5] or random() < t[5]) then
+                    local a, b = x + sin(h) * t[2] + cos(h) * t[3] * hand, z + cos(h) * t[2] - sin(h) * t[3] * hand
+                    local long = (things[t[1]] or {}).long
+                    local askew = abs((h * DEG + 45) % 90 - 45)
+                    if Free(a, b, long and 1.2 or 0.6, 0) and not OnWay(a, b, st) and (not long or askew < 9 or askew > 36) then Set(t[1], a, b, h + pi + (t[4] or 0) / DEG * hand) end
+                end
             end end
-            Some(rules.yard.beside)
-            if Free(x + ox * 10, z + oz * 10, 2.5, 0) then Some(rules.yard.behind) end
+            -- fences and hedges: on whole metres and square to the world, with an opening where the bricks or a path go on; none of those: closed
+            local q = floor(h / (pi / 2) + 0.5) * pi / 2
+            local ox, oz = floor(sin(q) + 0.5), floor(cos(q) + 0.5)
+            local open = e.path or (e.long or 0) > 5.05
+            for _, r in ipairs(kind.rows or {}) do if r[2] < till then
+                local bx, bz = Street.Beyond(st, e, r[2], 0)
+                local base, side = ox ~= 0 and bz or bx, r[5] and r[5] * hand
+                for m = floor(base - r[4]), floor(base + r[4]) do
+                    local a = m + 0.5 - base
+                    local right = (ox ~= 0 and -ox or oz) * a           -- metres to the right of who drives out
+                    local off = side and right * side or abs(a)
+                    if off > (not open and not side and -1 or r[3]) and off <= r[4] then
+                        local px, pz = ox ~= 0 and floor(bx) + 0.5 or m + 0.5, ox ~= 0 and m + 0.5 or floor(bz) + 0.5
+                        if Free(px, pz, 0.3, 0) and not OnWay(px, pz, st) then Set(r[1], px, pz, q) end
+                    end
+                end
+            end end
+            Some(kind.things, x, z, h)
+            Some(kind.beside or rules.yard.beside, x, z, h)
+            if e.goal then local c = e.path Some(kind.goal, c[7], c[8], math.atan2(c[7] - c[5], c[8] - c[6])) end
         end
     end end
 

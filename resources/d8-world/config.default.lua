@@ -37,6 +37,11 @@ Config = {
     -- The middle of every roundabout gets something else, when the world is made (world/traffic_islands.lua): an old oak, a cart, a memorial, a stranded bus. false: nothing.
     -- Hill = false: no mounds. Pieces: a name with false is never used; one of your own is { hill, flat, { block, metres to the right, metres ahead, degrees, metres up }, ... }.
     Rounds = { Hill = true, Pieces = {} },
+
+    -- Our own streets in towns (streets = 'own'): what you want otherwise than shared/streets.lua has it, in the same form and laid over it field by field. This one, for
+    -- instance, ends no street in a turning circle or a farm track, and more of them at posts with a path for bicycles:
+    -- Streets = { ends = { circle = false, track = false, posts = { often = 12 } } },
+    Streets = {},
     -- Wrecks of the game along the drawn roads, when the world is made (world/wrecks.lua): blocks that players loot and break. false: none.
     -- Wild and Town = metres of road a side for one wreck, InLane = how many of them stand in the outer lane, Jam = before highway bridges.
     Wrecks = { Wild = 650, Town = 140, InLane = 0.08, Jam = { Long = 90, Every = 7, Fill = 0.6, Lane = 0.2, Bridge = 100 }, Lorry = true, Bits = 1.4 },

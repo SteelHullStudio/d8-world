@@ -76,12 +76,56 @@ StreetRules = {
         car = { blocks = { { 'cntSedan01RandomHelper', 5 }, { 'cntMinivan01RandomHelper', 2 }, { 'cntSUV01RandomHelper', 1 }, { 'cntCar03SedanDamage1RandomHelper', 2 }, { 'cntCar03SedanDamage2RandomHelper', 2 } }, long = 5.5 },
         wreck = { blocks = { { 'cntSedan01RandomHelper', 3 }, { 'cntCar03SedanDamage2RandomHelper', 3 }, { 'cntPickupTruck01RandomHelper', 1 }, { 'cntPoliceCar01', 1 }, { 'cntBusShuttleRandomHelper', 1 } }, long = 6 },
         litter = { blocks = { 'cntStreetRandomLootHelper' } },
+        hedge = { blocks = { forest = { 'plantHedge' }, desert = { 'plantHedgeDead' }, snow = { 'plantHedgeSnow' }, burnt_forest = { 'plantHedgeDead' }, wasteland = { 'plantHedgeDead' } } },
+        picket = { blocks = { { 'woodShapes:fencePicketFull', 12 }, 'woodShapes:fencePicketBroken01', 'woodShapes:fencePicketBroken03' }, front = 0 },
+        rail = { blocks = { { 'woodShapes:fence', 14 }, 'woodShapes:fenceBroken1', 'woodShapes:fenceBroken2' }, front = 0 },
+        gate = { blocks = { 'metalRailing' }, front = 0 },
+        planter = { blocks = { 'planter' } },
+        rock = { blocks = { 'rock01', 'rock05', 'rock06', 'rock07' } },
+        picnic = { blocks = { 'decoPicnicTable' } },
+        hay = { blocks = { 'hayBaleRound' }, wide = 2 },
+        tractor = { blocks = { 'tractorRed' }, long = 4 },
     },
     mouths = 'bollard',         -- one at each side where a street comes out on another, so nobody cuts the corner; false: none
     -- Round the green in the middle of a town, and round those of the courts: how many
     green = { main = { tree = 7, bench = 4, bin = 2, bicycle = 3, bollard = 26 }, court = { tree = 3, bench = 1, bin = 1 } },
-    -- At the yard where a lane ends: beside is always there, behind only where no house looks down the lane. { which, metres beyond the end, metres to the right }; false: nothing
-    yard = { beside = { { 'lamp', 2.5, 6 } }, behind = { { 'bench', 6.6, 0 }, { 'tree', 7.6, -4 }, { 'tree', 7.6, 4 }, { 'bin', 6.4, 2.5 } } },
+    -- Where a street goes nowhere it ends at a yard of bricks, 10 metres wide and 5 deep. beside: what stands at every one, { which, metres beyond the end, metres to the right };
+    -- house, street: so many metres behind it a house or another street still counts as right behind it; reach: the longest path to another street; steep: metres such a path may
+    -- climb in one; apart: ends nearer to each other than that never look the same. false: nothing stands at any of them, whatever its kind
+    yard = { beside = { { 'lamp', 2.5, 6 } }, house = 16, street = 12, reach = 90, steep = 0.25, apart = 250 },
+    -- What becomes of such an end: one of these, by what lies behind it, and another one than its neighbours have. Take one out with false, change it, or add your own.
+    -- (Chosen when a world is made, in world/ends.lua; its bricks are laid at every start.) Metres: first beyond the end of the street, then to the right as you drive out there;
+    -- half of the ends are the other way round.
+    --   behind     what it is for: 'house' (a house right behind it), 'street' (another street near enough for a path) or 'field' (open ground); or a list of them
+    --   often      how often it is taken, next to the others (1). districts: only in these parts of a town
+    --   circle     { radius, green middle } of a turning circle, in the place of the yard
+    --   parking    a place to park at one side of the yard, so many metres wide
+    --   drive      { metres wide, what of } from the yard on to the house or the street right behind it; what of: one of those in look below
+    --   path       { metres wide, from, to metres long, 'gravel' or 'dirt' } into the field, or to a street that can be reached. track: the same for a tractor, with grass in the middle
+    --   rows       { which, metres beyond the end, from, to metres away from its middle, side }: a fence or a hedge across it, at both sides or only at one (1 right, -1 left).
+    --              Only where the street lies square to the world, as blocks do
+    --   things     { which, beyond, to the right, degrees it is turned (0: it looks to the street), how likely (1) }. goal: the same, from where its path or track stops in the field
+    --   beside     in the place of the one of yard
+    ends = {
+        -- a house looks down the street
+        garden = { behind = 'house', often = 3, drive = { 1.6, 'pavement' }, rows = { { 'hedge', 5.6, 0.9, 5.4 } } },
+        picket = { behind = 'house', often = 2, drive = { 4, 'brick' }, rows = { { 'picket', 5.6, 2.1, 5.4 } }, things = { { 'bin', 4.4, -4.4 } } },
+        farm = { behind = 'house', often = 2, districts = { 'rural', 'countryresidential' }, drive = { 4, 'brick' }, rows = { { 'rail', 5.6, 2.1, 7.4 } }, things = { { 'hay', 4.2, 3.6, 0, 0.6 } } },
+        bay = { behind = 'house', often = 3, drive = { 4, 'brick' }, parking = 2.6, things = { { 'car', 2.4, 3.7, 0, 0.7 }, { 'planter', 4.4, -4.4 }, { 'bicycle', 1.5, -4.4, 90, 0.6 } } },
+        planters = { behind = 'house', often = 2, drive = { 4, 'brick' }, things = { { 'planter', 4.4, -2.8 }, { 'planter', 4.4, 2.8 }, { 'bench', 4.4, -4.4 } } },
+        trees = { behind = 'house', often = 2, drive = { 1.6, 'pavement' }, things = { { 'tree', 6.3, -4 }, { 'tree', 6.3, 4 }, { 'bench', 5.6, 2.3 }, { 'bin', 5.6, -2 } } },
+        -- another street close by: on foot or by bicycle you get there, by car you do not
+        posts = { behind = { 'street', 'field' }, often = 3, drive = { 2.4, 'cycle' }, path = { 2, 20, 45, 'gravel' }, rows = { { 'hedge', 5.6, 1.6, 5.4 } },
+            things = { { 'bollard', 4.4, -1.5 }, { 'bollard', 4.4, 0 }, { 'bollard', 4.4, 1.5 } }, goal = { { 'bench', 1.5, 0 }, { 'tree', 3, -2.5 }, { 'bin', 1.5, 2 } } },
+        chicane = { behind = { 'street', 'field' }, often = 2, drive = { 2.4, 'cycle' }, path = { 2, 20, 45, 'gravel' },
+            rows = { { 'gate', 5.6, -0.6, 1.6, 1 }, { 'gate', 7.2, -0.6, 1.6, -1 }, { 'rail', 5.6, 1.6, 5.4 } }, goal = { { 'picnic', 3, 0 }, { 'tree', 4, 3.5 } } },
+        -- open ground
+        circle = { behind = { 'field', 'house' }, often = 3, circle = { 6.5, 2.5 }, drive = { 4, 'brick' }, things = { { 'tree', 6, 0 } }, beside = { { 'lamp', 2.2, 7.2 } } },
+        gate = { behind = 'field', often = 2, track = { 3, 10, 25, 'dirt' }, rows = { { 'gate', 5.6, -1, 2.1 }, { 'rail', 5.6, 2.1, 7.4 } } },
+        track = { behind = 'field', often = 2, districts = { 'rural', 'countryresidential', 'countrytown' }, track = { 3, 30, 70, 'dirt' }, things = { { 'rock', 5.9, -2.9 }, { 'rock', 5.9, 2.9 } },
+            goal = { { 'hay', 2, 2.5 }, { 'hay', 4.5, -1.5, 90 }, { 'tractor', 0, -4, 0, 0.4 } } },
+        rest = { behind = 'field', things = { { 'bench', 6.6, 0 }, { 'tree', 7.6, -4 }, { 'tree', 7.6, 4 }, { 'bin', 6.4, 2.5 } } },
+    },
     -- Parts of the game; false: none
     stop = 'part_bus_stop_01',
     sign = true,        -- a blue sign where a road comes into a town, in a world without road signs (those have the name on it: shared/signs.lua)
@@ -220,6 +264,28 @@ function Street.At(line, s)
     local turn = H[b] - h
     if turn > pi then turn = turn - 2 * pi elseif turn < -pi then turn = turn + 2 * pi end
     return x + (X[b] - x) * t, z + (Z[b] - z) * t, h + turn * t, a
+end
+--- A place beyond an end of a street that goes nowhere: t metres past it and a metres to the right of who drives out there. Gives x, z and that way (radians).
+function Street.Beyond(st, e, t, a)
+    local x, z, h = Street.At(st.line, e.way > 0 and -t or st.line.length + t)
+    if e.way > 0 then h = h + pi end
+    return x + cos(h) * a, z - sin(h) * a, h
+end
+local NOTHING = {}
+--- What such an end is like: the rules of its kind. A yard and no more where it has none, or one the owner took out since.
+function Street.End(e) return e.kind and (Street.Rules().ends or NOTHING)[e.kind] or NOTHING end
+--- How far its bricks go, in metres beyond the end of the street.
+function Street.Deep(e)
+    local ring = Street.End(e).circle
+    return ring and 2 * ring[1] - 0.5 or max(5, e.long or 5)
+end
+--- How far all of a kind goes with what stands there, but for a path: metres beyond the end, and to both sides.
+function Street.Room(kind)
+    local deep, half = 5, 5
+    if kind.circle then deep, half = 2 * kind.circle[1] - 0.5, kind.circle[1] end
+    for _, r in ipairs(kind.rows or NOTHING) do deep, half = max(deep, r[2] + 0.7), max(half, r[4]) end
+    for _, t in ipairs(kind.things or NOTHING) do deep, half = max(deep, t[2] + 0.7), max(half, abs(t[3]) + 0.5) end
+    return deep, half
 end
 --- What lies at one side of a street (1: right, -1: left), metres away from the middle of its lanes. low: all that lies as deep as the lanes; inner: that without
 --- places to park, which stop before a corner; beside: the pavement lies right beside it. bands: what Street.Bands gave.

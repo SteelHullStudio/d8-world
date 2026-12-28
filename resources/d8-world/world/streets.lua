@@ -433,9 +433,8 @@ local function Plan(w, town, laid, streets, greens)
         for name, s in pairs{ first = 0, last = l.length } do
             if st[name] and st[name].yard then
                 local x, z, h = Street.At(l, s)
-                if s == 0 then h = h + pi end
-                local ox, oz = sin(h), cos(h)
-                for q = -5, 5, 5 do for p = 0, 5, 5 do Point(x + ox * p + oz * q, z + oz * p - ox * q) end end
+                local way, c, d = s == 0 and -1 or 1, cos(h), sin(h)
+                for _, q in ipairs{ min(-5, k.left), 0, max(5, k.right) } do for p = 0, 5, 5 do Point(x + d * p * way + c * q, z + c * p * way - d * q) end end
             end
         end
     end
@@ -592,10 +591,10 @@ local function Plots(plan, streets)
                 way, from = now, n
             end
         end
-        for _, e in ipairs{ st.first or false, st.last or false } do       -- a yard at its end: a house looks down the street
-            if e and e.yard then
-                local x, z, h = Street.At(l, e == st.last and l.length or 0)
-                if e ~= st.last then h = h + pi end
+        for _, e2 in ipairs{ st.first or false, st.last or false } do      -- a yard at its end: a house looks down the street
+            if e2 and e2.yard then
+                local x, z, h = Street.At(l, e2 == st.last and l.length or 0)
+                if e2 ~= st.last then h = h + pi end
                 local ox, oz = sin(h), cos(h)
                 local across = abs(ox) > abs(oz)
                 if max(abs(ox), abs(oz)) >= least then
@@ -603,7 +602,7 @@ local function Plots(plan, streets)
                     -- ten metres right across the end of the street
                     local u, e, lean = across and z + oz * 5 or x + ox * 5, (across and x + ox * 5 or z + oz * 5) * r.sign, across and -oz / ox * r.sign or -ox / oz * r.sign
                     local half = 5 * (across and abs(ox) or abs(oz))
-                    r.base, r.hi, r.yard, r.far = ceil(u - half) - 1, floor(u + half) - ceil(u - half) + 1, true, r.far - 200
+                    r.base, r.hi, r.yard, r.far = ceil(u - half) - 1, floor(u + half) - ceil(u - half) + 1, e2, r.far - 200
                     for q = 1, r.hi do r.v[q] = e + (r.base + q - u) * lean end
                 end
             end
@@ -716,6 +715,7 @@ local function Plots(plan, streets)
                                     home.plots[#home.plots + 1] = { x = x, z = z, size = wide, front = r.front, tags = size.tags }
                                     home.count[wide] = (home.count[wide] or 0) + 1
                                     made = made + 1
+                                    if r.yard then r.yard.door = true end          -- its front looks down the street
                                     local p = { x, z, x + wide, z + wide }
                                     for a = floor(x / 50), floor((x + wide) / 50) do for b = floor(z / 50), floor((z + wide) / 50) do
                                         local list = taken[a * 65536 + b]
@@ -775,6 +775,24 @@ end
 local all, green        -- the streets, for the step 'ground'
 local function Round(v) return floor(v * 100 + 0.5) / 100 end
 
+--- The file for the server: only what cannot be worked out again.
+local function Save(w)
+    local out = { version = 1, lower = Street.Rules().lower, streets = {}, greens = {} }
+    for i, st in ipairs(all) do
+        local s = { kind = st.kind, y = st.y, closed = st.closed, curve = {}, mouths = {} }
+        for k = 1, #st.curve do s.curve[k] = Round(st.curve[k]) end
+        for k, m in ipairs(st.mouths) do s.mouths[k] = { at = Round(m.at), side = m.side, street = m.street, over = m.over } end
+        for _, name in ipairs{ 'first', 'last' } do
+            local e = st[name]
+            s[name] = e and { on = e.on, at = e.at and Round(e.at), side = e.side, over = e.over, into = e.into, turn = e.turn, yard = e.yard, road = e.road, gate = e.gate, out = e.out, y = e.y and Round(e.y),
+                door = e.door, kind = e.kind, hand = e.hand, long = e.long, path = e.path, goal = e.goal } or nil
+        end
+        out.streets[i] = s
+    end
+    for i, g in ipairs(green) do out.greens[i] = { x = Round(g.x), z = Round(g.z), long = Round(g.long), wide = Round(g.wide), nx = Round(g.nx), nz = Round(g.nz), main = g.main } end
+    w:save('streets', out)
+end
+
 local good, why = pcall(AddWorldStep, 'towns', function(w)
     all, green = {}, {}
     local laid, plots, squares = w:laid(), 0, 0
@@ -786,20 +804,7 @@ local good, why = pcall(AddWorldStep, 'towns', function(w)
             for _, q in ipairs(town.squares) do w:tile{ x = q.x, z = q.z, plots = q.plots, parts = q.parts } squares = squares + 1 end
         end
     end
-    -- the file for the server: only what cannot be worked out again
-    local out = { version = 1, lower = Street.Rules().lower, streets = {}, greens = {} }
-    for i, st in ipairs(all) do
-        local s = { kind = st.kind, y = st.y, closed = st.closed, curve = {}, mouths = {} }
-        for k = 1, #st.curve do s.curve[k] = Round(st.curve[k]) end
-        for k, m in ipairs(st.mouths) do s.mouths[k] = { at = Round(m.at), side = m.side, street = m.street, over = m.over } end
-        for _, name in ipairs{ 'first', 'last' } do
-            local e = st[name]
-            s[name] = e and { on = e.on, at = e.at and Round(e.at), side = e.side, over = e.over, into = e.into, turn = e.turn, yard = e.yard, road = e.road, gate = e.gate, out = e.out, y = e.y and Round(e.y) } or nil
-        end
-        out.streets[i] = s
-    end
-    for i, g in ipairs(green) do out.greens[i] = { x = Round(g.x), z = Round(g.z), long = Round(g.long), wide = Round(g.wide), nx = Round(g.nx), nz = Round(g.nz), main = g.main } end
-    w:save('streets', out)
+    Save(w)
     local long = 0
     for _, st in ipairs(all) do long = long + st.line.length end
     print(('streets: %d in %d squares, %.1f km, %d plots'):format(#all, squares, long / 1000, plots))
@@ -814,6 +819,7 @@ function Street.Plan(w)
         all, green = file.streets, file.greens
         Street.Ready(all)
     end
+    if Street.Decide and Street.Decide(w, all, green) then Save(w) end         -- how those end that go nowhere (world/ends.lua)
     return all, green
 end
 
@@ -832,20 +838,32 @@ AddWorldStep('ground', function(w)
     end end
     for _, st in ipairs(all) do
         local l, k = st.line, st.k
-        local first = st.first and (st.first.yard and -5 or st.first.reach) or 0
-        local last = l.length - (st.last and (st.last.yard and -5 or st.last.reach) or 0)
+        local first = st.first and (st.first.yard and -Street.Deep(st.first) or st.first.reach) or 0
+        local last = l.length - (st.last and (st.last.yard and -Street.Deep(st.last) or st.last.reach) or 0)
         -- everything but the strips with trees: those stay the grass that was there, a little of it under the kerbs
         local from = k.left
         local function Bed(left, right, beside) Clear(Street.Places(l, first, last, (left + right) / 2, st.y), right - left, beside) end
         for _, p in ipairs(k) do if p[1] == 'trees' then Bed(from, p[2] + 0.3, 0) from = p[3] - 0.3 end end
         Bed(from, k.right, from == k.left and 2 or 0)
-        for name, s in pairs{ first = 0, last = l.length } do       -- the yard at its end is wider than the street
-            if st[name] and st[name].yard then
-                local x, z, h = Street.At(l, s)
-                if s == 0 then h = h + pi end
-                Clear({ x, st.y, z, x + sin(h) * 5, st.y, z + cos(h) * 5 }, 10, 2)
+        for _, e in ipairs{ st.first or false, st.last or false } do if e and e.yard then       -- where it ends it is wider, and a path may go on from there
+            local kind = Street.End(e)
+            local deep, half = Street.Room(kind)
+            local x, z = Street.Beyond(st, e, 0, 0)
+            local x2, z2 = Street.Beyond(st, e, deep, 0)
+            Clear({ x, st.y, z, x2, st.y, z2 }, 2 * half, 2)
+            local way = e.path and (kind.path or kind.track)
+            if way then
+                local curve = Street.Line(e.path, 2)
+                local line, wide = Street.Places(curve, 0, curve.length, 0, st.y), way[1]
+                Clear(line, wide + 0.5, 1.5)
+                local strips = kind.path and { { surface = way[4], x = 0, width = wide, from = 0, to = curve.length } }
+                    or { { surface = way[4], x = 0.5 - wide / 2, width = 1, from = 0, to = curve.length }, { surface = way[4], x = wide / 2 - 0.5, width = 1, from = 0, to = curve.length } }
+                if not pcall(w.paint, w, { line = line, strips = strips }) then          -- bare earth is there from Day8Core 0.7.257
+                    for _, p in ipairs(strips) do p.surface = 'gravel' end
+                    w:paint{ line = line, strips = strips }
+                end
             end
-        end
+        end end
         if from ~= k.left then Clear(Street.Places(l, first, last, (k.left + k.right) / 2, st.y), 0, (k.right - k.left) / 2 + 2) end
         -- the same height all along it, but for a way in and the end of a street without kerbs
         local e1, e2 = st.first or {}, st.last or {}

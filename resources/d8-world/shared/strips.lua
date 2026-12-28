@@ -118,13 +118,56 @@ local function Crossed(A, m)
     return out
 end
 
+--- Half the width of a round with n corners, one of them on its axis, so many metres from its middle along that axis.
+local function Round(radius, n, d)
+    d = abs(d)
+    if d >= radius then return 0 end
+    local a = 2 * pi / n
+    local i = floor(math.acos(d / radius) / a)
+    local d1, w1, d2, w2 = radius * cos(i * a), radius * sin(i * a), radius * cos(i * a + a), radius * sin(i * a + a)
+    return w1 + (w2 - w1) * (d1 - d) / (d1 - d2)
+end
+--- The bricks where a street goes nowhere, by the kind of its end (Street.End). End(material, x1, x2, top, t1, t2, x3, x4): t is in metres of the street, so below 0 beyond it.
+local function Yard(e, k, End)
+    local kind, top, x1, x2 = Street.End(e), k.low and FLAT + lower - 0.004 or FLAT - 0.004, -5, 5
+    if e.kind ~= nil then x1, x2 = min(x1, k.left), max(x2, k.right) end           -- as wide as its street (a world of before has houses nearer to it)
+    if k.low and e.kind ~= nil then         -- up from the lanes in low steps, as the slanted stones in front of a pavement
+        for i = 1, 2 do End(EDGE, -k.side[-1].low, k.side[1].low, top + (UP - top) * i / 3, 0.3 + 0.2 * i, 0.5 + 0.2 * i) end
+    end
+    local right = -e.way * (e.hand or 1)            -- which side of the line is the right hand of who drives out
+    if kind.circle then
+        local radius, green = kind.circle[1], kind.circle[2] or 0
+        local middle, cuts = 0.5 - radius, {}
+        for n, r in pairs{ [16] = radius, [8] = green } do for i = 0, n / 2 do cuts[#cuts + 1] = r * cos(2 * pi * i / n) end end
+        table.sort(cuts)
+        local d1 = cuts[1]
+        for i = 2, #cuts do
+            local d2 = cuts[i]
+            if d2 - d1 > 0.06 and (i == #cuts or cuts[#cuts] - d2 > 0.06) or i == #cuts then
+                local w1, w2, v1, v2 = Round(radius, 16, d1), Round(radius, 16, d2), Round(green, 8, d1), Round(green, 8, d2)
+                if max(v1, v2) < 0.05 then End(BRICK, -w1, w1, top, middle + d1, middle + d2, -w2, w2)
+                else
+                    End(BRICK, v1, w1, top, middle + d1, middle + d2, v2, w2)
+                    End(BRICK, -w1, -v1, top, middle + d1, middle + d2, -w2, -v2)
+                end
+                d1 = d2
+            end
+        end
+        return
+    end
+    local bay = kind.parking or 0
+    End(BRICK, right > 0 and x1 or x1 + bay, right > 0 and x2 - bay or x2, top, -5, 0.5)        -- a plot may begin half a metre from the end of the street
+    if bay > 0 then End(PARK, right > 0 and x2 - bay or x1, right > 0 and x2 or x1 + bay, top, -5, 0.5) end
+    if kind.drive and (e.long or 0) > 5.05 then End(kind.drive[2] or BRICK, -kind.drive[1] / 2, kind.drive[1] / 2, top, -e.long, -5) end
+end
+
 local function Own(st)
     local k, l, long, b = st.k, st.line, st.line.length, {}
     local ends = st.closed and {} or { st.first or NONE, st.last or NONE }
     local top, made, under = k.flat and FLAT or UP, Lanes(k), 0.0015 * (4 - min(4, k.rank))       -- where two pavements overlap the lower street lies a little lower
     local begin, finish = 0, long
     for i, e in ipairs(ends) do
-        local t = e.corner and min(e.corner[-1].t0, e.corner[1].t0) - 0.3 or e.yard and -5 or e.reach
+        local t = e.corner and min(e.corner[-1].t0, e.corner[1].t0) - 0.3 or e.yard and -Street.Deep(e) or e.reach
         if i == 1 then begin = t else finish = long - t end
     end
     --- In metres along the street, and in metres t of one of its ends; q (-1 left, 1 right) with metres away from the middle.
@@ -153,7 +196,7 @@ local function Own(st)
         lanes[i], reds[i], dashes[i] = e.start, e.start, e.start + 2
         Both(kerbs, e.start) Both(walks, e.start)
         if e.yard then
-            End(e, BRICK, -5, 5, k.low and FLAT + lower - 0.004 or FLAT - 0.004, -5, 0.5)            -- a plot may begin half a metre from the end of the lane
+            Yard(e, k, function(...) End(e, ...) end)
         elseif e.over then
             lanes[i], reds[i] = e.reach, e.trim
             Both(kerbs, e.trim - 0.03) Both(walks, e.reach)

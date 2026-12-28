@@ -1,95 +1,18 @@
 -- luajit tests/streets_test.lua resources/d8-world: the streets of made-up towns, with a stand-in for the world step. They meet, square to each other; from every way
 -- into a town you get to every other; houses stand beside the streets and not on them, nor on each other; what stands along a street keeps off its lanes and its cycle
--- path; a lane ends at a front door, or at trees and a bench; every line runs on without a kink in its height, and no two
+-- path; every line runs on without a kink in its height, and no two
 -- surfaces that look different lie at one height; the ground of the road outside stays as it was; and the same seed gives the same town. Measured with arithmetic of its own, not with that of the scripts.
 local root = arg[1] or 'resources/d8-world'
 local sin, cos, sqrt, abs, floor, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.max, math.min, math.pi
 local fails = 0
 local function check(ok, what) if ok then print('ok   ' .. what) else fails = fails + 1 print('FAIL ' .. what) end end
 
-local steps = {}
-function AddWorldStep(name, f) steps[name] = steps[name] or {} table.insert(steps[name], f) end
-dofile(root .. '/config.default.lua')
-dofile(root .. '/shared/options.lua')
-for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dofile(root .. '/presets/' .. p .. '.lua') end
-Config = Config or {}
-Config.Preset = 'greatlake'
-for _, f in ipairs{ 'shared/streets', 'shared/strips', 'world/streets', 'world/furniture' } do dofile(root .. '/' .. f .. '.lua') end
-local T = 150
-
---- A town of columns by rows squares with a road from outside at each of its sides: { kind, side, column or row, begins there }.
-local function Town(kind, columns, rows, roads, seed)
-    local at, squares, laid = {}, {}, {}
-    local X, Z = -300, 450
-    for i = 0, columns - 1 do for j = 0, rows - 1 do
-        local edge = i == 0 or j == 0 or i == columns - 1 or j == rows - 1
-        local middle = i == floor(columns / 2) and j == floor(rows / 2)
-        local q = { x = X + i * T, y = 60, z = Z + j * T, own = true, district = middle and (kind == 'countrytown' and 'countrytown' or 'downtown') or edge and (kind == 'countrytown' and 'countryresidential' or 'residential') or 'commercial' }
-        at[i .. ',' .. j] = q squares[#squares + 1] = q
-    end end
-    for i = 0, columns - 1 do for j = 0, rows - 1 do
-        local q = at[i .. ',' .. j]
-        for name, o in pairs{ north = at[i .. ',' .. j + 1] or false, south = at[i .. ',' .. j - 1] or false, east = at[i + 1 .. ',' .. j] or false, west = at[i - 1 .. ',' .. j] or false } do if o then q[name] = 'street' end end
-    end end
-    local WAY = { north = { 0, 1 }, south = { 0, -1 }, east = { 1, 0 }, west = { -1, 0 } }
-    for _, r in ipairs(roads) do
-        local dx, dz = WAY[r[2]][1], WAY[r[2]][2]
-        local i, j = dx > 0 and columns - 1 or dx < 0 and 0 or r[3], dz > 0 and rows - 1 or dz < 0 and 0 or r[3]
-        local q = at[i .. ',' .. j]
-        q[r[2]] = 'road'
-        local x, z, l = q.x + T / 2 + dx * T / 2, q.z + T / 2 + dz * T / 2, {}
-        for k = 0, 40 do local m = (r[4] and k or 40 - k) * 5 l[#l + 1], l[#l + 2], l[#l + 3] = x + dx * m, 60, z + dz * m end
-        laid[#laid + 1] = { kind = r[1], line = l }
-    end
-    return { town = { id = 1, type = kind, x = X + columns * T / 2, z = Z + rows * T / 2, squares = squares }, laid = laid, seed = seed }
-end
-
---- Both steps for one town: what they asked for.
-local function Make(world)
-    local out = { plots = {}, blocks = {}, files = {}, shapes = {}, tiles = 0 }
-    local w = { seed = world.seed }
-    function w:laid() return world.laid end
-    function w:towns() return { world.town } end
-    function w:tile(t) out.tiles = out.tiles + 1 for _, p in ipairs(t.plots or {}) do out.plots[#out.plots + 1] = { x = p.x, z = p.z, width = p.size or p.width, depth = p.size or p.depth, front = p.front } end end
-    function w:save(name, t) out.files[name] = t end
-    function w:load(name) return out.files[name] end
-    function w:buildings() local list = {} for i, p in ipairs(out.plots) do list[i] = { kind = 'house', x = p.x, z = p.z, width = p.width, depth = p.depth } end return list end
-    function w:block(b) out.blocks[#out.blocks + 1] = b end
-    function w:biome() return 'forest' end
-    function w:shape(s) out.shapes[#out.shapes + 1] = s end
-    function w:paint() end
-    function w:clear() end
-    for _, name in ipairs{ 'towns', 'ground' } do for _, f in ipairs(steps[name]) do f(w) end end
-    out.streets = Street.Plan(w)
-    out.lines = {}
-    Street.Boxes(out.streets, Street.Rules().lower, function(places, boxes) out.lines[#out.lines + 1] = { places, boxes } end)
-    return out
-end
+local Town, Make, Pieces = dofile((arg[0]:match('^(.*)/[^/]*$') or 'tests') .. '/towns.lua')(root)
 
 -- ---- measuring ----
 
 local HARD = { lane = true, brick = true, cycle = true, pavement = true, parking = true, kerb = true }
 local ON = { lane = true, brick = true, cycle = true }
---- Every piece of those kinds over every stretch of its line: each(what, x, z of its begin, its way, from, to in metres from there, its middle and width at both)
-local function Pieces(out, kinds, each)
-    for _, l in ipairs(out.lines) do
-        local p, at = l[1], 0
-        for i = 1, #p - 7, 4 do
-            local dx, dz = p[i + 4] - p[i], p[i + 6] - p[i + 2]
-            local long = sqrt(dx * dx + dz * dz)
-            for _, b in ipairs(l[2]) do
-                if kinds[b.what] then
-                    local from, to = max(b.from, at), min(b.to, at + long)
-                    if to - from > 0.01 then
-                        local function mix(a, c, m) return a + ((c or a) - a) * (m - b.from) / max(1e-6, b.to - b.from) end
-                        each(b.what, p[i], p[i + 2], dx / long, dz / long, from - at, to - at, mix(b.x, b.x2, from), mix(b.width, b.width2, from), mix(b.x, b.x2, to), mix(b.width, b.width2, to))
-                    end
-                end
-            end
-            at = at + long
-        end
-    end
-end
 --- What lies at one height: square metres where the two highest surfaces of the streets look different and lie less than 1.5 mm apart, and where; by cells of half a metre.
 local function Level(out)
     local first, second, C = {}, {}, 0.5
@@ -294,9 +217,18 @@ local function Look(name, world)
     local first for _, t in pairs(on) do n = n + 1 first = first or t end
     check(n == 0, ('%s: %d plots along %d streets, none on a street%s'):format(name, #plots, #out.streets, first and ': ' .. n .. ' are, ' .. first or ''))
     check(over == 0 and #plots > 3 * out.tiles, name .. ': no plot on another, more than three a square' .. (over > 0 and ': ' .. over .. ' are' or ''))
-    -- what stands along the streets
+    -- what stands along the streets; not on the bricks of a yard where one ends (tests/ends_test.lua)
+    local yards = {}
+    for _, st in ipairs(out.streets) do for _, e in ipairs{ st.first or false, st.last or false } do if e and e.yard then yards[#yards + 1] = { st, e } end end end
+    local function AtYard(x, z)
+        for _, y in ipairs(yards) do
+            local ax, az, h = Street.Beyond(y[1], y[2], 0, 0)
+            local t, a = (x - ax) * sin(h) + (z - az) * cos(h), (x - ax) * cos(h) - (z - az) * sin(h)
+            if t > 0 and t < 14 and abs(a) < 7 then return true end
+        end
+    end
     local things, deep, bad = {}, {}, nil
-    for _, b in ipairs(out.blocks) do if stands[b.name] and not loose[b.name] then things[#things + 1] = b end end
+    for _, b in ipairs(out.blocks) do if stands[b.name] and not loose[b.name] and not AtYard(b.x + 0.5, b.z + 0.5) then things[#things + 1] = b end end
     local cells = {}
     for i, b in ipairs(things) do local k = floor((b.x + 0.5) / 16) * 65536 + floor((b.z + 0.5) / 16) cells[k] = cells[k] or {} table.insert(cells[k], i) end
     Pieces(out, ON, function(what, x, z, dx, dz, from, to, c1, w1, c2, w2)
@@ -336,26 +268,6 @@ local function Look(name, world)
     local parts = {} for _, g in ipairs(gates) do parts[Root(g)] = true end
     n = 0 for _ in pairs(parts) do n = n + 1 end
     check(#gates == #world.laid and n == 1, ('%s: %d ways in, from each you get to all others'):format(name, #gates))
-    -- where a lane just ends
-    local ends, bare, FRONT = 0, nil, { north = { 0, 1 }, south = { 0, -1 }, east = { 1, 0 }, west = { -1, 0 } }
-    for i, s in ipairs(file) do for _, e in ipairs{ s.first and s.first.yard and { 1, 4 } or false, s.last and s.last.yard and { #lines[i], #lines[i] - 3 } or false } do
-        if e then
-            local p, q, door, tree, bench = lines[i][e[1]], lines[i][e[2]], false, false, false
-            local dx, dz = p[1] - q[1], p[2] - q[2]
-            local long = sqrt(dx * dx + dz * dz)
-            dx, dz, ends = dx / long, dz / long, ends + 1
-            for _, o in ipairs(plots) do
-                local x, z = p[1] + dx * 11, p[2] + dz * 11
-                if x > o.x and x < o.x + o.width and z > o.z and z < o.z + o.depth and FRONT[o.front][1] * dx + FRONT[o.front][2] * dz < -0.7 then door = true end
-            end
-            for _, b in ipairs(things) do
-                local x, z = b.x + 0.5 - p[1], b.z + 0.5 - p[2]
-                if x * x + z * z < 144 and x * dx + z * dz > 5 then if stands[b.name] == 'tree' then tree = true elseif stands[b.name] == 'bench' then bench = true end end
-            end
-            if not door and not (tree and bench) then bare = ('%d, %d'):format(p[1], p[2]) end
-        end
-    end end
-    check(not bare, ('%s: %d lanes that end, each at a front door or at trees and a bench%s'):format(name, ends, bare and ', but not the one at ' .. bare or ''))
     -- the ground outside a way in: a bed goes on past an end of its line that is not flat, half as far as it is wide, and slopes on from there
     local moved, asked = nil, 0
     for _, r in ipairs(world.laid) do
