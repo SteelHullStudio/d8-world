@@ -169,6 +169,30 @@ local function Beyond(out)
     end end end end end
     return all, where
 end
+--- The sides of kerbs that slant: metres of them, metres that do not look to lanes (or to what lies as low), and metres of a high kerb that stands upright.
+local function Slanting(out)
+    local C, low, all, wrong, upright, where = 0.25, {}, 0, 0, 0, nil
+    local function Key(x, z) return floor(x / C) * 1048576 + floor(z / C) end
+    Pieces(out, { lane = true, brick = true, parking = true, cycle = true, hump = true }, function(_, x, z, dx, dz, from, to, x1, w1, x2, w2)
+        for m = from, to, 0.2 do
+            local u = (m - from) / (to - from)
+            local mid, w = x1 + (x2 - x1) * u, w1 + (w2 - w1) * u
+            for a = mid - w / 2, mid + w / 2, 0.2 do low[Key(x + dx * m + dz * a, z + dz * m - dx * a)] = true end
+        end
+    end)
+    for _, l in ipairs(out.lines) do for _, b in ipairs(l[2]) do if b.what == 'kerb' and b.top >= 0.1 then
+        if not b.lean then upright = upright + b.to - b.from else
+            local side = b.lean[2] > 0 and 1 or -1
+            Pieces({ lines = { { l[1], { b } } } }, { kerb = true }, function(_, x, z, dx, dz, from, to, x1, w1, x2, w2)
+                local m, a = (from + to) / 2, (x1 + x2) / 2 + side * ((w1 + w2) / 4 + 0.35)
+                local px, pz = x + dx * m + dz * a, z + dz * m - dx * a
+                all = all + to - from
+                if not low[Key(px, pz)] then wrong = wrong + to - from where = where or ('%.1f, %.1f'):format(px, pz) end
+            end)
+        end
+    end end end
+    return all, wrong, upright, where
+end
 --- Ends of cycle paths where a cyclist finds nothing to go on: no lane, bricks or other cycle path half a metre further, nor beside the last metre of it.
 local function Loose(out, world)
     local C, on, all, where = 0.5, {}, 0, nil
@@ -364,6 +388,8 @@ local function Look(name, world)
     check(level < 1, ('%s: %.1f m2 of two surfaces that look different at one height%s'):format(name, level, spot and ', the first: ' .. spot or ''))
     local beyond, spot2 = Beyond(out)
     check(beyond == 0, ('%s: no asphalt behind a kerb%s'):format(name, spot2 and (', but along %.0f m, the first: %s'):format(beyond, spot2) or ''))
+    local slant, away, upright, spot4 = Slanting(out)
+    check(slant > 100 and away < slant * 0.02 and upright < 0.01, ('%s: %.0f m of kerb slants, %.1f m of it not to the lanes, %.1f m stands upright%s'):format(name, slant, away, upright, spot4 and ', the first: ' .. spot4 or ''))
     local loose, spot3, asked2 = Loose(out, world)
     check(loose == 0, ('%s: %d ends of cycle paths, each on lanes or on another path%s'):format(name, asked2, spot3 and (', but %d in the grass, at %s'):format(loose, spot3) or ''))
     check(Text(Make(world).files) == Text(out.files), name .. ': the same seed gives the same town')

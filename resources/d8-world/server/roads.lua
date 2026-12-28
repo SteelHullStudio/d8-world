@@ -43,7 +43,12 @@ local function paint(b, x, width, m1, m2, every, long, x2)
     if m2 - m1 < (long or 0.05) then return end
     b[#b + 1] = { material = 'white', x = x, x2 = x2 and x2 ~= x and x2 or nil, width = width, top = LINE, height = 0.02, from = m1, to = m2, every = every, long = long }
 end
-local function kerb(b, x, m1, m2, x2) band(b, 'concrete', x - 0.1, x + 0.1, 0.14, m1, m2, x2 and x2 - 0.1, x2 and x2 + 0.1) end
+--- way: the lanes lie to its left (-1) or to its right (1), and that side slants.
+local function kerb(b, x, m1, m2, way, x2)
+    local n = #b
+    band(b, 'concrete', x - 0.1, x + 0.1, 0.14, m1, m2, x2 and x2 - 0.1, x2 and x2 + 0.1)
+    if #b > n then b[#b].lean = Street.Slant(b[#b].height, way) end
+end
 --- The game's own things along the road: every player's game puts them there itself, near that player.
 local function thing(b, t) b.things = b.things or {} b.things[#b.things + 1] = t end
 local function guard(b, g)
@@ -135,7 +140,7 @@ function Look.village(b, p, q, m1, m2, near, cut)
         paint(b, p[c][inner], 0.12, m1, m2, 3, 1.5, q[c][inner])
         local a, d = max(m1, cut[1]), min(m2, cut[2])
         if d > a then
-            kerb(b, p[c][outer], a, d, q[c][outer])
+            kerb(b, p[c][outer], a, d, -side, q[c][outer])
             local x1, x2, x3, x4 = p[w][1], p[w][2], q[w][1], q[w][2]
             if side < 0 then x2, x4 = x2 - 0.1, x4 - 0.1 else x1, x3 = x1 + 0.1, x3 + 0.1 end
             band(b, 'concrete', x1, x2, 0.12, a, d, x3, x4)
@@ -175,7 +180,7 @@ function Look.main(b, r, l)
     local cut = r.finish == 'round' and l - ROUND or r.finish == 'lights' and l - BLOCKS or l
     band(b, 'asphalt', -4.1, 4.1, UP, 0, l) paint(b, 0, 0.15, 3, cut - 8, 9, 3)
     for s = -1, 1, 2 do
-        paint(b, s * 3.65, 0.15, 0, cut) kerb(b, s * 4.2, 0, cut)
+        paint(b, s * 3.65, 0.15, 0, cut) kerb(b, s * 4.2, 0, cut, -s)
         local function side(material, x1, x2, top) band(b, material, s > 0 and x1 or -x2, s > 0 and x2 or -x1, top, 0, cut) end
         side('red', 5, 7, UP) side('concrete', 4.86, 5, 0.075) side('concrete', 7, 8.2, 0.12)
     end
@@ -185,14 +190,14 @@ Look.lane = Look.main
 function Look.ring(b, r, l)
     band(b, 'asphalt', -3.7, 3.7, UP - 0.004, 0, l)
     -- the circle runs the way the traffic goes, so its middle is on the left: a red rim for long vehicles, then the kerb
-    band(b, 'red', -5, -3.6, 0.1, 0, l) kerb(b, -5.1, 0, l) paint(b, 3.3, 0.15, 0, l, 2, 0.7) paint(b, -3.4, 0.15, 0, l)
+    band(b, 'red', -5, -3.6, 0.1, 0, l) kerb(b, -5.1, 0, l, 1) paint(b, 3.3, 0.15, 0, l, 2, 0.7) paint(b, -3.4, 0.15, 0, l)
 end
 function Look.cycle(b, r, l)
     band(b, 'red', -1.2, 1.2, UP + 0.008, 0, l) paint(b, -1.1, 0.1, 0, l, 1.5, 0.5) paint(b, 1.1, 0.1, 0, l, 1.5, 0.5)
 end
 function Look.patch(b, r, l) band(b, 'asphalt', -5.7, 5.7, UP - 0.003, 0, l) end
 function Look.square(b, r, l)
-    band(b, 'concrete', -9.6, 9.6, 0.07, 0, l) kerb(b, -9.7, 0, l) kerb(b, 9.7, 0, l)
+    band(b, 'concrete', -9.6, 9.6, 0.07, 0, l) kerb(b, -9.7, 0, l, 1) kerb(b, 9.7, 0, l, -1)
     for s = -1, 1, 2 do -- parking places on both sides
         b[#b + 1] = { material = 'white', x = s * 7, width = 5, top = 0.08, height = 0.02, from = 0.6, to = l, every = 2.7, long = 0.12 }
     end
@@ -292,7 +297,7 @@ local function corners(line, arms, ahead, cycles)
             if i > 1 then l = l + sqrt((v[1] - points[i - 1][1]) ^ 2 + (v[2] - points[i - 1][2]) ^ 2) end
         end
         local b = {}
-        band(b, 'asphalt', left and -0.1 or -2.2, left and 2.2 or 0.1, UP - 0.012, 0, l) kerb(b, 0, 0, l)
+        band(b, 'asphalt', left and -0.1 or -2.2, left and 2.2 or 0.1, UP - 0.012, 0, l) kerb(b, 0, 0, l, left and 1 or -1)
         if left then band(b, 'concrete', -wide, -0.1, 0.12, 0, l) else band(b, 'concrete', 0.1, wide, 0.12, 0, l) end
         lay(p, b)
     end

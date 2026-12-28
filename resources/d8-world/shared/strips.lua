@@ -14,12 +14,12 @@ local all, lower, lay        -- of the call that runs (Street.Boxes)
 
 -- ---- boxes ----
 
---- A band from x1 to x2 over the metres m1 to m2; at m2 it lies from x3 to x4.
-local function Band(b, what, x1, x2, top, m1, m2, x3, x4)
+--- A band from x1 to x2 over the metres m1 to m2; at m2 it lies from x3 to x4. way: which side of a kerb looks to the lanes, -1 the left, 1 the right.
+local function Band(b, what, x1, x2, top, m1, m2, x3, x4, way)
     x3, x4 = x3 or x1, x4 or x2
     if m2 - m1 < 0.03 or x2 - x1 < 0.03 and x4 - x3 < 0.03 then return end
     local x, far, wide, wide2 = (x1 + x2) / 2, (x3 + x4) / 2, max(0.03, x2 - x1), max(0.03, x4 - x3)
-    b[#b + 1] = { what = what, x = x, x2 = far ~= x and far or nil, width = wide, width2 = wide2 ~= wide and wide2 or nil, top = top, height = what == WHITE and THIN or 0.2, from = m1, to = m2 }
+    b[#b + 1] = { what = what, x = x, x2 = far ~= x and far or nil, width = wide, width2 = wide2 ~= wide and wide2 or nil, top = top, height = what == WHITE and THIN or 0.2, from = m1, to = m2, lean = way and top >= 0.1 and Street.Slant(0.2, way) or nil }
 end
 local function Dashes(b, x, width, m1, m2, every, long)
     if m2 - m1 > long then b[#b + 1] = { what = WHITE, x = x, width = width, top = LINE, height = THIN, from = m1 + long / 2, to = m2 - long / 2, every = every, long = long } end
@@ -49,7 +49,7 @@ local function Between(b, m1, m2)
         if x.x2 then x1, x2 = On(x.x, x.x2) end
         local w1, w2 = x.width, x.width
         if x.width2 then w1, w2 = On(x.width, x.width2) end
-        out[#out + 1] = { what = x.what, x = x1, x2 = x2 ~= x1 and x2 or nil, width = w1, width2 = w2 ~= w1 and w2 or nil, top = x.top, height = x.height, from = from - m1, to = to - m1, every = every, long = long }
+        out[#out + 1] = { what = x.what, x = x1, x2 = x2 ~= x1 and x2 or nil, width = w1, width2 = w2 ~= w1 and w2 or nil, top = x.top, height = x.height, from = from - m1, to = to - m1, every = every, long = long, lean = x.lean }
     end
     for _, x in ipairs(b) do
         if x.every then          -- one with its middle at from, from + every, ... to
@@ -118,14 +118,19 @@ local function Own(st)
         if i == 1 then begin = t else finish = long - t end
     end
     --- In metres along the street, and in metres t of one of its ends; q (-1 left, 1 right) with metres away from the middle.
-    local function Put(material, x1, x2, high, s1, s2, x3, x4) Band(b, material, x1, x2, high, s1 - begin, s2 - begin, x3, x4) end
-    local function PutSide(material, q, p1, p2, high, s1, s2) if q > 0 then Put(material, p1, p2, high, s1, s2) else Put(material, -p2, -p1, high, s1, s2) end end
-    local function End(e, material, x1, x2, high, t1, t2, x3, x4)
-        if e.way > 0 then Put(material, x1, x2, high, t1, t2, x3, x4) else Put(material, x3 or x1, x4 or x2, high, long - t2, long - t1, x1, x2) end
+    local function Put(material, x1, x2, high, s1, s2, x3, x4, way) Band(b, material, x1, x2, high, s1 - begin, s2 - begin, x3, x4, way) end
+    local function PutSide(material, q, p1, p2, high, s1, s2)
+        local way = material == EDGE and -q or nil
+        if q > 0 then Put(material, p1, p2, high, s1, s2, nil, nil, way) else Put(material, -p2, -p1, high, s1, s2, nil, nil, way) end
     end
-    local function EndSide(e, material, q, p1, p2, high, t1, t2, p3, p4)
+    local function End(e, material, x1, x2, high, t1, t2, x3, x4, way)
+        if e.way > 0 then Put(material, x1, x2, high, t1, t2, x3, x4, way) else Put(material, x3 or x1, x4 or x2, high, long - t2, long - t1, x1, x2, way) end
+    end
+    --- island: the lanes are at its far side, not between it and the middle of the street.
+    local function EndSide(e, material, q, p1, p2, high, t1, t2, p3, p4, island)
         p3, p4 = p3 or p1, p4 or p2
-        if q > 0 then End(e, material, p1, p2, high, t1, t2, p3, p4) else End(e, material, -p2, -p1, high, t1, t2, -p4, -p3) end
+        local way = material == EDGE and (island and q or -q) or nil
+        if q > 0 then End(e, material, p1, p2, high, t1, t2, p3, p4, way) else End(e, material, -p2, -p1, high, t1, t2, -p4, -p3, way) end
     end
     --- White blocks beside each other over the lanes: a zebra, or the teeth of who gives way.
     local function Blocks(e, q, p1, p2, t1, t2, every, wide) for p = p1 + wide / 2, p2 - wide / 2 + 0.01, every do EndSide(e, WHITE, q, p - wide / 2, p + wide / 2, LINE, t1, t2) end end
@@ -175,8 +180,8 @@ local function Own(st)
                     Curb(e, e.corner[q].t, e.trim + 4, function(t1, t2, high) EndSide(e, EDGE, q, w, w + 0.2, high, t1, t2) end)
                     EndSide(e, EDGE, q, w, w + 0.2, KERB, e.trim + 4, far, k.side[q].low, k.side[q].low + 0.2)
                     kerbs[q][i] = far
-                    EndSide(e, EDGE, q, 0, 0.9, KERB, e.trim + 1.7, e.trim + 5)
-                    EndSide(e, EDGE, q, 0, 0.9, KERB, e.trim + 5, e.trim + 9, 0, 0.3)
+                    EndSide(e, EDGE, q, 0, 0.9, KERB, e.trim + 1.7, e.trim + 5, nil, nil, true)
+                    EndSide(e, EDGE, q, 0, 0.9, KERB, e.trim + 5, e.trim + 9, 0, 0.3, true)
                 end
             end
             if not e.bend and a.pavement then         -- cyclists and walkers of the other street cross here
@@ -204,8 +209,8 @@ local function Own(st)
                 EndSide(e, EDGE, q, W, W + 0.2, KERB, c2 + 0.2, 21)
                 if not merge then EndSide(e, EDGE, q, W, W + 0.2, KERB, 21, far, n.inner, n.inner + 0.2) end
                 kerbs[q][i], walks[q][i] = merge and far + 1 or far, merge and far + 1 or q == e.path and 21 or c2 + 0.5
-                EndSide(e, EDGE, q, 0, 0.3, KERB, 7.4, 8.4, 0, 0.85) EndSide(e, EDGE, q, 0, 0.85, KERB, 8.4, c1 - 0.3)
-                EndSide(e, EDGE, q, 0, 0.85, KERB, c2 + 0.3, 19) EndSide(e, EDGE, q, 0, 0.85, KERB, 19, 20, 0, 0.3)
+                EndSide(e, EDGE, q, 0, 0.3, KERB, 7.4, 8.4, 0, 0.85, true) EndSide(e, EDGE, q, 0, 0.85, KERB, 8.4, c1 - 0.3, nil, nil, true)
+                EndSide(e, EDGE, q, 0, 0.85, KERB, c2 + 0.3, 19, nil, nil, true) EndSide(e, EDGE, q, 0, 0.85, KERB, 19, 20, 0, 0.3, true)
                 EndSide(e, RED, q, 0, merge and W + 0.9 or n.track[1] + 0.3, RED_ON, c1, c2)
                 Blocks(e, q, 0.3, W - 0.2, c2 + 0.6, c2 + 1.3, 0.6, 0.36)
             end
@@ -523,7 +528,10 @@ local function Corners(st, e)
             places[m + 1], places[m + 2], places[m + 3], places[m + 4] = c.x + sin(a) * c.r, on.y - lower, c.z + cos(a) * c.r, ((a + (turn > 0 and pi / 2 or -pi / 2)) * 180 / pi) % 360
         end
         local b, long, side = {}, abs(turn) * c.r, turn > 0 and 1 or -1           -- the middle of the corner lies at that side
-        local function Beside(material, p1, p2, top, p3, m1, m2) if side > 0 then Band(b, material, p1, p2, top, m1 or 0, m2 or long, p1, p3 or p2) else Band(b, material, -p2, -p1, top, m1 or 0, m2 or long, -(p3 or p2), -p1) end end
+        local function Beside(material, p1, p2, top, p3, m1, m2)
+            local way = material == EDGE and -side or nil
+            if side > 0 then Band(b, material, p1, p2, top, m1 or 0, m2 or long, p1, p3 or p2, way) else Band(b, material, -p2, -p1, top, m1 or 0, m2 or long, -(p3 or p2), -p1, way) end
+        end
         --- The metres round the corner at t from the other street: it comes to its own kerb where t is most.
         local function Metre(t) return t <= c.t0 and 0 or max(0, min(long, long - c.r * asin(max(0, min(1, (c.t - t) / c.r))))) end
         Curb(e, c.t0, c.t, function(t1, t2, high) Beside(EDGE, 0, 0.2, high, nil, Metre(t1), Metre(t2)) end)

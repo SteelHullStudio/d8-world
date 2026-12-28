@@ -48,6 +48,7 @@ StreetRules = {
     gap = 9,            -- metres there are at most between a front door and its street more than back says: a street that bends leaves some
     askew = 27,         -- degrees a street may turn away from the houses along it, which only stand north, east, south or west
     lower = 0.08,       -- metres the lanes lie below the pavement; pavement and houses are at the level of the town
+    slant = 45,         -- degrees the side of a kerb leans back from the lanes (from Day8Core 0.7.257); 0: upright, and nearly black in its own shadow. Works at every start
     bare = { downtown = true, commercial = true, industrial = true },       -- squares without trees, boulders and wrecks of the wild between the houses
     -- What the roads outside are made of (world/land.lua and the core), so a street goes on where they end
     outside = {
@@ -113,6 +114,17 @@ local rules
 function Street.Rules()
     rules = rules or Over(StreetRules, Config and Config.Streets or {})
     return rules
+end
+--- The option lean of a kerb that high whose left (way -1) or right side (1) looks to the lanes: an upright side of 9 cm lies in its own shadow, a black line along
+--- every street. All of one height share it.
+local slants = {}
+function Street.Slant(high, way)
+    local key = high * way
+    if slants[key] == nil then
+        local out = high * math.tan(math.rad(min(70, Street.Rules().slant or 0)))
+        slants[key] = out > 0 and (way < 0 and { out, 0 } or { 0, out }) or false
+    end
+    return slants[key] or nil
 end
 --- What a kind of town or square gets: its own over the default.
 function Street.Of(list, name) return Over(list.default or {}, list[name] or {}) end
