@@ -16,6 +16,8 @@ local C = {
     Enabled = true,
     -- metres to the right of the line (and the same to the left), with how far a piece may lie from it: the shoulder or the verge
     Where = { highway = { 11.5, 1.2 }, provincial = { 7.0, 1.1, -2.5, 1.1 }, village = { 7.0, 0.6 } },
+    -- metres over the ground: a newspaper is flat, so under the asphalt of a shoulder (0.05) or in the grass of a verge nobody would see it
+    Up = { highway = 0.057, provincial = 0.03, village = 0.03 },
     Town = { Near = 700, Every = 13, Gaps = 5 },    -- near a town end: a piece every so many metres, with so many gaps among the 10 kinds
     Wild = { Every = 60, Gaps = 6 },
     Parts = { Every = 150, Gaps = 9 },             -- car parts and glass on the shoulder or verge, everywhere: rare
@@ -68,14 +70,14 @@ local function rows(r)
     for _, s in ipairs(spans) do
         for k, side in ipairs(sides) do
             if s[2] - s[1] > s[3].Every then
-                out[#out + 1] = { models = models(s[3].Gaps), x = side[1], every = s[3].Every, from = s[1] + k * s[3].Every / 3, to = s[2],
+                out[#out + 1] = { models = models(s[3].Gaps), x = side[1], up = C.Up[r.kind], every = s[3].Every, from = s[1] + k * s[3].Every / 3, to = s[2],
                     scatter = { along = s[3].Every * 0.45, aside = side[2], turn = 180 }, away = C.Away }
             end
         end
     end
     for k, side in ipairs(sides) do
         if c - a > C.Parts.Every then
-            out[#out + 1] = { models = models(C.Parts.Gaps, PARTS), x = side[1], every = C.Parts.Every, from = a + k * C.Parts.Every / 2, to = c,
+            out[#out + 1] = { models = models(C.Parts.Gaps, PARTS), x = side[1], up = C.Up[r.kind], every = C.Parts.Every, from = a + k * C.Parts.Every / 2, to = c,
                 scatter = { along = C.Parts.Every * 0.45, aside = side[2], turn = 180 }, away = C.Away }
         end
     end
@@ -95,7 +97,7 @@ function Roadside.Stretch(file, r, from, to, M, b)
     for _, t in ipairs(all) do
         local a, c = max(t.from, from + 3), min(t.to, to - 3)
         if c - a > t.every then
-            b.things[#b.things + 1] = { models = t.models, x = t.x, every = t.every, from = M(a), to = M(c), scatter = t.scatter, away = t.away }
+            b.things[#b.things + 1] = { models = t.models, x = t.x, up = t.up, every = t.every, from = M(a), to = M(c), scatter = t.scatter, away = t.away }
             n = n + 1
         end
     end

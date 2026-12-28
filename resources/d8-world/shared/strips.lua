@@ -10,7 +10,7 @@ local UP, LINE, RED_ON, WALK, KERB, PATH, TRIM, FLAT = 0.05, 0.055, 0.058, 0.138
 local THIN = 0.003       -- how thick paint is: a side of a centimetre always lies in its own shadow, a black edge along every line
 -- what a box can be (StreetRules.look and StreetRules.paint)
 local ASPHALT, RED, PAVE, EDGE, BRICK, PARK, HUMP, WHITE, SIGN, POST = 'lane', 'cycle', 'pavement', 'kerb', 'brick', 'parking', 'hump', 'line', 'sign', 'post'
-local all, lower, lay        -- of the call that runs (Street.Boxes)
+local all, lower, lay, worn  -- of the call that runs (Street.Boxes)
 
 -- ---- boxes ----
 
@@ -38,9 +38,19 @@ local function Without(m1, m2, holes, round, each)
     if m2 - m1 > 0.05 then each(m1, m2) end
 end
 
---- What of boxes along a line lies between the metres m1 and m2 of it, counted from m1.
+--- What of boxes along a line lies between the metres m1 and m2 of it, counted from m1; the same for the things along it.
 local function Between(b, m1, m2)
     local out = {}
+    for _, t in ipairs(b.things or {}) do
+        local first, last = t.from + max(0, ceil((m1 - t.from) / t.every)) * t.every, min(t.to, m2)
+        if first < last then
+            local c = {}
+            for k, v in pairs(t) do c[k] = v end
+            c.from, c.to = first - m1, last - m1
+            out.things = out.things or {}
+            out.things[#out.things + 1] = c
+        end
+    end
     local function Add(x, from, to, every, long)
         local a, c = 0, 1
         if x.from and not x.every then a, c = (from - x.from) / (x.to - x.from), (to - x.from) / (x.to - x.from) end
@@ -49,7 +59,7 @@ local function Between(b, m1, m2)
         if x.x2 then x1, x2 = On(x.x, x.x2) end
         local w1, w2 = x.width, x.width
         if x.width2 then w1, w2 = On(x.width, x.width2) end
-        out[#out + 1] = { what = x.what, x = x1, x2 = x2 ~= x1 and x2 or nil, width = w1, width2 = w2 ~= w1 and w2 or nil, top = x.top, height = x.height, from = from - m1, to = to - m1, every = every, long = long, lean = x.lean }
+        out[#out + 1] = { what = x.what, with = x.with, material = x.material, color = x.color, x = x1, x2 = x2 ~= x1 and x2 or nil, width = w1, width2 = w2 ~= w1 and w2 or nil, top = x.top, height = x.height, from = from - m1, to = to - m1, every = every, long = long, lean = x.lean }
     end
     for _, x in ipairs(b) do
         if x.every then          -- one with its middle at from, from + every, ... to
@@ -57,7 +67,7 @@ local function Between(b, m1, m2)
             for m = x.from, x.to + 0.001, x.every do
                 local a, c = m - x.long / 2, m + x.long / 2
                 if a > m1 - 0.001 and c < m2 + 0.001 then first, last = first or m, m
-                elseif min(c, m2) - max(a, m1) > 0.05 then Add({ what = x.what, x = x.x, width = x.width, top = x.top, height = x.height }, max(a, m1), min(c, m2)) end
+                elseif min(c, m2) - max(a, m1) > 0.05 then Add({ what = x.what, with = x.with, material = x.material, color = x.color, x = x.x, width = x.width, top = x.top, height = x.height }, max(a, m1), min(c, m2)) end
             end
             if first then Add(x, first, last, x.every, x.long) end
         elseif min(x.to, m2) - max(x.from, m1) > 0.03 then Add(x, max(x.from, m1), min(x.to, m2)) end
@@ -264,7 +274,7 @@ local function Own(st)
         if p[1] == 'lane' and before and not st.closed then Dashes(b, p[2], 0.14, dashes[1] - begin, long - dashes[2] - begin, 9, 3) end
         before = p[1] == 'lane'
     end
-    local round = st.closed and long or nil
+    local round, edges = st.closed and long or nil, {}
     for q = -1, 1, 2 do
         local d, over, curb, path, under_ = k.side[q], {}, {}, {}, {}
         for _, m in ipairs(st.mouths) do
@@ -318,6 +328,7 @@ local function Own(st)
             for _, h in ipairs(bays) do holes[#holes + 1] = h end
             Without(s1, s2, holes, round, function(m1, m2)
                 PutSide(EDGE, q, d.inner, d.inner + 0.2, KERB, m1, m2)
+                edges[#edges + 1] = { q, d.inner, m1 - begin, m2 - begin }
                 if d.inner < d.low then PutSide(PAVE, q, d.inner + 0.2, d.low + 0.2, WALK - under - 0.001, m1, m2) end
             end)
         end
@@ -332,6 +343,7 @@ local function Own(st)
             else Without(w1, w2, path, round, function(m1, m2) Pave(p1, p2, m1, m2) end) end
         end
     end
+    if worn then worn.Street(st, b, { lanes = k.lanes, m1 = lanes[1] - begin, m2 = long - lanes[2] - begin, top = top, brick = made == BRICK, flat = k.flat, edges = edges }) end
     -- the ground under it goes up or down only at a way in and where the kind of street changes: that part is a line of its own
     local function high(s) return Street.Height(st, s, lower) end
     local turns = Street.Turns(st, lower)
@@ -581,9 +593,10 @@ end
 
 --- Every street, in boxes along lines: each(places, boxes, part, closed). places: x, y, z, yaw, ... (degrees), the ground of the lanes. boxes: as build of
 --- PlaceTrackLine wants them, but with what they are (StreetRules.look) in place of a material. part: 'street' for all along the line of a street, 'track' for a
---- cycle path beside it, 'small' for a corner, a ramp or a hump. closed: it ends where it begins. deep: metres the lanes lie below the pavement.
-function Street.Boxes(streets, deep, each)
-    all, lower, lay = streets, deep, each
+--- cycle path beside it, 'small' for a corner, a ramp or a hump. closed: it ends where it begins. deep: metres the lanes lie below the pavement. wear: what puts the wear of a
+--- street on it (shared/wear.lua), only for the models: those boxes have a material of their own and say with which other ones they are seen, and boxes.things are rows of props.
+function Street.Boxes(streets, deep, each, wear)
+    all, lower, lay, worn = streets, deep, each, wear
     for _, st in ipairs(all) do
         Own(st) Tracks(st) Humps(st)
         for _, e in ipairs{ st.first or false, st.last or false } do

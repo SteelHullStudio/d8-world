@@ -23,21 +23,23 @@ function Street.Rest()
     busy = os.clock() or 0
 end
 
-local lines, boxes = 0, 0
+local lines, boxes, things = 0, 0, 0
 --- What is seen from far away and what only near by become lines of their own: a player's game has the small things only where they can be seen.
 local function Lay(places, b, part, closed)
     local by, ranges = {}, {}
     for i = 1, #b do
-        local range = rules.range[b[i].what] or 200
+        local range = rules.range[b[i].with or b[i].what] or 200
         if part == 'small' then range = math.min(range, rules.range.small or range) end
         if not by[range] then by[range] = {} ranges[#ranges + 1] = range end
         local list = by[range]
-        b[i].material = materials[b[i].what]
+        b[i].material = b[i].material and (names[b[i].material] and b[i].material or 'asphalt') or materials[b[i].what]
         list[#list + 1] = b[i]
     end
+    local along = b.things and (by[rules.range.kerb or 200] and (rules.range.kerb or 200) or ranges[1])         -- leaves and paper go with the kerbs
     for _, range in ipairs(ranges) do
-        local made, why = PlaceTrackLine(places, { track = false, tolerance = 0.02, closed = closed or nil, range = range, build = by[range] })
-        if made then lines, boxes = lines + 1, boxes + #by[range] else print('streets: a line cannot be laid: ' .. tostring(why)) end
+        local rows = range == along and b.things or nil
+        local made, why = PlaceTrackLine(places, { track = false, tolerance = 0.02, closed = closed or nil, range = range, build = by[range], props = rows })
+        if made then lines, boxes, things = lines + 1, boxes + #by[range], things + (rows and #rows or 0) else print('streets: a line cannot be laid: ' .. tostring(why)) end
         Street.Rest()
     end
 end
@@ -45,6 +47,6 @@ end
 CreateThread(function()
     busy = os.clock() or 0
     Street.Ready(all)
-    Street.Boxes(all, file.lower or 0.08, Lay)
-    print(('streets: %d streets, %d lines, %d boxes'):format(#all, lines, boxes))
+    Street.Boxes(all, file.lower or 0.08, Lay, Wear and Wear.On and Wear or nil)
+    print(('streets: %d streets, %d lines, %d boxes, %d rows of things'):format(#all, lines, boxes, things))
 end)

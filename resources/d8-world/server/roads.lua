@@ -490,6 +490,7 @@ local function drawn(r)
         breathe()
         if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b, breathe) end
         if Roadside then Roadside.Stretch(file, r, s.from, s.to, M, b) end
+        if Wear then Wear.Stretch(r, s.from, s.to, M, b, total, UP, file.lane or 0) end
         breathe()
         local p = edges(profile, 0)
         local i1, i2 = 0, 0
