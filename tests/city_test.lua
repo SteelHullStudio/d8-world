@@ -10,7 +10,7 @@ local Town, Make = dofile(HERE .. '/towns.lua')(root)
 local BLOCKS = dofile(HERE .. '/block_sizes.lua')
 local T = 150
 --- The scripts again, with other settings: they keep them.
-local function Again(city) Config.City = city for _, f in ipairs{ 'shared/city', 'world/city' } do dofile(root .. '/' .. f .. '.lua') end end
+local function Again(city) Config.City = city for _, f in ipairs{ 'shared/city', 'world/city', 'world/wall' } do dofile(root .. '/' .. f .. '.lua') end end
 local function Quiet(f, ...) local p, said = print, {} print = function(s) said[#said + 1] = tostring(s) end local good, r = pcall(f, ...) print = p if not good then error(r, 0) end return r, said end
 
 --- A town with a middle of three by three squares of tall buildings, the way the capital has one.
@@ -83,7 +83,7 @@ for n, s in ipairs(shapes) do for seed = 1, 2 do
             local near = 1e9
             for _, st in ipairs(streets) do if st.kind == 'village' then for i = 1, st.line.n do near = min(near, sqrt((st.line.x[i] - fx) ^ 2 + (st.line.z[i] - fz) ^ 2)) end end end
             if near > 7 then Bad(('%s stands %.0f m from its street'):format(p.name, near)) end
-        else
+        elseif heights[p.name] then         -- a name that is none of these is a post before a gate of the wall (tests/wall_test.lua)
             tall = tall + 1
             local m = heights[p.name]
             if not home or home.district ~= 'downtown' then Bad(p.name .. ' is not in the middle') end
@@ -106,11 +106,11 @@ for n, s in ipairs(shapes) do for seed = 1, 2 do
             local r, d = dx * l.uz - dz * l.ux, dx * l.ux + dz * l.uz
             if abs(r) < 75 and d > 0 and d < 150 then
                 for _, p in ipairs(all) do if b.x >= p.x and b.x < p.x + p.width and b.z >= p.z and b.z < p.z + p.depth then Bad(('%s stands in %s'):format(b.name, p.name or 'a plot')) end end
-                -- large things keep off the lanes, but for the barriers of a gate
-                local s = BLOCKS[b.name]
+                -- large things keep off the lanes, but for the barriers of a gate; a school bus and a police car wait at the kerb, and three metres beside them stay free
+                local s, waits = BLOCKS[b.name], b.name == 'cntBusSchool' or b.name == 'cntPoliceCar01'
                 if s and s[2] - s[1] > 0 and s[4] - s[3] > 3 and not b.name:find('Helper') then
                     for _, st in ipairs(streets) do if st.kind ~= 'carpark' then for i = 1, st.line.n do
-                        if sqrt((st.line.x[i] - b.x - 0.5) ^ 2 + (st.line.z[i] - b.z - 0.5) ^ 2) < (st.k.side[1].low or 2) + 0.5 then Bad(('%s stands on a %s'):format(b.name, st.kind)) break end
+                        if sqrt((st.line.x[i] - b.x - 0.5) ^ 2 + (st.line.z[i] - b.z - 0.5) ^ 2) < (waits and 4.5 - (st.k.side[1].low or 2) or (st.k.side[1].low or 2) + 0.5) then Bad(('%s stands on a %s'):format(b.name, st.kind)) break end
                     end end end
                 end
             end

@@ -46,6 +46,9 @@ Config = {
     -- middle of the capital: in towns with our own streets, when the world is made. What you want otherwise than shared/city.lua has it, in the same form and laid over it field by
     -- field. false: none of it, the game spreads its buildings by itself. This one, for instance, leaves one of them out and gives a town one for every ten squares it has:
     -- City = { never = { 'prison_01' }, share = 10 },
+    -- Round the middle of the capital stands a wall of shipping containers (wall): gates where the main streets go through, the other streets shut, places to look out from. This one,
+    -- for instance, gives it six gates and stacks it two high nearly everywhere; wall = false: no wall.
+    -- City = { wall = { gates = 6, high = 1 } },
     City = {},
     -- Wrecks of the game along the drawn roads, when the world is made (world/wrecks.lua): blocks that players loot and break. false: none.
     -- Wild and Town = metres of road a side for one wreck, InLane = how many of them stand in the outer lane, Jam = before highway bridges.

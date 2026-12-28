@@ -72,6 +72,10 @@ function Street.Decide(w, all, greens)
         end
         local ok, rails = pcall(w.load, w, 'rails')
         for _, l in ipairs(ok and type(rails) == 'table' and rails.lines or {}) do Line(l.places or {}, 4, 8) end
+        for _, wall in ipairs(Wall and Wall.All() or {}) do for _, s in ipairs(wall.sides) do for i = 0, s.long, 3 do         -- no path through the wall of the capital
+            local x, z = Wall.At(s, i, 0)
+            Put(x, z, { x - 4, z - 4, x + 4, z + 4 })
+        end end end
         for _, g in ipairs(greens or {}) do
             local nx, nz = g.nx or 0, g.nz or 1
             local a, b = abs(nz) * g.long + abs(nx) * g.wide, abs(nx) * g.long + abs(nz) * g.wide

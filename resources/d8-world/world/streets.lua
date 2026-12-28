@@ -271,6 +271,9 @@ local function Plan(w, town, laid, streets, greens)
             for _, a in ipairs(arms) do if a ~= one and a ~= two then Ends(q, a, on) end end
         end
     end
+    -- the wall round the middle of the capital (world/wall.lua): where it goes, now that the streets are there
+    local wall = Wall and Wall.Plan(town, y, Square, edges, gates)
+    local function Within(q) return wall and q and wall.inside[q] or false end
     -- the green in the middle of the town: a lane round it, both ends on the street
     local place, least = nil, 900
     for _, q in ipairs(R.green and order or {}) do
@@ -292,6 +295,10 @@ local function Plan(w, town, laid, streets, greens)
                         end
                         if not Square(x + nx * (deep + 46), z + nz * (deep + 46)) then c = c + 120 end
                         if not Square(x + nx * (deep + 5), z + nz * (deep + 5)) then c = c + 1000 end
+                        for a = -1, wall and 1 or -2, 2 do        -- nor right through the wall
+                            local r = a * (long / 2 + 8)
+                            if Within(Square(x + nx * (deep + 10) + nz * r, z + nz * (deep + 10) - nx * r)) ~= Within(q) then c = c + 1000 end
+                        end
                         if c < least then least, place = c, { q = q, on = on, s = s, side = side, x = x, z = z, nx = nx, nz = nz, long = long, deep = deep } end
                     end
                 end
@@ -454,6 +461,7 @@ local function Plan(w, town, laid, streets, greens)
         for a = -g.long, g.long, g.long / 4 do for b = -g.wide, g.wide, g.wide / 3 do Point(g.x + g.nz * a + g.nx * b, g.z - g.nx * a + g.nz * b) end end
     end
     for _, q in ipairs(order) do if q.site then City.Taken(q, Point) end end
+    if wall then Wall.Taken(wall, Point) end
     -- alleys: a lane into an empty block, with room for houses at both sides behind those along the street
     --- Asks whether a box beside a street is empty, from .. to metres out of its edge and `wide` metres to both sides. town: it must be ground of the town. What was in
     --- the way the last time comes first: six metres further on it mostly still is.
@@ -536,7 +544,7 @@ local function Plan(w, town, laid, streets, greens)
         end
     end
     Street.Ready(streets, first + 1)
-    return { R = R, random = random, middle = middle, order = order, Square = Square, first = first + 1, gates = gates, x = x0, y = y, z = z0, cells = cells, town = town, green = place and greens[#greens] }
+    return { R = R, random = random, middle = middle, order = order, Square = Square, first = first + 1, gates = gates, x = x0, y = y, z = z0, cells = cells, town = town, green = place and greens[#greens], wall = wall }
 end
 
 -- ---- plots ----
@@ -726,6 +734,18 @@ local function Plots(plan, streets)
         City.Seats(plan.town, plan.green, tall, can, function(p) return not InTheWay(p.x, p.z, p.x + p.size, p.z + p.size, p.across, p.home) end,
             function(p, name) Build(p.home, p.x, p.z, p.size, p.front, nil, name) end)
     end
+    -- and a post before every gate of the wall, on the nearest place there is for one (world/wall.lua)
+    for _, o in ipairs(plan.wall and Wall.Posts(plan.wall) or {}) do
+        local best, least = nil, Wall.Rules().postFar or 150
+        for _, r in ipairs(rows) do if r.hi > 0 and not r.yard and not r.street.alley then for u = -14, r.hi, 3 do
+            local x, z, home, gap = Spot(r, u, 60, PlotRules('gateway').back)
+            if home and gap <= rules.gap and not plan.wall.inside[home] then
+                local far = sqrt((x + 30 - o.x) ^ 2 + (z + 30 - o.z) ^ 2)
+                if far < least and not InTheWay(x, z, x + 60, z + 60, r.across, home) then best, least = { home, x, z, 60, r.front, nil, o.name }, far end
+            end
+        end end end
+        if best then Build(best[1], best[2], best[3], best[4], best[5], best[6], best[7]) else print(('wall: no place for %s before a gate'):format(o.name)) end
+    end
     local smallest = 1e9
     for _, D in pairs(rules.plots) do for _, p in ipairs(D.sizes or {}) do smallest = min(smallest, p[1]) end end
     --- Houses along a row, every three metres a try; fill: what is left behind and between those of the first time.
@@ -823,7 +843,7 @@ local function Round(v) return floor(v * 100 + 0.5) / 100 end
 
 --- The file for the server: only what cannot be worked out again.
 local function Save(w)
-    local out = { version = 1, lower = Street.Rules().lower, streets = {}, greens = {}, sites = City.Sites and City.Sites() }
+    local out = { version = 1, lower = Street.Rules().lower, streets = {}, greens = {}, sites = City.Sites and City.Sites(), walls = Wall and Wall.File() }
     for i, st in ipairs(all) do
         local s = { kind = st.kind, y = st.y, closed = st.closed, curve = {}, mouths = {} }
         for k = 1, #st.curve do s.curve[k] = Round(st.curve[k]) end
@@ -843,11 +863,13 @@ local good, why = pcall(AddWorldStep, 'towns', function(w)
     all, green = {}, {}
     local laid, plots, squares, towns = w:laid(), 0, 0, w:towns()
     if City.Choose then City.Sites({}) City.Choose(towns) end           -- where the largest buildings of the game come
+    if Wall then Wall.All({}) end
     for _, town in ipairs(towns) do
         if town.type and #town.squares > 0 then
             local plan = Plan(w, town, laid, all, green)
             plots = plots + Plots(plan, all)
             Furniture(plan, all, green)
+            if plan.wall then Wall.Parts(plan.wall, plan.Square) end
             for _, q in ipairs(town.squares) do
                 local function Lay() w:tile{ x = q.x, z = q.z, plots = q.plots, parts = q.parts } end
                 local named = false
@@ -875,6 +897,7 @@ function Street.Plan(w)
         if not file then return end
         all, green = file.streets, file.greens
         if City.Sites then City.Sites(file.sites or {}) end
+        if Wall then Wall.All(file.walls or {}) end
         Street.Ready(all)
     end
     if Street.Decide and Street.Decide(w, all, green) then Save(w) end         -- how those end that go nowhere (world/ends.lua)
@@ -931,6 +954,7 @@ AddWorldStep('ground', function(w)
             w:shape{ line = Street.Places(l, p[1], p[2], (p[3] + p[4]) / 2, height), bed = p[4] - p[3] + 1, side = 1 / lower, blend = 0, reach = 6, ends = 'flat' }       -- never the hill beside the town, nor the road that comes in
         end
     end
+    if Wall then Wall.Ground(w) end        -- first the ground of the wall, for the streets go through it
     -- the ground gets the look of what lies on it, box by box: no wider than the street, and right where two of them meet
     Street.Boxes(all, lower, function(places, boxes)
         local line, strips, n = {}, {}, 0

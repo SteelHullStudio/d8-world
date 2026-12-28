@@ -10,7 +10,7 @@ dofile(root .. '/shared/options.lua')
 for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dofile(root .. '/presets/' .. p .. '.lua') end
 Config = Config or {}
 Config.Preset = 'greatlake'
-for _, f in ipairs{ 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/ends', 'world/streets', 'world/furniture' } do dofile(root .. '/' .. f .. '.lua') end
+for _, f in ipairs{ 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/ends', 'world/streets', 'world/furniture', 'world/wall' } do dofile(root .. '/' .. f .. '.lua') end
 local T = 150
 
 --- A town of columns by rows squares with a road from outside at each of its sides: { kind, side, column or row, begins there }.
@@ -59,14 +59,17 @@ local function Make(world, older)
         end
     end
     function w:save(name, t) out.files[name] = t end
-    function w:load(name) return out.files[name] end
+    function w:load(name) return out.files[name] or name == 'rails' and world.rails or nil end
     function w:buildings()
         local list = {}
         for i, p in ipairs(out.plots) do list[i] = { kind = 'building', x = p.x, z = p.z, width = p.width, depth = p.depth } end
         for _, p in ipairs(out.parts) do list[#list + 1] = { kind = 'part', x = p.x, z = p.z, width = p.width, depth = p.depth } end
         return list
     end
-    function w:block(b) out.blocks[#out.blocks + 1] = b end
+    function w:block(b)
+        if older and b.turn then error('block: has no field turn') end
+        out.blocks[#out.blocks + 1] = b
+    end
     function w:biome() return 'forest' end
     function w:shape(s) out.shapes[#out.shapes + 1] = s end
     function w:paint(p) if p.strips and p.strips[1].surface ~= 'asphalt' and p.strips[1].surface ~= 'concrete' then out.paths[#out.paths + 1] = p end end

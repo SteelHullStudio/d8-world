@@ -149,7 +149,10 @@ AddWorldStep('ground', function(w)
         return false
     end
 
-    -- where people were at work first (world/roadworks.lua): nothing else stands there
+    -- the wall of the capital first of all (world/wall.lua), for a piece of it that is missing is a hole in it
+    local wall = Wall and Wall.Build(w, all, Set, Free, Take) or 0
+    if wall > 0 then counts['of the wall'], total = wall, total + wall end
+    -- then where people were at work (world/roadworks.lua): nothing else stands there
     local works = Roadworks and Roadworks.Streets(w, all, Free, OnWay, Take) or 0
     if works > 0 then counts['at roadworks'], total = works, total + works end
     -- and what belongs before the large buildings (world/city.lua), with dice of its own

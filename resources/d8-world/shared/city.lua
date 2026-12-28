@@ -46,7 +46,8 @@ CityRules = {
     --   rows      { which (things in shared/streets.lua), from: aside, in, to: aside, in, every = metres (1), turn = degrees (0: it looks to who comes in), share = how likely (1) }.
     --             Where a street goes through a row there is an opening
     --   things    { which, aside, in, degrees it is turned, how likely, street = true: also on a street }
-    --   parts     { part of the game, aside, in, wide, deep, looks = 'street' (to who comes in), 'building', 'left' or 'right' }: its nearest left corner, and its size as it stands
+    --   parts     { part of the game, aside, in, wide, deep, looks = 'street' (to who comes in), 'building', 'left' or 'right' }: its nearest left corner, and its size as it stands;
+    --             up = -1 for one that brings a layer of ground of its own
     --   sides     { which, every = metres }: a row at both sides of the building itself
     courts = {
         hospital = {
@@ -85,15 +86,15 @@ CityRules = {
             parking = { 'right' }, ways = { -40 }, ground = { { 'gravel', -58, 8, -26, 38 } },
             things = { { 'concrete', -3, 8, street = true }, { 'concrete', 2, 16, street = true }, { 'concrete', -3, 24, street = true }, { 'blinker', 8, 5 }, { 'bus', -53, 20 }, { 'bus', -47, 20 },
                 { 'police', -36, 18 }, { 'police', -32, 18 }, { 'police', -28, 18, 0, 0.6 }, { 'lamp', -42, 9 }, { 'lamp', -60, 30 }, { 'lamp', -24, 30 } },
-            parts = { { 'part_tower_guard_modern_01', -71, 4, 11, 9, looks = 'street' }, { 'part_tower_guard_modern_01', -20, 4, 11, 9, looks = 'street' } },
+            parts = { { 'part_tower_guard_modern_01', -71, 4, 11, 9, looks = 'street', up = -1 }, { 'part_tower_guard_modern_01', -20, 4, 11, 9, looks = 'street', up = -1 } },
             rows = { { 'wire', -73, 2, 73, 2 }, { 'wire', -73, 3, -73, 48, turn = 90 }, { 'wire', 73, 3, 73, 48, turn = 90 }, { 'wire', -73, 49, -52, 49 }, { 'wire', 52, 49, 73, 49 }, { 'tree', 14, 6, 68, 6, every = 9 } },
         },
         army = {
             ways = { -30, 40 }, ground = { { 'gravel', -70, 7, -12, 38 }, { 'gravel', 12, 7, 70, 38 } },
             things = { { 'concrete', -3, 7, street = true }, { 'concrete', 2, 15, street = true }, { 'concrete', -3, 23, street = true }, { 'concrete', 2, 31, street = true }, { 'blinker', 8, 4 }, { 'stars', 9, 34 },
                 { 'army', 34, 13, 90 }, { 'army', 34, 18, 90 }, { 'army', 34, 23, 90, 0.7 }, { 'lamp', -24, 24 }, { 'lamp', 26, 30 }, { 'lamp', 66, 30 } },
-            parts = { { 'part_military_camp', -66, 9, 18, 21, looks = 'building' }, { 'part_quonset_small', -43, 10, 7, 9, looks = 'building' }, { 'part_quonset_small', -33, 10, 7, 9, looks = 'building' },
-                { 'part_helipad_01', 53, 9, 14, 14, looks = 'left' }, { 'part_tower_guard_modern_01', 12, 5, 11, 9, looks = 'street' }, { 'part_generator_02', -20, 14, 5, 6, looks = 'left' } },
+            parts = { { 'part_military_camp', -66, 9, 18, 21, looks = 'building', up = -1 }, { 'part_quonset_small', -43, 10, 7, 9, looks = 'building' }, { 'part_quonset_small', -33, 10, 7, 9, looks = 'building' },
+                { 'part_helipad_01', 53, 9, 14, 14, looks = 'left' }, { 'part_tower_guard_modern_01', 12, 5, 11, 9, looks = 'street', up = -1 }, { 'part_generator_02', -20, 14, 5, 6, looks = 'left' } },
             rows = { { 'wire', -73, 2, 73, 2 }, { 'wire', -73, 3, -73, 48, turn = 90 }, { 'wire', 73, 3, 73, 48, turn = 90 }, { 'wire', -73, 49, -52, 49 }, { 'wire', 52, 49, 73, 49 },
                 { 'sandbag', -10, 5, -10, 13, turn = 270 }, { 'sandbag', -22, 35, -12, 35 }, { 'sandbag', 24, 4, 32, 4 } },
         },
@@ -128,6 +129,57 @@ CityRules = {
             { 'theater_stage_01', apart = 100 },
             { 'skyscraper_02', size = 42, apart = 90 },
         },
+    },
+
+    -- The wall round the middle of the capital: containers set down in a hurry to keep in what is in there, and patched ever since with whatever was at hand. The main streets go through
+    -- it at a gate, most of the others are shut. Everything of it is a block of the game, so it can be climbed, looted, broken and mended; players see it from afar as well.
+    -- wall = false: none. All in metres.
+    wall = {
+        towns = { 'citybig' }, districts = { 'downtown' },      -- round these squares of such a town; one with a roundabout at the edge of them lies before its gate
+        least = 4,              -- not for fewer squares than that
+        gates = 4,              -- ways in for cars. More of them when more main streets go through it, or when a part of the town could not be reached otherwise
+        holes = 2,              -- in so many of the streets that are shut there is a way through for who looks for it: first one with doors, then one to crouch through
+        lookouts = 6,           -- places on top of it to look out from, with a way up
+        room = { 6, 6 },        -- kept free of houses before it and behind it
+        opening = 4,            -- of a gate, to both sides of the middle of the lanes
+        gap = 30,               -- one gap for about every so many metres, closed with something else (some come by themselves: containers have to fit in between)
+        high = 0.6,             -- how much of it is two containers high
+        askew = 0.35,           -- how many rows of them stand a metre further out or in than the others
+        wire = 0.4,             -- how many of those on top have barbed wire on them
+        signs = 0.5,            -- how many of the ones that can have one have a warning on them
+        before = 11, behind = 14,           -- something lies or stands before it, and behind it, for about every so many metres
+        colours = { { 'White', 3 }, { 'Blue', 3 }, { 'Orange', 2 }, { 'Green', 2 } },
+        -- What it is made of. %s is the colour. Others may take their place when they are as large: metres wide, high and deep.
+        blocks = {
+            side = 'shippingContainerSide%s', text = 'shippingContainerSideText%s', cap = 'shippingContainerCap%s', torn = 'shippingContainerSideHole%s', shut = 'shippingContainerDoorsClosed%s',
+            left = 'shippingContainerDoorLeftOpen%s', right = 'shippingContainerDoorRightOpen%s',               -- all of them 3, 3, 1
+            ladder = 'ladderMetal', plate = 'corrugatedMetalShapes:plate', cube = 'barrierMilitary', bag = 'sandbagStraight01', light = 'workLightPOI', lamp = 'spotlightDownStraight_POI',
+            fence = 'chainlinkFenceTopPlainRail', top = 'barbedWireSheet', tape = 'signMiscQuarantineTape',
+            patch = { 'banditWallCorrugated2x3' }, sliver = { 'banditWallCorrugated1x3' }, board = { 'banditWallStreetsign3x2' },       -- 2, 3, 1 and 1, 3, 1 and 3, 2, 1
+            behind = { 'banditWallSiding3x3White', 'banditWallSiding3x3Blue', 'banditWallSiding3x3Red', 'banditWallSiding3x3Grey' },    -- 3, 3, 1
+            coil = { 'barbedWireSpindle', 'barbedWireSpindle2', 'barbedWireSpindle3', 'barbedWireSpindle4' }, concrete = 'barrierConcrete', blinker = 'roadBarricadeLight',     -- 3, 1, 1; the last 3, 2, 1
+            bus = 'cntBusCity',             -- 3, 3, 9
+            sign = { 'signMiscQuarantineArea', 'signMiscWarningQuarantine', 'signMiscRestrictedArea', 'signMiscDoNotEnter', 'signMiscDangerHazard' },
+            body = { 'bodyBagBlack', 'bodyBagPair', 'bodyBagBlackFlies', 'bodyBagPairMixed', 'bodyBagYellow' }, bodies = { 'bodyBagPile', 'bodyBagPileMix' },           -- 1, 1, 2
+            tires = { 'decoCarTireStack' }, barrel = 'burningBarrel', seat = { 'chairFoldingMetalUnfoldedArmy', 'chairFoldingMetalUnfoldedGreen' },
+            loot = { 'cntDuffle01', 'cntWeaponsBagSmall', 'cntWoodenChestMilitaryRandomLootHelper', 'cntMilitaryGoodsB', 'cntMedicLootPileA', 'cntAmmoPileSmall' },
+        },
+        -- A white tent of the medics beside a gate: every piece with where it stands and how many quarters it is turned; nine metres wide and eight deep. false: none
+        tent = {
+            { 'tentBiohazardCapLeftWhite', 2, 0, 0, 0, 4, 4, 1 }, { 'tentBiohazardCapRightWhite', 7, 0, 0, 0, 4, 4, 1 }, { 'tentBiohazardCapCenterWhite', 4, 2, 0, 0, 1, 2, 1 },
+            { 'tentBiohazardWallMedicLogoWhite', 0, 0, 2, 1, 3, 3, 1 }, { 'tentBiohazardWallMedicLogoWhite', 8, 0, 2, 3, 3, 3, 1 }, { 'tentBiohazardWallWindowWhite', 0, 0, 5, 1, 3, 3, 1 },
+            { 'tentBiohazardWallWhite', 8, 0, 5, 3, 3, 3, 1 }, { 'tentBiohazardRoofWhite', 2, 2, 2, 1, 3, 2, 3 }, { 'tentBiohazardRoofWhite', 6, 2, 2, 3, 3, 2, 3 },
+            { 'tentBiohazardRoofWhite', 2, 2, 5, 1, 3, 2, 3 }, { 'tentBiohazardRoofWhite', 6, 2, 5, 3, 3, 2, 3 }, { 'tentBiohazardRoofCenterSupportWhite', 4, 3, 2, 1, 3, 1, 1 },
+            { 'tentBiohazardRoofCenterSupportWhite', 4, 3, 5, 1, 3, 1, 1 }, { 'tentBiohazardCapRightWhite', 1, 0, 7, 2, 4, 4, 1 }, { 'tentBiohazardCapLeftWhite', 6, 0, 7, 2, 4, 4, 1 },
+            { 'tentBiohazardCapCenterWhite', 4, 2, 7, 2, 1, 2, 1 },
+        },
+        tower = { 'part_tower_guard_modern_01', 11, 9, up = -1 },          -- a part of the game at both sides of a gate: its name, wide, deep, and -1 for one with ground of its own; false: none
+        power = { 'part_generator_02', 5, 6 },                  -- and one beside it
+        scaffold = { 'part_scaffolding', 6, 7 },                -- the way up of some of the lookouts
+        posts = { 'roadside_checkpoint_01', 'roadside_checkpoint_02', 'roadside_checkpoint_03', 'roadside_checkpoint_04', 'roadside_checkpoint_05' },     -- one before each gate, on the nearest plot
+        postFar = 150,          -- of 60 metres, not further from it than that
+        -- Seen from afar: the game stops drawing blocks like these at 30 to 100 metres. near: from there on simple boxes stand in for them, up to far. Works at every start.
+        sight = { near = 30, far = 1200, look = { White = { 'Corrugated_metal', '#ccccc4' }, Blue = 'Blue_metal_roof', Orange = 'Orange_metal_roof', Green = 'Green_metal_roof', other = 'metal_roof' } },
     },
 }
 

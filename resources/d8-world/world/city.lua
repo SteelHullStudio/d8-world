@@ -65,15 +65,21 @@ function City.Choose(towns)
                 end
                 local score = kind * 1000 + near + p.far * (rule.far and -0.15 or 0.1) + of.has * 40 + (#p.ways - 1) * 80
                 if score < least then
-                    local shut
+                    local shut, good = nil, nil
+                    --- Its back lies at the edge of its square: never against the middle of the town, for the wall runs there (world/wall.lua).
+                    local function Against(way)
+                        local o = of.at[(q.x - DX[way] * T) * 65536 + q.z - DZ[way] * T]
+                        return o and C.wall and Place(C.wall.towns, of.town.type) and Place(C.wall.districts, o.district)
+                    end
                     if p.ways[2] then       -- the way that goes: the one to the square further out, when the town stays in one piece
                         local a, b = of.Beside(q, p.ways[1]), of.Beside(q, p.ways[2])
                         local function Far(o) return (o.x - of.town.x) ^ 2 + (o.z - of.town.z) ^ 2 end
                         local first, second = p.ways[1], p.ways[2]
                         if Far(a) < Far(b) then first, second = second, first end
-                        shut = Whole(of, q, first) and first or Whole(of, q, second) and second or nil
-                    end
-                    if shut or not p.ways[2] then best, least, close = p, score, shut end
+                        shut = Whole(of, q, first) and not Against(second) and first or Whole(of, q, second) and not Against(first) and second or nil
+                        good = shut ~= nil
+                    else good = not Against(p.ways[1]) end
+                    if good then best, least, close = p, score, shut end
                 end
             end
         end
@@ -134,7 +140,7 @@ function City.Streets(q, a, y, Add, End)
         local ax, az = At(l, p[2], p[3])
         local bx, bz = At(l, p[2] + wide, p[3] + long)
         local turn = ({ street = 0, left = 1, building = 2, right = 3 })[p.looks or 'street']
-        q.parts[#q.parts + 1] = { name = p[1], x = min(ax, bx), z = min(az, bz), front = NAMES[(a.d + turn) % 4] }
+        q.parts[#q.parts + 1] = { name = p[1], x = min(ax, bx), z = min(az, bz), up = p.up, front = NAMES[(a.d + turn) % 4] }
     end
     q.site = l
     sites[#sites + 1] = l
