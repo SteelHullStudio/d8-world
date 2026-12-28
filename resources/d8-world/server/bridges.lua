@@ -2,7 +2,7 @@
 -- there, and this lays the bridge you see over them: smooth at every angle, seen from far, with walls that keep a car on it.
 -- Every size is a setting: Config.Bridges. false: the plain blocks stay as they are.
 
-local min, max, ceil, floor, sqrt, sin, cos, atan2, deg = math.min, math.max, math.ceil, math.floor, math.sqrt, math.sin, math.cos, math.atan2 or math.atan, math.deg
+local min, max, abs, ceil, floor, sqrt, sin, cos, atan2, deg = math.min, math.max, math.abs, math.ceil, math.floor, math.sqrt, math.sin, math.cos, math.atan2 or math.atan, math.deg
 
 local STANDARD = {
     Over = 2.5,        -- metres of deck past both ends, on the road
@@ -14,6 +14,7 @@ local STANDARD = {
     Lamps = 32,        -- metres between two lamp posts, on bridges longer than 60 m; 0: none
     LampHeight = 7,
     Dash = 9,          -- metres from one white dash to the next
+    Step = 0.07,       -- the path for walkers comes down to the ground at both ends, in steps at most this high; 0: it just ends there
 }
 -- what a band of the road is made of, and how high it lies over the lanes
 local BANDS = {
@@ -82,6 +83,29 @@ function BridgeBoxes(bridge, kind, length, at, height)
         x = x + band[2]
     end
     if kind.walk > 0 then bands[#bands + 1] = { 'pavement', x, right } end
+    --- The road goes on where the bridge ends, the path for walkers beside it does not: on the last metres of the deck, that lie on the land, it comes down to the ground.
+    --- Gives the metres of the deck the path itself takes. x1 is its side at the road, x2 the outer one.
+    local function down(x1, x2)
+        local top, near, first, last = skin + BANDS.pavement[2], x1 + (x2 > x1 and 0.25 or -0.25), 0, all       -- beside the asphalt of the road outside, not over it
+        for far = 0, 1 do
+            local px, pz, h = at(far * all)
+            --- The ground there, counted from the road: what you see of it lies a metre over the height of its blocks.
+            local function ground(part)
+                local side = x1 + (x2 - x1) * part
+                return (height(px + cos(h) * side, pz - sin(h) * side) or bridge.top - 1) + 1 - bridge.top
+            end
+            local low = max(ground(0.85), ground(0.5) - 0.06) + 0.02            -- beside a road the land falls outwards
+            local n = set.Step > 0 and over >= 1 and top > low and min(8, ceil((top - low) / set.Step)) or 0
+            local long = n > 0 and min(0.6, (over - 0.1) / n) or 0
+            low = max(low, top - n * set.Step)
+            for i = 1, n do
+                local m = far == 0 and (i - 1) * long or all - i * long
+                box({ material = 'concrete', x = (near + x2) / 2, top = low + (top - low) * (i - 1) / n, width = abs(x2 - near), height = 0.3, from = m, to = m + long })
+            end
+            if far == 0 then first = n * long else last = all - n * long end
+        end
+        return first, last
+    end
     local line = skin + 0.012
     local function paint(at_, dashed)
         if dashed then
@@ -92,7 +116,9 @@ function BridgeBoxes(bridge, kind, length, at, height)
     end
     for i, band in ipairs(bands) do
         local look = BANDS[band[1]] or BANDS.lane
-        box({ material = look[1], x = (band[2] + band[3]) / 2, top = skin + look[2], width = band[3] - band[2], height = skin + look[2] + 0.05 })
+        local from, to
+        if kind.walk > 0 and i == #bands then from, to = down(band[2], band[3]) elseif kind.walk > 0 and kind.both and i == 1 then from, to = down(band[3], band[2]) end
+        box({ material = look[1], x = (band[2] + band[3]) / 2, top = skin + look[2], width = band[3] - band[2], height = skin + look[2] + 0.05, from = from, to = to })
         local before = bands[i - 1] and bands[i - 1][1]
         if band[1] == 'lane' and before == 'lane' then paint(band[2], true)
         elseif band[1] == 'lane' and before == 'shoulder' or band[1] == 'shoulder' and before == 'lane' then paint(band[2], false)

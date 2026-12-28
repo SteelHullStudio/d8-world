@@ -20,8 +20,9 @@ Config = {
 
     -- How the bridges of the roads look (server/bridges.lua). Change them whenever you like: they are laid again at every start.
     -- Over = metres of deck past both ends, Wall and Rail = heights at the sides, Posts and Lamps = metres between two of them (Lamps 0: none),
-    -- Pier = thickness of the pillars, Dash = metres from one white dash to the next. Bridges = false when the world is made: plain blocks.
-    Bridges = { Over = 2.5, Wall = 0.8, Rail = 1.15, Posts = 2.5, Lamps = 32, LampHeight = 7, Pier = 1.5, Dash = 9 },
+    -- Pier = thickness of the pillars, Dash = metres from one white dash to the next, Step = the most a step is high where the path for walkers comes down at both ends (0: it just
+    -- ends there). Bridges = false when the world is made: plain blocks.
+    Bridges = { Over = 2.5, Wall = 0.8, Rail = 1.15, Posts = 2.5, Lamps = 32, LampHeight = 7, Pier = 1.5, Dash = 9, Step = 0.07 },
 
     -- The colour of the beaches, in worlds that have them: what the game's orange desert ground (layer 7) is multiplied with. false: as the game has it.
     Beach = { layer = 7, r = 1.5, g = 1.55, b = 1.3, saturation = 0.32 },
