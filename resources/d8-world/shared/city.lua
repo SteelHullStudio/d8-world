@@ -182,7 +182,7 @@ CityRules = {
         sight = { near = 30, far = 1200, look = { White = { 'Corrugated_metal', '#ccccc4' }, Blue = 'Blue_metal_roof', Orange = 'Orange_metal_roof', Green = 'Green_metal_roof', other = 'metal_roof' } },
     },
 
-    -- What the wall was built for: inside it the game is harder, by a danger zone of Day8Core (from 0.7.258 on) over the squares it goes round (server/danger.lua). Nothing of it is in the
+    -- What the wall was built for: inside it the game is harder, by a danger zone of Day8Core (from 0.7.259 on) over the squares it goes round (server/danger.lua). Nothing of it is in the
     -- world: it comes at every start, so it can be changed at any time, and a world without a wall has none. danger = false: none.
     danger = {
         stage = 40,                     -- is added to the game stage of who goes in: for the dead asleep in the buildings, hordes and screamers

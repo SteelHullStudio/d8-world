@@ -875,7 +875,7 @@ local good, why = pcall(AddWorldStep, 'towns', function(w)
                 local named = false
                 for _, p in ipairs(q.plots) do named = named or p.name ~= nil end
                 if not named then Lay()
-                elseif not pcall(Lay) then          -- a plot names its building from Day8Core 0.7.258
+                elseif not pcall(Lay) then          -- a plot names its building from Day8Core 0.7.259
                     for _, p in ipairs(q.plots) do p.name = nil end
                     Lay()
                 end

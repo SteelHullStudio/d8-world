@@ -109,7 +109,7 @@ do
     none, quiet = Danger({ files = { streets = { walls = {} } } })
     check(#none == 0 and #quiet == 0 and #Danger({ files = {} }) == 0, 'and none in a world without a wall')
     none, quiet = Danger(first, nil, true)
-    check(#none == 0 and #quiet == 1 and quiet[1]:find('0.7.258', 1, true), 'a Day8Core from before it: one line that says so')
+    check(#none == 0 and #quiet == 1 and quiet[1]:find('0.7.259', 1, true), 'a Day8Core from before it: one line that says so')
     none, quiet = Danger(first, { danger = { many = 11 } })
     check(#none == 0 and #quiet == 1 and quiet[1]:find('many is a number', 1, true), 'a wrong number: one line that says which, and the rest goes on')
 end

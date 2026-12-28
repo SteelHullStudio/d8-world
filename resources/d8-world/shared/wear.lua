@@ -14,7 +14,7 @@ local C = {
     Mended = { 'Asphalt', '#c4c4c4' },
     Edge = { pine_forest = { 'Dirt', '#7f995e', '#897b67' }, desert = { 'Sand' }, snow = { 'Snow' }, burnt_forest = { 'Burnt_ground' }, wasteland = { 'Rubble' } },
     -- What grows along an edge, strips on each other: { metres wide at most, how much of its length has something, true for the bare dirt }. Of each a player's game makes tufts of all
-    -- lengths with a ragged edge and ends that run to a point (from Day8Core 0.7.258; an older one shows them whole). from: it is not against the edge but in a joint so many metres from it,
+    -- lengths with a ragged edge and ends that run to a point (from Day8Core 0.7.259; an older one shows them whole). from: it is not against the edge but in a joint so many metres from it,
     -- only between bricks and at a side in the shade. In an alley without kerbs all of it is Alley times as wide.
     Moss = { { 0.14, 0.6, true }, { 0.09, 0.5 }, { 0.035, 0.3, from = 0.19 } },
     Alley = 1.7,

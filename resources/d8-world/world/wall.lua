@@ -416,7 +416,7 @@ function Wall.Build(w, all, Set, Free, Take)
         local x, z = At(s, i + 0.5, k + 0.5)
         local b = { name = name, x = floor(x), z = floor(z), y = y + h, yaw = (s.d * 90 + 180 + t * 90) % 360, turn = lies, lit = lit }
         if lies then
-            if flat or not pcall(w.block, w, b) then flat = true return false end          -- from Day8Core 0.7.258
+            if flat or not pcall(w.block, w, b) then flat = true return false end          -- from Day8Core 0.7.259
         else w:block(b) end
         for q = 1, n do cells[keys[q]] = true end
         for q = 1, #xs do Took(xs[q], zs[q]) end

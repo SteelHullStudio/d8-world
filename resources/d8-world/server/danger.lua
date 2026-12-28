@@ -5,7 +5,7 @@ local danger = rules and rules.danger
 local file = danger and GetWorldFile('streets')
 local walls = file and file.walls
 if not walls or not walls[1] then return end
-if not AddDangerZone then return print('danger: behind the wall it is as it is elsewhere; Day8Core makes it harder from 0.7.258 on') end
+if not AddDangerZone then return print('danger: behind the wall it is as it is elsewhere; Day8Core makes it harder from 0.7.259 on') end
 
 local SQUARE = 150
 for n, wall in ipairs(walls) do
