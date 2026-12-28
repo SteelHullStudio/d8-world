@@ -49,6 +49,9 @@ Config = {
     -- Round the middle of the capital stands a wall of shipping containers (wall): gates where the main streets go through, the other streets shut, places to look out from. This one,
     -- for instance, gives it six gates and stacks it two high nearly everywhere; wall = false: no wall.
     -- City = { wall = { gates = 6, high = 1 } },
+    -- Inside the wall the game is harder (danger): a higher game stage, twice as many dead in the street, and they run by day. That comes at every start and not when the world is made, so
+    -- it can be changed at any time. This one makes it milder; danger = false: as it is elsewhere.
+    -- City = { danger = { stage = 20, many = 1.5, run = false } },
     City = {},
     -- Wrecks of the game along the drawn roads, when the world is made (world/wrecks.lua): blocks that players loot and break. false: none.
     -- Wild and Town = metres of road a side for one wreck, InLane = how many of them stand in the outer lane, Jam = before highway bridges.

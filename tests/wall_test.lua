@@ -72,6 +72,44 @@ check(all.look > 60 and all.scaffold > 5 and all.inside > 5, ('%d places to look
 check(all.posts >= all.gate * 0.7, ('%d parts of the game with it, a post before %d of %d gates'):format(all.parts, all.posts, all.gate))
 check(all.blocks / all.long < 4 and all.most < 12000, ('%.1f km of wall, %.1f blocks a metre, %d at most for one city'):format(all.long / 1000, all.blocks / all.long, all.most))
 
+-- what is behind it is harder (server/danger.lua): a danger zone over the squares it goes round, no other ones, with what the settings say
+local function Danger(out, city, older)
+    Again(city)
+    local zones = {}
+    GetWorldFile = function(name) return out.files[name] end
+    AddDangerZone = not older and function(name, parts, options)
+        if options.many and options.many > 10 then error('AddDangerZone: many is a number from 0 to 10', 0) end
+        zones[#zones + 1] = { name = name, parts = parts, options = options }
+        return true
+    end or nil
+    Quiet(function() dofile(root .. '/server/danger.lua') end)
+    Again(nil)
+    return zones, said
+end
+do
+    local zones = Danger(first)
+    local z, at, wrong = zones[1], {}, 0
+    for _, p in ipairs(z and z.parts or {}) do
+        at[p.min.x .. ',' .. p.min.z] = true
+        if p.type ~= 'box' or p.max.x - p.min.x ~= T or p.max.z - p.min.z ~= T then wrong = wrong + 1 end
+    end
+    local s = first.files.streets.walls[1].squares
+    for i = 1, #s, 2 do if not at[s[i] .. ',' .. s[i + 1]] then wrong = wrong + 1 end end
+    local o = z and z.options or {}
+    check(#zones == 1 and wrong == 0 and #z.parts == #s / 2 and #s >= 8, ('one danger zone over the %d squares behind the wall'):format(#s / 2))
+    check(o.stage == 40 and o.many == 2 and o.run == true and o.most == 60 and o.group == 'ZombiesDowntown', 'with what shared/city.lua says')
+    o = (Danger(first, { danger = { many = 0, run = false, group = false } })[1] or { options = {} }).options
+    check(o.stage == 40 and o.many == 0 and o.run == nil and o.group == nil and o.most == 60, 'and with what an owner lays over it')
+    local none, quiet = Danger(first, { danger = false })
+    check(#none == 0 and #quiet == 0 and #Danger(first, false) == 0, 'none with danger = false or without anything of the city')
+    none, quiet = Danger({ files = { streets = { walls = {} } } })
+    check(#none == 0 and #quiet == 0 and #Danger({ files = {} }) == 0, 'and none in a world without a wall')
+    none, quiet = Danger(first, nil, true)
+    check(#none == 0 and #quiet == 1 and quiet[1]:find('0.7.258', 1, true), 'a Day8Core from before it: one line that says so')
+    none, quiet = Danger(first, { danger = { many = 11 } })
+    check(#none == 0 and #quiet == 1 and quiet[1]:find('many is a number', 1, true), 'a wrong number: one line that says which, and the rest goes on')
+end
+
 -- how it looks from afar (server/wall.lua): a box in every container, just inside its walls, and none with a Day8Core that cannot leave it out close by
 local function Afar(out, old)
     local made, threads = {}, {}

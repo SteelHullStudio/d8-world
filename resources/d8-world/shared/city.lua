@@ -181,6 +181,16 @@ CityRules = {
         -- Seen from afar: the game stops drawing blocks like these at 30 to 100 metres. near: from there on simple boxes stand in for them, up to far. Works at every start.
         sight = { near = 30, far = 1200, look = { White = { 'Corrugated_metal', '#ccccc4' }, Blue = 'Blue_metal_roof', Orange = 'Orange_metal_roof', Green = 'Green_metal_roof', other = 'metal_roof' } },
     },
+
+    -- What the wall was built for: inside it the game is harder, by a danger zone of Day8Core (from 0.7.258 on) over the squares it goes round (server/danger.lua). Nothing of it is in the
+    -- world: it comes at every start, so it can be changed at any time, and a world without a wall has none. danger = false: none.
+    danger = {
+        stage = 40,                     -- is added to the game stage of who goes in: for the dead asleep in the buildings, hordes and screamers
+        many = 2,                       -- times as many dead in the street as the game puts there
+        run = true,                     -- they run by day too, as fast as the server lets its ferals run
+        most = 60,                      -- no new ones in the street while so many live within 100 m of a player
+        group = 'ZombiesDowntown',      -- which dead walk in the street: a group of the game (one in three is feral); false: those of the land, which are nearly all plain in the forest
+    },
 }
 
 City = {}
