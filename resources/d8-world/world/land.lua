@@ -176,8 +176,10 @@ if drawing and drawing.roads and RegisterRoadKind then
         local own, done = banks and banks[name] or banks, false
         if own then
             local with = { radius = o.radius, climb = o.climb, beside = o.beside, rough = own.rough or banks.rough, banks = own.cover or banks.cover }
-            done = pcall(RegisterRoadKind, name, profile, with)     -- an older Day8Core does not know these words: straight slopes, as before
+            local why
+            done, why = pcall(RegisterRoadKind, name, profile, with)     -- an older Day8Core does not know these words: straight slopes, as before
             BankCover = done and banks.cover or nil                 -- for the slopes at the exits (world/roads.lua)
+            if not done then banks = nil print('roads: straight banks: ' .. tostring(why)) end
         end
         if not done and name == 'village' then RegisterRoadKind(name, profile, o) end
     end
