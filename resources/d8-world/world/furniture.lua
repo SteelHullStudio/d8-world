@@ -198,6 +198,25 @@ AddWorldStep('ground', function(w)
                         end
                     end
                 end
+            elseif a.between then       -- halfway between where two streets come out, or so many metres apart when that is far
+                for side = -1, 1, 2 do
+                    local list = {}
+                    for _, m in ipairs(st.mouths) do if m.side == side then list[#list + 1] = m end end
+                    table.sort(list, function(m, o) return m.at < o.at end)
+                    for q, m in ipairs(list) do
+                        local o = list[q + 1] or l.closed and list[1]
+                        if o then
+                            local first, long = m.to, o.from - m.to
+                            if q == #list then long = long + l.length end           -- round to the first again
+                            local n = max(1, floor((o.at - m.at + (q == #list and l.length or 0)) / a.between))
+                            for k = 1, long > 3 and n or 0 do
+                                local s = (first + long * (n == 1 and 0.5 or (k - 1) / (n - 1) * 0.8 + 0.1)) % l.length
+                                local c, d = Where(at, side, s)
+                                if c then Beside(st, what, s, side < 0 and -d or c, side < 0 and -c or d, -side * pi / 2, 2, 0.8, 1.6) end
+                            end
+                        end
+                    end
+                end
             elseif a.every then
                 for side = -1, 1, 2 do
                     if not a.turns or side == 1 then
