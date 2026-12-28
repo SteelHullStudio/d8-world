@@ -73,9 +73,10 @@ check(all.posts >= all.gate * 0.7, ('%d parts of the game with it, a post before
 check(all.blocks / all.long < 4 and all.most < 12000, ('%.1f km of wall, %.1f blocks a metre, %d at most for one city'):format(all.long / 1000, all.blocks / all.long, all.most))
 
 -- what is behind it is harder (server/danger.lua): a danger zone over the squares it goes round, no other ones, with what the settings say
-local function Danger(out, city, older)
+local function Danger(out, city, older, biome)
     Again(city)
     local zones = {}
+    GetBiomeAt = function(x, z) return biome or 'pine_forest' end
     GetWorldFile = function(name) return out.files[name] end
     AddDangerZone = not older and function(name, parts, options)
         if options.many and options.many > 10 then error('AddDangerZone: many is a number from 0 to 10', 0) end
@@ -100,6 +101,9 @@ do
     check(o.stage == 40 and o.many == 2 and o.run == true and o.most == 60 and o.group == 'ZombiesDowntown', 'with what shared/city.lua says')
     o = (Danger(first, { danger = { many = 0, run = false, group = false } })[1] or { options = {} }).options
     check(o.stage == 40 and o.many == 0 and o.run == nil and o.group == nil and o.most == 60, 'and with what an owner lays over it')
+    local function Group(city, biome) return ((Danger(first, city, false, biome)[1] or {}).options or {}).group end
+    check(Group(nil, 'wasteland') == nil and Group({ danger = { group = 'Mine' } }, 'wasteland') == 'Mine' and Group({ danger = { group = { wasteland = 'Worse' } } }, 'wasteland') == 'Worse'
+        and Group({ danger = { group = { wasteland = 'Worse' } } }, 'pine_forest') == 'ZombiesDowntown', 'which dead walk there goes by the biome: in the wasteland they are worse than that already')
     local none, quiet = Danger(first, { danger = false })
     check(#none == 0 and #quiet == 0 and #Danger(first, false) == 0, 'none with danger = false or without anything of the city')
     none, quiet = Danger({ files = { streets = { walls = {} } } })

@@ -189,7 +189,9 @@ CityRules = {
         many = 2,                       -- times as many dead in the street as the game puts there
         run = true,                     -- they run by day too, as fast as the server lets its ferals run
         most = 60,                      -- no new ones in the street while so many live within 100 m of a player
-        group = 'ZombiesDowntown',      -- which dead walk in the street: a group of the game (one in three is feral); false: those of the land, which are nearly all plain in the forest
+        -- Which dead walk in the street, by the biome the middle lies in: a group of the game. In the forest nine in ten of the land's own are plain, of this one a third is feral. In the
+        -- other biomes a city has that group by itself, or a worse one. A name instead of the list counts in every biome; false: those of the land.
+        group = { pine_forest = 'ZombiesDowntown' },
     },
 }
 
