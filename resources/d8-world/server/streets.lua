@@ -47,6 +47,11 @@ end
 CreateThread(function()
     busy = os.clock() or 0
     Street.Ready(all)
+    local works = GetWorldFile('roadworks')         -- where a street is dug up (world/roadworks.lua)
+    for _, o in ipairs(works and works.streets or {}) do
+        local st = all[o.street]
+        if st then st.works = st.works or {} st.works[#st.works + 1] = o end
+    end
     Street.Boxes(all, file.lower or 0.08, Lay, Wear and Wear.On and Wear or nil)
     print(('streets: %d streets, %d lines, %d boxes, %d rows of things'):format(#all, lines, boxes, things))
 end)

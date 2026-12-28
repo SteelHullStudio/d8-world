@@ -344,6 +344,7 @@ local function Own(st)
         end
     end
     if worn then worn.Street(st, b, { lanes = k.lanes, m1 = lanes[1] - begin, m2 = long - lanes[2] - begin, top = top, brick = made == BRICK, flat = k.flat, edges = edges }) end
+    if st.works and Wear then Wear.Dug(st.works, function(m) return m - begin end, b, top, 'kerb') end
     -- the ground under it goes up or down only at a way in and where the kind of street changes: that part is a line of its own
     local function high(s) return Street.Height(st, s, lower) end
     local turns = Street.Turns(st, lower)

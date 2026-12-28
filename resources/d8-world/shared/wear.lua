@@ -1,6 +1,6 @@
 -- Wear of the streets and the drawn roads: mended places, closed trenches and cracks in the asphalt where many cars came, dirt and moss along the kerb, old leaves and paper
 -- in the gutter. A main street was mended again and again; in an alley the moss grows as far as its middle. All of it follows from where a street lies: the same for everybody,
--- at every start. Settings: Config.Wear. Where people were at work when it happened (cones, barriers, a hole in the road) are blocks of the game: world/roadworks.lua.
+-- at every start. Settings: Config.Wear. And what was dug up where people were at work on the road; the blocks of the game that stand there: world/roadworks.lua.
 Wear = {}
 
 local C = {
@@ -13,8 +13,6 @@ local C = {
     Mended = { 'Asphalt', '#c4c4c4' },
     Edge = { pine_forest = { 'Dirt', '#b4d89a' }, desert = { 'Sand' }, snow = { 'Snow' }, burnt_forest = { 'Burnt_ground' }, wasteland = { 'Rubble' } },
     Away = 90,                      -- from how many metres players see the leaves and the paper
-    -- Places with roadworks, made with the world: metres of street in towns and of road through the land for one of them (0: none)
-    Works = { Town = 3500, Land = 12000 },
 }
 Wear.Config = C
 if type(Config) == 'table' and type(Config.Wear) == 'table' then
@@ -27,7 +25,8 @@ Wear.On = not (type(Config) == 'table' and Config.Wear == false)
 local floor, abs, max, min, sqrt = math.floor, math.abs, math.max, math.min, math.sqrt
 -- Metres: how thick it is (so thin that only its upper side is made), and how far over the asphalt mended places and dirt lie: under the white lines, and 1.5 mm apart, for
 -- at one height two of them would flicker. Narrow things that come back are left out from 60 m on by the game itself: so dirt is laid in rows narrower than 0.2.
-local THIN, MENDED, EDGE, ROW = 0.004, 0.002, 0.0035, 0.19
+-- What is dug up lies over all of that, and over the white lines and the red of a cycle path.
+local THIN, MENDED, EDGE, ROW, DUG = 0.004, 0.002, 0.0035, 0.19, 0.0135
 
 local LEAVES = {}
 for _, n in ipairs{ 'groundDecalRubbish13', 'groundDecalRubbish09', '', 'groundDecalNewspaperTorn', 'groundDecalRubbish01', '', 'groundDecalRubbish12', 'trashGround01', '', 'groundDecalNewspaper03' } do
@@ -48,7 +47,13 @@ local function Ground(x, z)
     return C.Edge[biome or 'pine_forest'] or C.Edge.pine_forest or { 'Dirt' }
 end
 
+local names         -- the surfaces this game has: one that is not there would stop the whole line
 local function Add(b, look, with, x, width, top, from, to, every, long)
+    if not names then
+        names = {}
+        for _, s in ipairs(GetGameSurfaces and GetGameSurfaces() or {}) do names[s.name] = true end
+    end
+    if not names[look[1]] then return end
     b[#b + 1] = { what = 'wear', with = with, material = look[1], color = look[2], x = x, width = width, top = top, height = THIN, from = from, to = to, every = every, long = long }
 end
 --- The same thing every so many metres between m1 and m2, the first of them anywhere.
@@ -120,6 +125,13 @@ function Wear.Street(st, b, p)
                 scatter = { along = every * 0.45, aside = 0.15, turn = 180 } }
         end end
     end
+end
+
+--- The strips dug up at roadworks (day8_roadworks.json, world/roadworks.lua): boxes into b. M turns metres along that street or road into metres of its line.
+function Wear.Dug(works, M, b, top, with)
+    for _, o in ipairs(works or {}) do for i, s in ipairs(o.strips or {}) do
+        Add(b, { s[1], s[6] }, with, (s[4] + s[5]) / 2, s[5] - s[4], top + DUG + (i - 1) * 0.0015, M(s[2]), M(s[3]))
+    end end
 end
 
 -- ---- drawn roads ----

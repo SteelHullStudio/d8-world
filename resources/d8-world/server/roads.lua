@@ -373,6 +373,12 @@ end
 
 --- The metres of a road that something else lays: a level crossing of the railway (d8-rails saves them with the world).
 local crossings = GetWorldFile('railcrossings')
+-- Where a road was dug up when it happened (world/roadworks.lua).
+local works = GetWorldFile('roadworks')
+for _, o in ipairs(type(works) == 'table' and works.roads or {}) do
+    local r = file.roads[o.road]
+    if r then r.works = r.works or {} r.works[#r.works + 1] = o end
+end
 local function railway(line)
     local out, n = {}, floor(#line / 3)
     local x1, x2, z1, z2 = 1e9, -1e9, 1e9, -1e9                         -- most crossings are nowhere near this road: only look closer at those that are
@@ -490,7 +496,10 @@ local function drawn(r)
         breathe()
         if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b, breathe) end
         if Roadside then Roadside.Stretch(file, r, s.from, s.to, M, b) end
-        if Wear then Wear.Stretch(r, s.from, s.to, M, b, total, UP, file.lane or 0) end
+        if Wear then
+            Wear.Stretch(r, s.from, s.to, M, b, total, UP, file.lane or 0)
+            for _, o in ipairs(r.works or {}) do if o.from > s.from and o.to < s.to then Wear.Dug({ o }, M, b, UP) end end
+        end
         breathe()
         local p = edges(profile, 0)
         local i1, i2 = 0, 0

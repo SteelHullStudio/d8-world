@@ -139,6 +139,10 @@ AddWorldStep('ground', function(w)
         return false
     end
 
+    -- where people were at work first (world/roadworks.lua): nothing else stands there
+    local works = Roadworks and Roadworks.Streets(w, all, Free, OnWay, Take) or 0
+    if works > 0 then counts['at roadworks'], total = works, total + works end
+
     for i, st in ipairs(all) do
         local k, l, e1, e2 = st.k, st.line, st.first or {}, st.last or {}
         local from, to = (e1.start or 0) + 1.5, l.length - (e2.start or 0) - 1.5

@@ -1,8 +1,8 @@
 -- What the end of the world left on the drawn roads: wrecks of the game on the shoulder and now and then in a lane, tyres and boxes
 -- beside them, a lorry at an exit, a jam before the bridges of a highway, more of it near towns. Every one is a block of the game
 -- (w:block): players loot it, break it and build on it, and it comes with the world, so it is the same for everybody.
--- Never on a cycle path, a pavement, a crossing, a roundabout, a level crossing, a bridge or its first 30 m, nor on the extra lane of an
--- exit; one lane always stays open. The small litter is not here but in shared/roadside.lua (props). Settings: Config.Wrecks.
+-- Never on a cycle path, a pavement, a crossing, a roundabout, a level crossing, a bridge or its first 30 m, at roadworks, nor on the extra
+-- lane of an exit; one lane always stays open. The small litter is not here but in shared/roadside.lua (props). Settings: Config.Wrecks.
 local C = {
     Enabled = true,
     Wild = 650,             -- metres of open road, a side, for one wreck (on average)
@@ -101,6 +101,7 @@ function WreckPlan(file, crossings, busy)
                 if what == 'round' or what == 'lights' then if e == 1 then hole(0, 40) else hole(total - 40, total) end end
                 if what == 'town' then if e == 1 then hole(0, 60) else hole(total - 60, total) end end      -- where it narrows into the streets
             end
+            for _, o in ipairs(r.works or {}) do hole(o.from, o.to) end          -- roadworks: a lane is shut there already
             for _, e in ipairs(r.exits or {}) do hole(min(e.at, e.at + e.way * lane), max(e.at, e.at + e.way * lane), e.side) end
             local x0, x1, z0, z1 = 1e9, -1e9, 1e9, -1e9          -- the box round the road: crossings outside it are not looked at
             for i = 1, #line, 3 do x0, x1, z0, z1 = min(x0, line[i]), max(x1, line[i]), min(z0, line[i + 2]), max(z1, line[i + 2]) end
@@ -193,6 +194,11 @@ AddWorldStep('ground', function(w)
     if type(file) ~= 'table' or not file.roads then return end
     local ok, rc = pcall(w.load, w, 'railcrossings')
     local crossings = ok and type(rc) == 'table' and rc.crossings or {}
+    for _, o in ipairs(Roadworks and Roadworks.roads or {}) do
+        local r = file.roads[o.road]
+        r.works = r.works or {}
+        r.works[#r.works + 1] = o
+    end
     -- buildings by squares of 16 metres: nothing on a plot
     local busy = {}
     for _, b in ipairs(w.buildings and w:buildings() or {}) do

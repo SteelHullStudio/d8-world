@@ -18,14 +18,37 @@ exports = setmetatable({}, { __index = function() return setmetatable({}, { __in
 local SURFACES = { 'Asphalt', 'Dirt', 'Sand', 'Snow', 'Rubble', 'Burnt_ground', 'Sidewalk_wasteland', 'Concrete_trim', 'Brick_pavers', 'Flagstone', 'Concrete_blue' }
 function GetGameSurfaces() local t = {} for _, s in ipairs(SURFACES) do t[#t + 1] = { name = s } end return t end
 
+--- A place where a street and a road are dug up, one of every kind, as world/roadworks.lua writes them.
+local function Works(streets, roads)
+    local out, seen = { streets = {}, roads = {} }, {}
+    local function Strips(at, x1, x2) return { { 'Sand', at - 4, at + 4, x1, x2 }, { 'Dirt', at - 3, at + 3, x1 + 0.6, x2 - 0.6, '#a0a0a0' } } end
+    for i, st in ipairs(streets and streets.streets or {}) do
+        if not seen[st.kind] and st.line.length > 90 and (st.kind == 'main' or st.kind == 'village' or st.kind == 'residential') then
+            local side = st.k.side[1].inner
+            seen[st.kind] = true out.streets[#out.streets + 1] = { street = i, from = st.line.length / 2 - 8, to = st.line.length / 2 + 8, strips = Strips(st.line.length / 2, side - 2.45, side - 0.35) }
+        end
+    end
+    for i, r in ipairs(roads and roads.roads or {}) do
+        if not seen[r.kind] and (r.kind == 'highway' or r.kind == 'provincial') then seen[r.kind] = true out.roads[#out.roads + 1] = { road = i, from = 292, to = 308, strips = Strips(300, r.kind == 'highway' and 7 or 3, r.kind == 'highway' and 9.8 or 5.1) } end
+    end
+    return out
+end
+local dug
+
 --- Everything the server lays with these settings: { places, options, who }.
-local function Lay(streets, roads, wear)
+local function Lay(streets, roads, wear, works)
     dofile(root .. '/config.default.lua')
     if wear ~= nil then Config.Wear = wear end
     Street, StreetRules, Signs, Roadside, Wear = nil, nil, nil, nil, nil
     for _, f in ipairs{ 'streets', 'strips', 'wear', 'roadside', 'signs' } do dofile(root .. '/shared/' .. f .. '.lua') end
     local lines, who = {}, nil
-    function GetWorldFile(name) if name == 'streets' then return streets and streets() or nil elseif name == 'roads' then return roads and roads() or nil end end
+    local town, land = streets and streets() or nil, roads and roads() or nil
+    for _, st in ipairs(town and town.streets or {}) do st.works = nil end          -- the made-up town is the same table every time
+    if works then
+        if town and not (town.streets[1].line or {}).length then Street.Ready(town.streets) end
+        dug = Works(town, land)
+    end
+    function GetWorldFile(name) if name == 'streets' then return town elseif name == 'roads' then return land elseif name == 'roadworks' then return works and dug or nil end end
     function PlaceTrackLine(p, o) lines[#lines + 1] = { p, o, who } return { #lines } end
     local out, old = {}, print
     print = function(...) out[#out + 1] = table.concat({ ... }, ' ') end
@@ -149,6 +172,17 @@ if roads then
         for _, s in ipairs(Wear.Worn(r, total)) do worn = worn + s[2] - s[1] if s[1] < 14 or s[2] > total - 14 or r.first == 'town' and s[1] < 80 or r.last == 'round' and s[2] > total - 45 then wrong = wrong + 1 end end
     end end
     check(wrong == 0 and worn > 0.1 * length and worn < 0.6 * length, ('%.1f of %.1f km of road is worn, none of it at an end'):format(worn / 1000, length / 1000))
+end
+
+-- where it was dug up: in the lines that are there, over all else that lies on the asphalt, and also without wear
+for _, wear in ipairs{ true, false } do
+    local some, strips, right, under = Lay(streets, roads, not wear and false or nil, true), 0, 0, 0
+    for _, l in ipairs(some) do for _, b in ipairs(l[2].build or {}) do if Worn(b) and b.top > 0.063 and b.top < 0.0655 then
+        strips = strips + 1
+        if b.to - b.from > 5.9 and b.to - b.from < 8.1 then right = right + 1 end
+        for _, o in ipairs(l[2].build) do if o ~= b and not o.every and o.material ~= b.material and o.from < b.from and o.to > b.to and abs(o.x - b.x) < b.width / 2 and o.top > b.top - 0.00149 and o.top < b.top + 0.05 then under = under + 1 end end
+    end end end
+    check(#some == #lines and strips == 2 * (#dug.streets + #dug.roads) and right == strips and under == 0, ('%d strips dug up in %d streets and %d roads%s, no line more, %d of them under something'):format(strips, #dug.streets, #dug.roads, wear and '' or ' without wear', under))
 end
 
 -- ---- settings ----
