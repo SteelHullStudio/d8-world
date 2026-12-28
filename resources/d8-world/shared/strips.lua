@@ -41,6 +41,7 @@ end
 --- What of boxes along a line lies between the metres m1 and m2 of it, counted from m1; the same for the things along it.
 local function Between(b, m1, m2)
     local out = {}
+    Street.Rest(1 + #b * 0.12)
     for _, t in ipairs(b.things or {}) do
         local first, last = t.from + max(0, ceil((m1 - t.from) / t.every)) * t.every, min(t.to, m2)
         if first < last then
@@ -53,23 +54,28 @@ local function Between(b, m1, m2)
     end
     local function Add(x, from, to, every, long)
         local a, c = 0, 1
-        if x.from and not x.every then a, c = (from - x.from) / (x.to - x.from), (to - x.from) / (x.to - x.from) end
+        if x.to > x.from then a, c = (from - x.from) / (x.to - x.from), (to - x.from) / (x.to - x.from) end
         local function On(p, q) return p + (q - p) * a, q and p + (q - p) * c end
         local x1, x2 = x.x, x.x
         if x.x2 then x1, x2 = On(x.x, x.x2) end
         local w1, w2 = x.width, x.width
         if x.width2 then w1, w2 = On(x.width, x.width2) end
-        out[#out + 1] = { what = x.what, with = x.with, material = x.material, color = x.color, x = x1, x2 = x2 ~= x1 and x2 or nil, width = w1, width2 = w2 ~= w1 and w2 or nil, top = x.top, height = x.height, from = from - m1, to = to - m1, every = every, long = long, lean = x.lean }
+        out[#out + 1] = { what = x.what, with = x.with, material = x.material, color = x.color, x = x1, x2 = x2 ~= x1 and x2 or nil, width = w1, width2 = w2 ~= w1 and w2 or nil, top = x.top, height = x.height, from = from - m1, to = to - m1, every = every, long = long, lean = x.lean, grown = x.grown }
     end
     for _, x in ipairs(b) do
         if x.every then          -- one with its middle at from, from + every, ... to
-            local first, last
-            for m = x.from, x.to + 0.001, x.every do
-                local a, c = m - x.long / 2, m + x.long / 2
-                if a > m1 - 0.001 and c < m2 + 0.001 then first, last = first or m, m
-                elseif min(c, m2) - max(a, m1) > 0.05 then Add({ what = x.what, with = x.with, material = x.material, color = x.color, x = x.x, width = x.width, top = x.top, height = x.height }, max(a, m1), min(c, m2)) end
+            local half, n = x.long / 2, floor((x.to - x.from) / x.every + 0.001)
+            local k1, k2 = max(0, ceil((m1 + half - 0.001 - x.from) / x.every)), min(n, floor((m2 - half + 0.001 - x.from) / x.every))      -- those that lie in it whole
+            local function Part(k)          -- one that the end of it cuts through
+                local m = x.from + k * x.every
+                local from, to = max(m - half, m1), min(m + half, m2)
+                if k >= 0 and k <= n and to - from > 0.05 then Add(x, from, to) out[#out].x2, out[#out].width2 = nil, nil end
             end
-            if first then Add(x, first, last, x.every, x.long) end
+            if k1 <= k2 then
+                Part(k1 - 1)
+                Add(x, x.from + k1 * x.every, x.from + k2 * x.every, x.every, x.long)
+                Part(k2 + 1)
+            else for k = max(0, k2 + 1), min(n, k1 - 1) do Part(k) end end
         elseif min(x.to, m2) - max(x.from, m1) > 0.03 then Add(x, max(x.from, m1), min(x.to, m2)) end
     end
     return out
@@ -386,7 +392,11 @@ local function Own(st)
             else Without(w1, w2, path, round, function(m1, m2) Pave(p1, p2, m1, m2) end) end
         end
     end
-    if worn then worn.Street(st, b, { lanes = k.lanes, m1 = lanes[1] - begin, m2 = long - lanes[2] - begin, top = top, brick = made == BRICK, flat = k.flat, edges = edges }) end
+    if worn then
+        local n = #b
+        worn.Street(st, b, { lanes = k.lanes, m1 = lanes[1] - begin, m2 = long - lanes[2] - begin, top = top, brick = made == BRICK, flat = k.flat, edges = edges })
+        Street.Rest(2 + (#b - n) * 0.5)
+    end
     if st.works and Wear then Wear.Dug(st.works, function(m) return m - begin end, b, top, 'kerb') end
     -- the ground under it goes up or down only at a way in and where the kind of street changes: that part is a line of its own
     local function high(s) return Street.Height(st, s, lower) end

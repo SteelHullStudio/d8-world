@@ -506,7 +506,7 @@ local function drawn(r)
         if Signs then signs = signs + Signs.Stretch(file, r, s.from, s.to, M, b, breathe) end
         if Roadside then Roadside.Stretch(file, r, s.from, s.to, M, b) end
         if Wear then
-            Wear.Stretch(r, s.from, s.to, M, b, total, UP, file.lane or 0)
+            Wear.Stretch(r, s.from, s.to, M, b, total, UP, file.lane or 0, breathe)
             for _, o in ipairs(r.works or {}) do if o.from > s.from and o.to < s.to then Wear.Dug({ o }, M, b, UP) end end
         end
         breathe()

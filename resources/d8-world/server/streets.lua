@@ -34,7 +34,7 @@ local function Lay(places, b, part, closed)
         local rows = range == along and b.things or nil
         local made, why = PlaceTrackLine(places, { track = false, tolerance = 0.02, closed = closed or nil, range = range, build = by[range], props = rows })
         if made then lines, boxes, things = lines + 1, boxes + #by[range], things + (rows and #rows or 0) else print('streets: a line cannot be laid: ' .. tostring(why)) end
-        Street.Rest(6)
+        Street.Rest(6 + #by[range] * 0.1)
     end
 end
 

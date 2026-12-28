@@ -1,5 +1,5 @@
 -- Wear of the streets and the drawn roads: mended places, closed trenches and cracks in the asphalt where many cars came, dirt and moss along the kerb, old leaves and paper
--- in the gutter. A main street was mended again and again; in an alley the moss grows as far as its middle. All of it follows from where a street lies: the same for everybody,
+-- in the gutter. A main street was mended again and again; in an alley the moss grows thickest. All of it follows from where a street lies: the same for everybody,
 -- at every start. Settings: Config.Wear. And what was dug up where people were at work on the road; the blocks of the game that stand there: world/roadworks.lua.
 Wear = {}
 
@@ -9,9 +9,16 @@ local C = {
     highway = { 0.3, 0.3, 0 }, provincial = { 0.35, 0.35, 0 },
     Stretch = { 120, 320 },         -- a road through the land is worn in stretches: metres of one, at least and at most
     Litter = 15,                    -- metres from one piece of paper to the next at each side, where the number above is 1
-    -- A surface of the game, and the colour over it (from Day8Core 0.7.257; an older one leaves the colour out). Edge: for every biome its own.
+    -- A surface of the game, and the colour over it (from Day8Core 0.7.257; an older one leaves the colour out). Edge: for every biome its own, and with a second colour that of the
+    -- bare dirt beside what grows.
     Mended = { 'Asphalt', '#c4c4c4' },
-    Edge = { pine_forest = { 'Dirt', '#b4d89a' }, desert = { 'Sand' }, snow = { 'Snow' }, burnt_forest = { 'Burnt_ground' }, wasteland = { 'Rubble' } },
+    Edge = { pine_forest = { 'Dirt', '#7f995e', '#897b67' }, desert = { 'Sand' }, snow = { 'Snow' }, burnt_forest = { 'Burnt_ground' }, wasteland = { 'Rubble' } },
+    -- What grows along an edge, strips on each other: { metres wide at most, how much of its length has something, true for the bare dirt }. Of each a player's game makes tufts of all
+    -- lengths with a ragged edge and ends that run to a point (from Day8Core 0.7.258; an older one shows them whole). from: it is not against the edge but in a joint so many metres from it,
+    -- only between bricks and at a side in the shade. In an alley without kerbs all of it is Alley times as wide.
+    Moss = { { 0.14, 0.6, true }, { 0.09, 0.5 }, { 0.035, 0.3, from = 0.19 } },
+    Alley = 1.7,
+    Joints = 40,                    -- metres from an exit, a crossing or the end of a road: from there on its asphalt was mended
     Away = 90,                      -- from how many metres players see the leaves and the paper
     -- Little plants between the stones, in streets with dirt along their kerb and most of all in alleys: metres from one to the next (0: none), seen from Near metres; which, for
     -- every biome its own (none: no plants there).
@@ -27,10 +34,11 @@ end
 Wear.On = not (type(Config) == 'table' and Config.Wear == false)
 
 local floor, abs, max, min, sqrt = math.floor, math.abs, math.max, math.min, math.sqrt
--- Metres: how thick it is (so thin that only its upper side is made), and how far over the asphalt mended places and dirt lie: under the white lines, and 1.5 mm apart, for
--- at one height two of them would flicker. Narrow things that come back are left out from 60 m on by the game itself: so dirt is laid in rows narrower than 0.2.
--- What is dug up lies over all of that, and over the white lines and the red of a cycle path.
-local THIN, MENDED, EDGE, ROW, DUG = 0.004, 0.002, 0.0035, 0.19, 0.0135
+-- Metres: how thick it is (so thin that only its upper side is made), and how far over the asphalt mended places, bare dirt and what grows lie: under the white lines, and 1.5 mm apart, for
+-- at one height two of them would flicker. Mended places and bare dirt lie equally high: so nothing is mended within RIM of a kerb. What is dug up lies over all of that, and over the
+-- white lines and the red of a cycle path.
+local THIN, MENDED, BARE, EDGE, DUG = 0.004, 0.002, 0.002, 0.0035, 0.0135
+local RIM = 0.2
 
 local LEAVES = {}
 for _, n in ipairs{ 'groundDecalRubbish13', 'groundDecalRubbish09', '', 'groundDecalNewspaperTorn', 'groundDecalRubbish01', '', 'groundDecalRubbish12', 'trashGround01', '', 'groundDecalNewspaper03' } do
@@ -56,58 +64,106 @@ local function Random(x, z)
 end
 Wear.Random = Random
 
---- What grows and lies along the edges at a place: { surface, colour }.
+--- Does the side q (-1 left, 1 right) of a line that goes dx metres east have what stands along it to the south, and so lie in the shade?
+local function Shady(q, dx) return q * dx > 0 end
+
+--- What grows and lies along the edges at a place: { surface, colour, colour of the bare dirt }.
 local function Ground(x, z)
     local biome = GetBiomeAt and GetBiomeAt(x, z)
     return C.Edge[biome or 'pine_forest'] or C.Edge.pine_forest or { 'Dirt' }
 end
 
 local names         -- the surfaces this game has: one that is not there would stop the whole line
-local function Add(b, look, with, x, width, top, from, to, every, long)
+local function Add(b, look, with, x, width, top, from, to, every, long, x2, width2)
     if not names then
         names = {}
         for _, s in ipairs(GetGameSurfaces and GetGameSurfaces() or {}) do names[s.name] = true end
     end
     if not names[look[1]] then return end
-    b[#b + 1] = { what = 'wear', with = with, material = look[1], color = look[2], x = x, width = width, top = top, height = THIN, from = from, to = to, every = every, long = long }
+    local box = { what = 'wear', with = with, material = look[1], color = look[2], x = x, x2 = x2, width = width, width2 = width2, top = top, height = THIN, from = from, to = to, every = every, long = long }
+    b[#b + 1] = box
+    return box
 end
---- The same thing every so many metres between m1 and m2, the first of them anywhere.
+--- The same thing every so many metres between m1 and m2, the first of them anywhere. Gives it, when there is room for one and the game has that surface.
 local function Row(b, r, look, with, x, width, top, m1, m2, every, long)
     local first, last = m1 + long / 2, m2 - long / 2
     if last < first then return end
     first = first + r() * min(every, last - first)
-    Add(b, look, with, x, width, top, first, last, every, long)
+    return Add(b, look, with, x, width, top, first, last, every, long)
 end
 
---- Asphalt between x1 and x2 from m1 to m2 that was mended: { one of two ways }, by chance: a trench for cables along the street, with one across to a house now and then, or
---- cracks that were filled, along and across. And over that two sizes of patches.
+local function Round(v, of) return floor(v * of + 0.5) / of end         -- round numbers, and the same ones often, take less to send
+
+--- Asphalt between x1 and x2 from m1 to m2 that was mended: { one of two ways }, by chance: a trench for cables along the street, in a town with a short one from it to a house now and
+--- then, or cracks that were filled, along and across. And beside that two sizes of patches. None of it lies over another: together they would be shapes that nobody makes.
 local function Asphalt(b, r, with, x1, x2, top, m1, m2, wild)
     local long, wide, middle = m2 - m1, x2 - x1, (x1 + x2) / 2
     if long < 14 then return end
     local lanes = wide > 5 and 2 or 1
-    local lane, look = wide / lanes, C.Mended
-    local function Lane() return lanes == 1 and middle or middle + (r() < 0.5 and -0.5 or 0.5) * lane end
+    local lane, look, used = wide / lanes, C.Mended, {}                  -- used: what lies there already, by every 16 m
+    local function Used(u, v, a, c) for k = floor(a / 16), floor(c / 16) do used[k] = used[k] or {} used[k][#used[k] + 1] = { u, v, a, c } end end
     if r() < (wild and 0.3 or 0.55) then
-        local w, side = r(0.45, 0.8), r() < 0.5 and -1 or 1
-        local from = m1 + r(0, 0.35) * long
-        Add(b, look, with, middle + side * (wide / 2 - w / 2 - r(0.35, 0.9)), w, top + MENDED, from, min(m2, from + r(0.4, 0.8) * long))
-        Row(b, r, look, with, middle, wide - 0.04, top + MENDED, m1, m2, r(37, 71), w)
+        local w, side = Round(r(0.45, 0.8), 50), r() < 0.5 and -1 or 1
+        local x, from = Round(middle + side * (wide / 2 - w / 2 - r(0.35, 0.9)), 100), m1 + r(0, 0.35) * long
+        local to = min(m2, from + r(0.4, 0.8) * long)
+        Add(b, look, with, x, w, top + MENDED, from, to)
+        Used(x - w / 2, x + w / 2, from, to)
+        local m = from + r(4, 30)
+        while not wild and m < to - 4 do
+            local out = r() < 0.6 and side or -side                             -- to the kerb beside it, or under the whole street to the other one
+            local u, v = x + out * w / 2, middle + out * (wide / 2 - RIM)
+            if u > v then u, v = v, u end
+            Add(b, look, with, (u + v) / 2, v - u, top + MENDED, m, m + w)
+            Used(u, v, m, m + w)
+            m = m + r(37, 71)
+        end
     else
-        local x = middle + (lanes == 1 and 0 or r() < 0.5 and -0.2 or 0.2)
+        local x, side = middle + (lanes == 1 and 0 or r() < 0.5 and -0.2 or 0.2), r() < 0.5 and -1 or 1
         Row(b, r, look, with, x, 0.05, top + MENDED, m1, m2, r(16, 21), r(8, 13))
-        Row(b, r, look, with, x + (r() < 0.5 and -0.09 or 0.09), 0.05, top + MENDED, m1, m2, r(17, 23), r(6, 11))
-        Row(b, r, look, with, Lane(), lane - 0.1, top + MENDED, m1, m2, r(11, 24), 0.06)
+        Row(b, r, look, with, x - side * 0.09, 0.05, top + MENDED, m1, m2, r(17, 23), r(6, 11))
+        Used(x - 0.12, x + 0.12, m1, m2)
+        local u, v = x + side * 0.03, middle + side * (wide / 2 - RIM)
+        local row = Row(b, r, look, with, (u + v) / 2, abs(v - u), top + MENDED, m1, m2, r(11, 24), 0.06)
+        for m = row and row.from or 1, row and row.to + 0.01 or 0, row and row.every or 1 do Used(min(u, v), max(u, v), m - 0.03, m + 0.03) end
     end
-    Row(b, r, look, with, Lane(), lane * r(0.45, 0.93), top + MENDED, m1, m2, r(43, 79), r(2.4, 7))
-    Row(b, r, look, with, Lane(), lane * r(0.3, 0.6), top + MENDED, m1, m2, r(31, 57), r(0.9, 2.4))
+    --- Patches of about that share of a lane wide and so many metres long, one every so many metres, each where there is room.
+    local function Patches(s1, s2, l1, l2, every)
+        local m = m1 + r() * every
+        while m < m2 do
+            for try = 0, 5 do
+                local at, w, l = m + r(-0.25, 0.25) * every, min(lane - 2 * RIM, lane * r(s1, s2) * (1 - try * 0.08)), r(l1, l2)
+                local u = x1 + (lanes == 2 and r() < 0.5 and lane or 0) + RIM + r() * (lane - 2 * RIM - w)
+                local free = at > m1 and at + l < m2
+                for k = floor((at - 0.6) / 16), floor((at + l + 0.6) / 16) do for _, o in ipairs(used[k] or {}) do
+                    if u < o[2] + 0.15 and u + w > o[1] - 0.15 and at < o[4] + 0.6 and at + l > o[3] - 0.6 then free = false end
+                end end
+                if free then Add(b, look, with, Round(u + w / 2, 50), Round(w, 20), top + MENDED, Round(at, 10), Round(at + l, 10)) Used(u, u + w, at, at + l) break end
+            end
+            m = m + every * r(0.75, 1.25)
+        end
+    end
+    Patches(0.45, 0.93, 2.4, 7, r(43, 79))
+    Patches(0.3, 0.6, 0.9, 2.4, r(31, 57))
 end
 
---- Dirt along an edge at x from m1 to m2, at the side `way` of it (-1 left, 1 right): a row that is hardly ever broken, and where there is room for it a second one beside it.
-local function Edge(b, r, look, with, x, way, top, m1, m2)
-    if m2 - m1 < 12 then return end
-    local long = min(r(4, 10), m2 - m1 - 1)
-    Row(b, r, look, with, x + way * ROW / 2, ROW, top + EDGE, m1, m2, long + r(0.5, 3.5), long)
-    if m2 - m1 > 40 then Row(b, r, look, with, x + way * ROW * 1.45, ROW, top + EDGE, m1, m2, r(5, 13), r(1.2, 3)) end
+--- What grows and lies along an edge at x from m1 to m2, at the side `way` of it (-1 left, 1 right): the strips of C.Moss, `as` times as wide. In parts of about `part` metres, for here there is
+--- more of it than there; few: half of it, for a side in the sun and for a short piece of kerb. brick: it has joints.
+local function Edge(b, r, look, with, x, way, top, m1, m2, as, part, few, brick)
+    if m2 - m1 < 2 then return end
+    local parts = max(1, floor((m2 - m1) / part + 0.5))
+    local long, bare, against = (m2 - m1) / parts, look[3] and { look[1], look[3] } or look, way > 0 and 'left' or 'right'
+    few = few or long < 14
+    for _, o in ipairs(C.Moss) do if not o.from or brick and not few then
+        local function Wide() return Round(o[1] * as * r(0.6, 1), 200) end
+        local function Middle(w) return Round(x + way * ((o.from or 0) * as + w / 2), 1000) end
+        local w = Wide()
+        for n = 0, parts - 1 do
+            local w2 = Wide()
+            local box = Add(b, o[3] and bare or look, with, Middle(w), w, top + (o[3] and BARE or EDGE), Round(m1 + n * long, 10), Round(m1 + (n + 1) * long, 10), nil, nil, Middle(w2), w2)
+            if box then box.grown = { max(0.1, min(0.9, Round(o[2] * r(0.5, 1.4) * (few and 0.5 or 1), 20))), not o.from and against or nil } end
+            w = w2
+        end
+    end end
 end
 
 --- The wear of a street in a town (shared/strips.lua, Own): boxes into b, and rows of leaves and paper into b.things. p: lanes = { from, to } metres to the right of its line,
@@ -117,16 +173,14 @@ function Wear.Street(st, b, p)
     if not share then return end
     local r, half = Random(l.x[1], l.z[1]), floor(l.n / 2 + 1)
     local mended, dirty = r() < share[1], r() < share[2]
-    if mended and not p.brick then Asphalt(b, r, 'kerb', p.lanes[1], p.lanes[2], p.top, p.m1 + 1, p.m2 - 1) end
+    if mended and not p.brick then Asphalt(b, r, 'kerb', p.lanes[1], p.lanes[2], p.top, p.m1 + 6, p.m2 - 6) end
     if dirty then
-        local look = Ground(l.x[half], l.z[half])
+        local look, dx = Ground(l.x[half], l.z[half]), l.x[l.n] - l.x[1]
         if p.flat then
-            -- moss from both sides, and in the middle, where no wheel comes. In the line of the lane itself: it has no other
-            local w, m1, m2 = r(0.4, 0.75), p.m1 + 0.6, p.m2 - 0.6
-            for q = -1, 1, 2 do Row(b, r, look, 'brick', q * (p.lanes[2] - w / 2), w, p.top + EDGE, m1, m2, r(8, 14), min(r(6, 9), m2 - m1)) end
-            Row(b, r, look, 'brick', r(-0.12, 0.12), r(0.35, 0.6), p.top + EDGE, m1, m2, r(6, 11), min(r(3, 6), m2 - m1))
+            -- from both sides, more than along a kerb; where people walk nothing grows. In the line of the lane itself: it has no other
+            for q = -1, 1, 2 do Edge(b, r, look, 'brick', q * p.lanes[2], -q, p.top, p.m1 + 0.6, p.m2 - 0.6, C.Alley, 60, not Shady(q, dx), true) end
         else
-            for _, e in ipairs(p.edges) do Edge(b, r, look, 'kerb', e[1] * (e[2] - 0.05), -e[1], p.top, e[3] + 0.3, e[4] - 0.3) end
+            for _, e in ipairs(p.edges) do Edge(b, r, look, 'kerb', e[1] * (e[2] - 0.05), -e[1], p.top, e[3] + 0.3, e[4] - 0.3, 1, 70, not Shady(e[1], dx), p.brick) end
         end
         -- and a plant now and then at one side of it: in an alley twice as many
         local list, q = Plants(l.x[half], l.z[half]), r() < 0.5 and -1 or 1
@@ -177,7 +231,7 @@ local function Worn(r, total)
     local share = C[r.kind]
     share = share and max(share[1], share[2]) or 0
     if share <= 0 or not ROADS[r.kind] then return list end
-    local function Free(what) return what == 'town' and 80 or (what == 'round' or what == 'lights') and 45 or 14 end      -- where it narrows, and the zebras
+    local function Free(what) return what == 'town' and 80 or (what == 'round' or what == 'lights') and 45 or max(14, C.Joints) end      -- where it narrows, and the zebras
     local from, to, by = Free(r.first), total - Free(r.last), Random(r.line[1] + r.line[#r.line], r.line[3])
     local a, b = C.Stretch[1], C.Stretch[2]
     local m = from + by() * (a + b) / 2 * (1 / share - 1)
@@ -190,16 +244,32 @@ local function Worn(r, total)
 end
 function Wear.Worn(r, total) return Worn(r, total) end          -- for a test
 
+--- What is left of the metres m1 to m2 of road r, for asphalt at x: not where another road leaves it or joins it. lane: metres of the extra lane there.
+local function Clear(r, m1, m2, x, lane)
+    local list = { { m1, m2 } }
+    for _, e in ipairs(r.exits or {}) do if e.side * x > 0 then
+        local a, c = min(e.at, e.at + e.way * lane) - C.Joints, max(e.at, e.at + e.way * lane) + C.Joints
+        local rest = {}
+        for _, p in ipairs(list) do
+            if p[1] < a then rest[#rest + 1] = { p[1], min(p[2], a) } end
+            if p[2] > c then rest[#rest + 1] = { max(p[1], c), p[2] } end
+        end
+        list = rest
+    end end
+    return list
+end
+
 --- What is worn of road r between its metres from and to, into the boxes b of that stretch: M turns metres of the road into metres of the stretch. top: how high its asphalt lies;
---- lane: metres of the extra lane at an exit.
-function Wear.Stretch(r, from, to, M, b, total, top, lane)
+--- lane: metres of the extra lane at an exit; rest: what to call after about so many thousand instructions.
+function Wear.Stretch(r, from, to, M, b, total, top, lane, rest)
     if not Wear.On or not ROADS[r.kind] then return 0 end
     local n, share, how = #b, C[r.kind], ROADS[r.kind]
     for _, s in ipairs(Worn(r, total)) do
         local m1, m2 = max(s[1], from + 6), min(s[2], to - 6)
         if m2 - m1 > 30 then
             local a, c, by = M(m1), M(m2), s[3]
-            if (share[1] or 0) > 0 then for _, x in ipairs(how.lanes) do Asphalt(b, by, nil, x[1], x[2], top, a, c, true) end end
+            if rest then rest(16) end
+            if (share[1] or 0) > 0 then for _, x in ipairs(how.lanes) do for _, p in ipairs(Clear(r, m1, m2, x[1] + x[2], lane)) do Asphalt(b, by, nil, x[1], x[2], top, M(p[1]), M(p[2]), true) end end end
             if (share[2] or 0) > 0 then
                 local at = min(#r.line - 2, floor((m1 + m2) / 2 / max(1, total) * (#r.line / 3)) * 3 + 1)
                 local look = Ground(r.line[at], r.line[at + 2])
@@ -209,7 +279,7 @@ function Wear.Stretch(r, from, to, M, b, total, top, lane)
                         local x1, x2 = min(x.at, x.at + x.way * lane) - 25, max(x.at, x.at + x.way * lane) + 25
                         if x.side * e[1] > 0 and x1 < m2 and x2 > m1 then free = false end
                     end
-                    if free then Edge(b, by, look, nil, e[1], e[2], top + (e[3] or 0), a, c) end
+                    if free then Edge(b, by, look, nil, e[1], e[2], top + (e[3] or 0), a, c, 1, 160, not Shady(e[1], (r.line[at + 3] or r.line[at]) - (r.line[at - 3] or r.line[at]))) end
                 end
             end
         end
