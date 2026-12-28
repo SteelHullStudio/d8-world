@@ -164,7 +164,23 @@ if drawing and drawing.roads and RegisterRoadKind then
             if not pcall(RegisterBridgeKind, 'over_rails', over) then over.odd, over.span = nil, 60 RegisterBridgeKind('over_rails', over) end      -- an older Day8Core: one span
         end)
     end
-    RegisterRoadKind('village', { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } }, { radius = 40, climb = 0.08 })
+    -- the first two are those of the core, said again here to give them their banks
+    local kinds = {
+        highway = { { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 }, { 'shoulder', 3 } }, { radius = 250, climb = 0.05, beside = 7 } },
+        provincial = { { { 'cycle', 4 }, { 'verge', 4 }, { 'lane', 3 }, { 'lane', 3 }, { 'verge', 3 } }, { radius = 120, climb = 0.06 } },
+        village = { { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } }, { radius = 40, climb = 0.08 } },
+    }
+    local banks = drawing.banks
+    for _, name in ipairs({ 'highway', 'provincial', 'village' }) do
+        local profile, o = kinds[name][1], kinds[name][2]
+        local own, done = banks and banks[name] or banks, false
+        if own then
+            local with = { radius = o.radius, climb = o.climb, beside = o.beside, rough = own.rough or banks.rough, banks = own.cover or banks.cover }
+            done = pcall(RegisterRoadKind, name, profile, with)     -- an older Day8Core does not know these words: straight slopes, as before
+            BankCover = done and banks.cover or nil                 -- for the slopes at the exits (world/roads.lua)
+        end
+        if not done and name == 'village' then RegisterRoadKind(name, profile, o) end
+    end
 end
 
 -- A drawn world has its towns where the drawing has them.
