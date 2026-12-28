@@ -205,10 +205,11 @@ function Street.Decide(w, all, greens)
             for i = 1, min(12, #found) do if Good(found[i][3], 4.5) then through = found[i][3] break end end
             return through
         end
-        --- A path or a track into the field, as long as can be from `most` down to `least` metres.
+        --- A path or a track into the field, between `least` and `most` metres long: no two with the same length and bend. Shorter where there is no room.
         local hand = random() < 0.5 and 1 or -1
         local function Into(from, least, most)
-            for long = most, least, -5 do for _, bend in ipairs{ 0.32 * hand, -0.32 * hand, 0.12 * hand, -0.12 * hand } do
+            local wide = (0.14 + 0.22 * random()) * hand
+            for long = least + (most - least) * (0.35 + 0.65 * random()), least, -4 do for _, bend in ipairs{ wide, -wide, 0.08 * hand, -0.08 * hand } do
                 local x0, z0 = At(from, 0)
                 local x1, z1 = At(from + long * 0.4, 0)
                 local x2, z2 = At(from + long * 0.7, bend * long * 0.5)
