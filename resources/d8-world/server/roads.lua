@@ -35,6 +35,10 @@ local LIGHT = {
 if type(Config) == 'table' and type(Config.Lamps) == 'table' then for k, v in pairs(Config.Lamps) do LIGHT[k] = v end end
 local dark = type(Config) == 'table' and Config.Lamps == false
 
+-- Metres of asphalt beyond the shoulders of a highway. The ground is level for a metre beyond them and rises or falls from there, and the game draws it slanting from the
+-- middle of one metre to the middle of the next: wider than this the soil would lie on the road where it runs through a hill.
+local OUT = 0.2
+
 local PROFILES = {                          -- from left to right
     highway = { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 }, { 'shoulder', 3 } },
     provincial = { { 'cycle', 4 }, { 'verge', 4 }, { 'lane', 3 }, { 'lane', 3 }, { 'verge', 3 } },
@@ -130,9 +134,8 @@ end
 local Look = {}
 function Look.highway(b, p, q, m1, m2, near, cut, road)
     local open = near == 0
-    local out1, out2 = open and 0.6 or 0.35, 0.35
-    band(b, 'asphalt', p[1][1] - out1, p[3][2], UP, m1, m2, q[1][1] - (open and 0.6 or out2), q[3][2])
-    band(b, 'asphalt', p[5][1], p[7][2] + out1, UP, m1, m2, q[5][1], q[7][2] + (open and 0.6 or out2))
+    band(b, 'asphalt', p[1][1] - OUT, p[3][2], UP, m1, m2, q[1][1] - OUT, q[3][2])
+    band(b, 'asphalt', p[5][1], p[7][2] + OUT, UP, m1, m2, q[5][1], q[7][2] + OUT)
     band(b, 'concrete', p[4][1], p[4][2], 0.1, m1, m2, q[4][1], q[4][2])
     if open then -- the wall between both directions, wider at its foot
         band(b, 'concrete', -0.35, 0.35, 0.32, m1, m2)
@@ -490,9 +493,9 @@ local function drawn(r)
                 if a > c then a, c, x1, x2 = c, a, x2, x1 end
                 how(max(0, a), min(M(s.to), c), x1, x2)
             end
-            local function wide(a, c, x1, x2) if s0 > 0 then band(b, 'asphalt', 13.4, x1, UP - 0.002, a, c, 13.4, x2) else band(b, 'asphalt', -x1, -13.4, UP - 0.002, a, c, -x2, -13.4) end end
+            local function wide(a, c, x1, x2) if s0 > 0 then band(b, 'asphalt', 13, x1, UP - 0.002, a, c, 13, x2) else band(b, 'asphalt', -x1, -13, UP - 0.002, a, c, -x2, -13) end end
             local function edge(a, c, x1, x2) paint(b, s0 * x1, 0.2, a, c, nil, nil, s0 * x2) end
-            part(-20, tap, 14.8, 14.8, wide) part(tap, far, 14.8, 13.6, wide)
+            part(-20, tap, 14.8, 14.8, wide) part(tap, far, 14.8, 13 + OUT, wide)
             part(0, tap, 13.6, 13.6, edge) part(tap, far, 13.6, 10, edge)
             part(0, far - 12, 10, 10, function(a, c) paint(b, s0 * 10, 0.35, a, c, 4, 1.4) end)
         end

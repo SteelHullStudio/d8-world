@@ -162,7 +162,7 @@ end
 
 -- Where a drawn road can be worn, metres to the right of its line: its lanes, one table for every carriageway, and its edges { x, the side of it where the road is }
 local ROADS = {
-    highway = { lanes = { { -10, -6 }, { 6, 10 } }, edges = { { -13.5, 1 }, { 13.5, -1 } } },
+    highway = { lanes = { { -10, -6 }, { 6, 10 } }, edges = { { -13.1, 1 }, { 13.1, -1 } } },
     provincial = { lanes = { { -0.5, 5.5 } }, edges = { { -0.86, 1 }, { 5.86, -1 }, { -8.45, 1, 0.004 }, { -4.55, -1, 0.004 } } },         -- the last two: along the cycle path, that lies 4 mm higher
     village = { lanes = { { -2, 2 } }, edges = { { -3.95, 1 }, { 3.95, -1 } } },
 }
