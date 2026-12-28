@@ -159,8 +159,13 @@ check(flicker == 0, ('%d lie less than 1.5 mm over or under what looks different
 check(short == 0, ('%d shorter than 5 cm; first: %s'):format(short, first.short or '-'))
 
 -- leaves and paper lie on the asphalt: over it, and not over a crossing cycle path (5.8 cm)
-local low, high, most = 9, 0, 0
-for _, l in ipairs(lines) do if l[3] == 'streets' then for _, t in ipairs(l[2].props or {}) do low, high, most = min(low, t.up), max(high, t.up), max(most, #t.models) end end end
+local low, high, most, plants, deep = 9, 0, 0, 0, 0
+local function Plant(t) return t.models[1]:find('/Plants/') ~= nil end
+for _, l in ipairs(lines) do if l[3] == 'streets' then for _, t in ipairs(l[2].props or {}) do
+    if Plant(t) then plants = plants + 1 if t.up < 0.01 or t.up > 0.05 or t.away > 60 then deep = deep + 1 end
+    else low, high, most = min(low, t.up), max(high, t.up), max(most, #t.models) end
+end end end
+check(plants > 0 and deep == 0, ('%d rows of little plants, their foot just in the ground, and only near by'):format(plants))
 check(low > 0.04 and high < 0.06, ('leaves and paper %.4f to %.4f m over the ground of the lanes, %d kinds'):format(low, high, most))
 
 -- a road through the land: in stretches, away from its ends and exits
@@ -188,9 +193,9 @@ end
 -- ---- settings ----
 
 biome = 'snow'
-local snow, dirt = 0, 0
-for _, l in ipairs(Lay(streets, nil)) do for _, b in ipairs(l[2].build or {}) do if Worn(b) then if b.material == 'Snow' then snow = snow + 1 elseif b.material == 'Dirt' then dirt = dirt + 1 end end end end
-check(snow > 0 and dirt == 0, ('in the snow it is snow that lies along the kerbs: %d strips, %d of dirt'):format(snow, dirt))
+local snow, dirt, green = 0, 0, 0
+for _, l in ipairs(Lay(streets, nil)) do for _, t in ipairs(l[2].props or {}) do if Plant(t) then green = green + 1 end end for _, b in ipairs(l[2].build or {}) do if Worn(b) then if b.material == 'Snow' then snow = snow + 1 elseif b.material == 'Dirt' then dirt = dirt + 1 end end end end
+check(snow > 0 and dirt == 0 and green == 0, ('in the snow it is snow that lies along the kerbs: %d strips, %d of dirt, %d rows of plants'):format(snow, dirt, green))
 biome = 'pine_forest'
 local some = { mended = 0, dirt = 0 }
 for _, l in ipairs(Lay(streets, roads, { main = { 0, 0, 0 }, village = { 0, 0, 0 }, residential = { 0, 0, 0 }, round = false, highway = { 0, 0 }, provincial = { 0, 0 }, Mended = { 'Asphalt', '#808080' } })) do

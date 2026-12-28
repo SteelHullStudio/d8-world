@@ -43,10 +43,10 @@ Config = {
     -- Town and Land = metres of street in towns, and of highway and provincial road, for one of them (0: none there). Pieces: a name with false is never used.
     Roadworks = { Town = 3000, Land = 9000, Pieces = {} },
     -- Wear of streets and roads (shared/wear.lua), laid again at every start. false: none. For every kind three numbers from 0 (nowhere) to 1 (everywhere):
-    -- mended and cracked asphalt, dirt and moss along the edges, old leaves and paper along the kerb.
+    -- mended and cracked asphalt, dirt and moss along the edges, old leaves and paper along the kerb. Weeds = metres between two little plants there (0: none).
     Wear = {
         main = { 1, 0.7, 1 }, village = { 0.8, 0.7, 0.7 }, residential = { 0, 0.7, 0.5 }, lane = { 0, 1, 0 }, round = { 0.6, 0.6, 0 },
-        highway = { 0.3, 0.3, 0 }, provincial = { 0.35, 0.35, 0 },
+        highway = { 0.3, 0.3, 0 }, provincial = { 0.35, 0.35, 0 }, Weeds = 9,
     },
     -- Litter along the drawn roads (shared/roadside.lua), laid again at every start: a piece every Every metres near towns and in the wild. false: none.
     Roadside = { Town = { Near = 700, Every = 13, Gaps = 5 }, Wild = { Every = 60, Gaps = 6 }, Parts = { Every = 150, Gaps = 9 } },

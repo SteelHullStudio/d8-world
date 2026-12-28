@@ -13,6 +13,10 @@ local C = {
     Mended = { 'Asphalt', '#c4c4c4' },
     Edge = { pine_forest = { 'Dirt', '#b4d89a' }, desert = { 'Sand' }, snow = { 'Snow' }, burnt_forest = { 'Burnt_ground' }, wasteland = { 'Rubble' } },
     Away = 90,                      -- from how many metres players see the leaves and the paper
+    -- Little plants between the stones, in streets with dirt along their kerb and most of all in alleys: metres from one to the next (0: none), seen from Near metres; which, for
+    -- every biome its own (none: no plants there).
+    Weeds = 9, Near = 45,
+    Plants = { pine_forest = { 'plantCottonSprout', 'blueberry_plant_sprout', 'plantCottonSprout' } },
 }
 Wear.Config = C
 if type(Config) == 'table' and type(Config.Wear) == 'table' then
@@ -31,6 +35,17 @@ local THIN, MENDED, EDGE, ROW, DUG = 0.004, 0.002, 0.0035, 0.19, 0.0135
 local LEAVES = {}
 for _, n in ipairs{ 'groundDecalRubbish13', 'groundDecalRubbish09', '', 'groundDecalNewspaperTorn', 'groundDecalRubbish01', '', 'groundDecalRubbish12', 'trashGround01', '', 'groundDecalNewspaper03' } do
     LEAVES[#LEAVES + 1] = n ~= '' and 'game:Entities/Debris/' .. n .. 'Prefab.prefab' or ''
+end
+
+local plants = {}       -- of a biome: its little plants as models, with gaps
+local function Plants(x, z)
+    local biome = GetBiomeAt and GetBiomeAt(x, z) or 'pine_forest'
+    if plants[biome] == nil then
+        local list = {}
+        for _, n in ipairs((C.Weeds or 0) > 0 and C.Plants[biome] or {}) do list[#list + 1] = 'game:Entities/Plants/' .. n .. 'Prefab.prefab' if #list % 3 == 2 then list[#list + 1] = '' end end
+        plants[biome] = list[1] and list or false
+    end
+    return plants[biome]
 end
 
 --- Numbers by chance that are always the same at a place: r() from 0 to 1, r(a, b) from a to b.
@@ -112,6 +127,15 @@ function Wear.Street(st, b, p)
             Row(b, r, look, 'brick', r(-0.12, 0.12), r(0.35, 0.6), p.top + EDGE, m1, m2, r(6, 11), min(r(3, 6), m2 - m1))
         else
             for _, e in ipairs(p.edges) do Edge(b, r, look, 'kerb', e[1] * (e[2] - 0.05), -e[1], p.top, e[3] + 0.3, e[4] - 0.3) end
+        end
+        -- and a plant now and then at one side of it: in an alley twice as many
+        local list, q = Plants(l.x[half], l.z[half]), r() < 0.5 and -1 or 1
+        local x = p.flat and p.lanes[2] - 0.15
+        for _, e in ipairs(p.edges) do if e[1] == q and not x then x = e[2] - 0.12 end end
+        if list and x and p.m2 - p.m1 > 16 then
+            local every = C.Weeds * (p.flat and 0.5 or 1)
+            b.things = b.things or {}
+            b.things[#b.things + 1] = { models = list, x = q * x, up = p.top - 0.02, every = every, from = p.m1 + r(2, every), to = p.m2 - 2, away = C.Near, scatter = { along = every * 0.45, aside = 0.08, turn = 180 } }
         end
     end
     if (share[3] or 0) > 0 and p.edges[1] and p.m2 - p.m1 > 20 then
