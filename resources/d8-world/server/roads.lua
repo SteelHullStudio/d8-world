@@ -86,6 +86,7 @@ local function row(b, x, stop, way, first, n, from, to)
     while a < from + 1 do a = a + LIGHT.Apart end           -- only what lies on this piece of the road
     while c > to - 1 do c = c - LIGHT.Apart end
     if n > 0 then poles(b, x, -1, a, c, LIGHT.Apart) end
+    return a, n > 0 and c or a - 1
 end
 --- What is left of m1 to m2 without the holes { { from, to }, ... }.
 local function without(m1, m2, holes, each)
@@ -425,14 +426,21 @@ local function lamps(b, r, s, M, road, total, rails)
         lamped = lamped + floor((c - a) / LIGHT.Exits) + 1
     elseif r.kind == 'provincial' then
         local function at(m) return m - s.from end          -- metres of the road to those of this piece, nearly: it climbs a little
+        local stands = {}
+        local function set(...)
+            local a, c = row(b, 6.6, ...)
+            for m = a, c + 0.01, LIGHT.Apart do stands[#stands + 1] = m end
+        end
+        local function lit(m) for _, o in ipairs(stands) do if abs(o - m) < LIGHT.Apart * 0.6 then return true end end return false end
         for e = 1, 2 do
             local town, what = r.begins, r.first
             if e == 2 then town, what = r.ends, r.last end
             local n = (what == 'round' or what == 'lights') and LIGHT.Arms or (what or town) == 'town' and LIGHT.Gate or 0
-            row(b, 6.6, e == 1 and at(0) or total - s.to < 0.5 and long or at(total), e == 1 and -1 or 1, (what == 'round' or what == 'lights') and 18 or 4, n, 0, long)
+            set(e == 1 and at(0) or total - s.to < 0.5 and long or at(total), e == 1 and -1 or 1, (what == 'round' or what == 'lights') and 18 or 4, n, 0, long)
         end
         for _, g in ipairs(LIGHT.Rails and rails or {}) do
-            if abs(g[1] - s.to) < 1 then row(b, 6.6, long, 1, 1.2, 1, 0, long) elseif abs(g[2] - s.from) < 1 then row(b, 6.6, 0, -1, 1.2, 1, 0, long) end
+            -- not where one of the lamps before a town stands near enough
+            if abs(g[1] - s.to) < 1 and not lit(long - 1.2) then set(long, 1, 1.2, 1, 0, long) elseif abs(g[2] - s.from) < 1 and not lit(1.2) then set(0, -1, 1.2, 1, 0, long) end
         end
     end
 end

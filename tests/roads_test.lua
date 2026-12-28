@@ -128,7 +128,9 @@ for _, r in ipairs(file.roads) do
             local town = r.begins
             if e == 2 then town = r.ends end
             local x, z = e == 1 and l[1] or l[#l - 2], e == 1 and l[3] or l[#l]
-            if town == 'town' then check(Around(x, z, 84) >= 3 and Around(x, z, 11) >= 1, ('way into the town at %.0f, %.0f: %d lamps in the last 84 m'):format(x, z, Around(x, z, 84))) end
+            local rail = 0          -- a level crossing takes the place of one of them
+            for _, c in ipairs(crossings.crossings or {}) do local q = c.road if q and ((q[1] + q[#q - 2]) / 2 - x) ^ 2 + ((q[3] + q[#q]) / 2 - z) ^ 2 < 84 ^ 2 then rail = 1 end end
+            if town == 'town' then check(Around(x, z, 84) >= 3 - rail and Around(x, z, 11) >= 1, ('way into the town at %.0f, %.0f: %d lamps in the last 84 m'):format(x, z, Around(x, z, 84))) end
         end
     end
 end
@@ -138,7 +140,8 @@ for _, c in ipairs(crossings.crossings or {}) do
         local x, z, one = (q[1] + q[#q - 2]) / 2, (q[3] + q[#q]) / 2, false
         for _, r in ipairs(file.roads) do if r.kind == 'provincial' then for i = 1, #r.line, 3 do if (r.line[i] - x) ^ 2 + (r.line[i + 2] - z) ^ 2 < 100 then one = true end end end end
         local far = sqrt((q[1] - x) ^ 2 + (q[3] - z) ^ 2) + 8          -- the railway lays the road itself so far to both sides
-        if one then check(Around(x, z, far) == 2, ('level crossing at %.0f, %.0f: %d lamps within %.0f m'):format(x, z, Around(x, z, far), far)) end
+        -- one at each side; where a lamp before a town stands near enough that is the one
+        if one then check(Around(x, z, far) >= 1 and Around(x, z, far) <= 2 and Around(x, z, far + 22) >= 2, ('level crossing at %.0f, %.0f: %d lamps within %.0f m'):format(x, z, Around(x, z, far), far)) end
     end
 end
 -- the blocks of the world: wrecks beside the road, and what stands along the streets
