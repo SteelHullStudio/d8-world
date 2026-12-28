@@ -1,6 +1,7 @@
 -- What stands in the middle of a roundabout: a low mound with an old tree, a monument, or what was left there when the world ended. Every roundabout gets another
 -- one until all have been used. Everything is a block of the game (w:block): players loot it, break it and build on it, and it comes with the world, so it is the
 -- same for everybody. For the roundabouts outside the towns (world/roads.lua) and those in our own streets (world/streets.lua). Settings: Config.Rounds.
+-- The scripts of a step run by the alphabet: this one has to come after streets.lua, which levels the ground beside every street.
 local C = {
     Enabled = true,
     Hill = true,            -- false: no mounds, all of it on level ground

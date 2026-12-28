@@ -33,7 +33,7 @@ Config = {
     -- Ring = so many round a roundabout, Corners and Rails = true for those at traffic lights and at level crossings.
     Lamps = { Village = 36, Exits = 46, Gate = 3, Arms = 2, Apart = 36, Ring = 4, Corners = true, Rails = true },
 
-    -- The middle of every roundabout gets something else, when the world is made (world/rounds.lua): an old oak, a cart, a memorial, a stranded bus. false: nothing.
+    -- The middle of every roundabout gets something else, when the world is made (world/traffic_islands.lua): an old oak, a cart, a memorial, a stranded bus. false: nothing.
     -- Hill = false: no mounds. Pieces: a name with false is never used; one of your own is { hill, flat, { block, metres to the right, metres ahead, degrees, metres up }, ... }.
     Rounds = { Hill = true, Pieces = {} },
     -- Wrecks of the game along the drawn roads, when the world is made (world/wrecks.lua): blocks that players loot and break. false: none.

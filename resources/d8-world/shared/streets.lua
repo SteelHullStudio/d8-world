@@ -20,7 +20,7 @@ StreetRules = {
             along = { { 'lamp', every = 36, at = 'kerb', turns = true }, { 'car', at = 'parking', share = 0.18 }, { 'tree', every = 30, at = 'back' }, { 'bin', every = 150, at = 'kerb' }, { 'hydrant', every = 260, at = 'kerb' },
                 { 'box', every = 280, at = 'back' }, { 'bicycle', every = 120, at = 'back' }, { 'litter', every = 90, at = 'gutter' } } },
         lane = { rank = 0, corner = 4, flat = true, bands = { { 'brick', 4 } }, along = { { 'lamp', every = 40, at = 'back', turns = true }, { 'tree', every = 35, at = 'back' } } },
-        round = { rank = 4, corner = 7, radius = 14, bands = { { 'apron', 1.5 }, { 'lane', 5.5 }, { 'trees', 3 }, { 'cycle', 2 }, { 'pavement', 2.5 } },     -- a roundabout, its middle at the left (what stands there: world/rounds.lua)
+        round = { rank = 4, corner = 7, radius = 14, bands = { { 'apron', 1.5 }, { 'lane', 5.5 }, { 'trees', 3 }, { 'cycle', 2 }, { 'pavement', 2.5 } },     -- a roundabout, its middle at the left (what stands there: world/traffic_islands.lua)
             along = { { 'tall', at = 'trees', between = 30 } } },
     },
     -- What each kind of town gets (w:town{ kind }). through: from every way in to the middle; side: all others; farm: to the farms at the edge.

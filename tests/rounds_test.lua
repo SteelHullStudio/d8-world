@@ -1,4 +1,4 @@
--- luajit tests/rounds_test.lua <folder of d8-world> [names]: what stands in the middle of a roundabout (world/rounds.lua): does it fit, does nothing stand in something
+-- luajit tests/rounds_test.lua <folder of d8-world> [names]: what stands in the middle of a roundabout (world/traffic_islands.lua): does it fit, does nothing stand in something
 -- else, does every roundabout get another one? tests/block_sizes.lua has the metres each block of the game takes. `names` prints the blocks that are used.
 local root = arg[1] or 'resources/d8-world'
 local here = (arg[0] or ''):match('^(.*)/[^/]*$') or '.'
@@ -8,7 +8,7 @@ local function check(ok, what) if ok then print('ok   ' .. what) else fails = fa
 
 local steps = {}
 function AddWorldStep(name, f) steps[name] = f end
-local function Load(config, streets) Config, Street, steps = config, streets, {} dofile(root .. '/world/rounds.lua') return RoundRules() end
+local function Load(config, streets) Config, Street, steps = config, streets, {} dofile(root .. '/world/traffic_islands.lua') return RoundRules() end
 local C = Load({})
 
 local function Names(word) -- all the blocks a word can become
