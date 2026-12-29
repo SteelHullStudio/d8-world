@@ -70,6 +70,12 @@ Config = {
     -- dug up. false: none at all. Town, Land = metres of street, and of road through the land, for one of them (0: none).
     Roadworks = { Town = 3000, Land = 9000, Pieces = {} },
 
+    -- How large trees, cars and what else stands beside a road are (shared/sizes.lua): a tree comes only where its crown
+    -- has room, and a truck gets through everywhere. Give a tree or a block of your own its size here before you use it:
+    --   Trees = { myTree = { 2.5, 1 } }     metres its crown reaches up to 4.5 metres high, and up to 2.5 metres high
+    --   Free, Over                          metres of road that stay open; metres a crown may hang over a pavement
+    Sizes = {},
+
     -- =============================================================================================================
     --  2. AT EVERY START
     --     This is laid again each time the server starts, so you can change it whenever you like.
