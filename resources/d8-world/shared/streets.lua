@@ -98,9 +98,9 @@ StreetRules = {
     -- degrees the side of a kerb leans back from the lanes; 0: upright, and nearly black in its own shadow. Works at
     -- every start
     slant = 45,
-    -- metres from the lanes without trees, boulders and wrecks of the wild: the widest of its trees reaches 8.3, and one
-    -- may stand a little lower than the lanes
-    wild = 9,
+    -- metres from the lanes without trees, boulders and wrecks of the wild: the widest of its trees reaches 8.3 as high as
+    -- a truck, and 9.8 when it stands a metre lower than the lanes
+    wild = 10,
     -- squares without any of them between the houses
     bare = { downtown = true, commercial = true, industrial = true },
     -- What the roads outside are made of (world/land.lua and Day8Core), so a street goes on where they end
