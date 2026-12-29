@@ -12,7 +12,7 @@ Better worlds for 7 Days to Die: real mountains, lakes with beaches, rivers that
 - **Roads and streets on those maps.** Highways with exits, provincial roads with a cycle path, village streets with cycle lanes and pavements, roundabouts, traffic lights, bridges, lamps, signs with the names of the towns, wrecks, and asphalt that has seen better days.
 - **Towns with a middle.** Streets that bend, greens, alleys and car parks. The largest buildings of the game stand there once each, with what belongs in front of them. The capital of the large map has a wall of containers round its centre: get in by a gate, and it is far more dangerous behind it.
 
-The server makes the world once. Players need nothing but the Day8 Launcher, and nothing extra is downloaded for the roads or the towns: everything is made of what the game already has.
+The server makes the world once, and hands it out to who joins, as with every world. Players need nothing but the Day8 Launcher. The roads and the towns add nothing to download: they are made of what the game already has.
 
 ## What you need
 
@@ -63,13 +63,17 @@ The game has to be closed while the launcher makes the world. A world you like c
 
 ## The maps
 
-| Map | `world_size` | What it is |
-|---|---|---|
-| `heartland` | 6144, 8192 or 10240 | Green land to the edge: mountains, two large lakes, rivers, one real city and towns down to hamlets. Wasteland all round, its outer half deadly. The one you get when you choose nothing |
-| `green-island` | 8192 or 10240 | One green island with mountains, rivers and beaches, and smaller islands around it. No snow, no desert |
-| `greatlake` | 12288 | Our own drawn map: a great river with a lake, snow on the tops, a walled capital, 18 more towns, highways with exits, and a railway |
-| `example` | 6144 | A small drawn map to make your own from: a lake, a mountain, five towns, roads and a railway |
-| `vanilla` | any | Nothing is asked: the world the game makes by itself |
+| Map | | `world_size` | What it is |
+|---|---|---|---|
+| `heartland` | ![A map of heartland](resources/d8-world/presets/heartland.jpg) | 6144, 8192 or 10240 | Green land to the edge: mountains, two large lakes, rivers, one real city and towns down to hamlets. Wasteland all round, its outer half deadly. The one you get when you choose nothing. [The whole map](docs/images/map-heartland.jpg) |
+| `green-island` | ![A map of green-island](resources/d8-world/presets/green-island.jpg) | 8192 or 10240 | One green island with mountains, rivers and beaches, and smaller islands around it. No snow, no desert. [The whole map](docs/images/map-green-island.jpg) |
+| `greatlake` | ![The map of greatlake](resources/d8-world/presets/greatlake.jpg) | 12288 | Our own drawn map: a great river with a lake, snow on the tops, a walled capital, 18 more towns, highways with exits, and a railway. [The whole map](docs/images/map-greatlake.jpg) |
+| `example` | ![The map of example](resources/d8-world/presets/example.jpg) | 6144 | A small drawn map to make your own from: a lake, a mountain, five towns, roads and a railway. [The whole map](docs/images/map-example.jpg) |
+| `vanilla` | | any | Nothing is asked: the world the game makes by itself |
+
+`heartland` and `green-island` come out of the seed: these are one of each, and another word gives another one. The drawn maps have their water, towns and roads where the map says; only the hills and woods between them follow the seed.
+
+On the pictures the roads and streets are white and red, the thin red line through the land is the railway, the dark squares are buildings, and the striped rim is the deadly part.
 
 A drawn map only fits the size it was drawn for. With another `world_size` the log says so, and the game makes its own world.
 
@@ -84,11 +88,18 @@ A map can also be a small resource of its own, made by you or by somebody else: 
 
 Once, when the world is made. Measured on a server with an Intel i7-8700 (six cores, from 2017), from starting the server until players can join:
 
-@@TABLE@@
+| Map | `world_size` | Ready after | Memory it needs |
+|---|---|---|---|
+| `example` | 6144 | 2 minutes, with a railway 2¼ | 3 GB |
+| `green-island` | 8192 | 2¼ minutes | 4 GB |
+| `heartland` | 8192 | 2½ minutes | 4.5 GB |
+| `greatlake`, with its railway | 12288 | 4¾ minutes | 8 GB |
+
+That is the memory of the server alone. Give it 12 GB for `greatlake`, or your system may stop it halfway.
 
 After that a start takes as long as with any other world of that size.
 
-One step of the work may take 120 seconds at most, and the longest one of the largest map takes about 25 on that server. Is yours far slower? Then put this in `day8.cfg` before you make the world:
+One step of the work may take 120 seconds at most, and the longest one of the largest map takes 30 on that server. Is yours far slower? Then put this in `day8.cfg` before you make the world:
 
 ```
 day8_worldStepSeconds  600
@@ -151,7 +162,7 @@ This is the first public version. What we know:
 - How many frames per second the capital costs is not measured on enough computers. Slow there? Switch off `Wear` and `Roadside` first.
 - `heartland` and `green-island` have the streets of the game. Our own streets and roads are only on drawn maps.
 - The road signs know A to Z, digits, a space and `- . ' &`. A letter with an accent becomes the plain one, other letters stay empty.
-- While a world is made, the game itself may write `HighwayPlanner gateway has only 1 connections` in the log a number of times. That is harmless: it closes a way into a town that leads nowhere.
+- While a world is made, the game itself may write warnings in the log, such as `HighwayPlanner gateway has only 1 connections` and `Tile starting with rwg_tile_corner not found!`. They are harmless.
 
 ## Questions, ideas, something wrong?
 
