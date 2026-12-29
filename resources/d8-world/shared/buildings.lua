@@ -30,7 +30,11 @@ BuildingRules = {
     -- there are houses for them.
     { at = 'countryresidential', also = 'residential', never = 'house_modern' },
     { at = 'residential', also = 'countryresidential', never = 'trailer' },
-    { at = 'rural', also = 'countryresidential', never = 'trailer' },
+    -- A village in the forest calls this quarter forest_rural. The game has few buildings for a small plot here, and half of
+    -- them are water towers and masts: one kind of each here and one in the middle of a village, or they stand in a row.
+    { at = { 'rural', 'forest_rural' }, also = 'countryresidential',
+        never = { 'trailer', 'water_tower_02', 'water_tower_03', 'utility_celltower_01', 'utility_celltower_02' } },
+    { at = 'countrytown', never = { 'water_tower_01', 'water_tower_03', 'utility_celltower_01', 'utility_celltower_03' } },
     { at = 'commercial', also = 'countrytown' },
     -- The capital: every landmark once and only here, the tallest in the middle, and harder the nearer the middle (tier).
     { at = 'downtown', towns = 'citybig', centre = { 0, 235 }, most = 1, take = 'skyscraper_01' },

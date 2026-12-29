@@ -163,6 +163,7 @@ This is the first public version. What we know:
 - The drawn maps are young. Here and there a street ends a few centimetres too high, or a kerb runs a metre too far.
 - How many frames per second the capital costs is not measured on enough computers. Slow there? Switch off `Wear` and `Roadside` first.
 - `heartland` and `green-island` have the streets of the game. Our own streets and roads are only on drawn maps.
+- The launcher offers the maps above. A map of your own is made on a server for now.
 - The road signs know A to Z, digits, a space and `- . ' &`. A letter with an accent becomes the plain one, other letters stay empty.
 - While a world is made, the game itself may write warnings in the log, such as `HighwayPlanner gateway has only 1 connections` and `Tile starting with rwg_tile_corner not found!`. They are harmless.
 
