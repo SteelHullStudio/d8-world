@@ -109,5 +109,15 @@ end
 local TOWNS = { { 'countrytown', 2, 2, { { 'provincial', 'west', 0, true }, { 'village', 'north', 1 } }, 11 }, { 'town', 3, 4, { { 'provincial', 'west', 1 }, { 'provincial', 'east', 2, true }, { 'highway', 'south', 1, true } }, 5 },
     { 'citybig', 5, 5, { { 'highway', 'west', 2, true }, { 'highway', 'east', 1 }, { 'provincial', 'north', 3 }, { 'provincial', 'south', 1, true }, { 'village', 'north', 0 } }, 77 } }
 Look('as it is', nil, TOWNS, true)
+-- more of them, for what stands before the large buildings, the car parks and the ends of streets: other sizes, other seeds
+local MORE = {}
+for i = 1, 6 do
+    local n, m = 3 + i % 4, 3 + (i * 7) % 5
+    MORE[#MORE + 1] = { i % 3 == 0 and 'citybig' or i % 3 == 1 and 'city' or 'town', n, m, { { 'provincial', 'west', i % m }, { 'highway', 'east', (i * 3) % m, true }, { 'village', 'north', i % n } }, 100 + 37 * i }
+end
+Look('more towns', nil, MORE)
+-- and with other widths: a narrow strip gets only what fits there, or nothing
+local narrow = { { 'pavement', 3 }, { 'cycle', 2 }, { 'trees', 2 }, { 'lane', 3 }, { 'lane', 3 }, { 'trees', 2 }, { 'cycle', 2 }, { 'pavement', 3 } }
+Look('a strip of 2 metres', { Streets = { kinds = { main = { bands = narrow } } } }, { TOWNS[2] })
 quiet(fails == 0 and 'ALL PASSED' or fails .. ' FAILED')
 os.exit(fails == 0 and 0 or 1)

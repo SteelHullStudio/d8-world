@@ -1032,6 +1032,9 @@ AddWorldStep('ground', function(w)
             local x, z = Street.Beyond(st, e, 0, 0)
             local x2, z2 = Street.Beyond(st, e, deep, 0)
             Clear({ x, st.y, z, x2, st.y, z2 }, 2 * half, 2)
+            -- no crown of the wild over the bricks
+            local x3, z3 = Street.Beyond(st, e, Street.Deep(e) + rules.wild, 0)
+            Clear({ x, st.y, z, x3, st.y, z3 }, 0, (kind.circle and kind.circle[1] or max(5, -k.left, k.right)) + rules.wild)
             local way = e.path and (kind.path or kind.track)
             if way then
                 local curve = Street.Line(e.path, 2)

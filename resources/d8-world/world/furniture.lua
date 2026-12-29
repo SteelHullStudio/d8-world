@@ -143,8 +143,11 @@ AddWorldStep('ground', function(w)
             local list = {}
             if e.yard then
                 local x, z, h = Street.Beyond(st, e, 0, 0)
+                -- the bricks are as wide as the street; left and right as who drives out sees them
+                local left, right = min(-5, st.k.left), max(5, st.k.right)
+                if e.way > 0 then left, right = -right, -left end
                 list[1] = { x = x, z = z, s = sin(h), c = cos(h), ring = Street.End(e).circle, drive = Street.End(e).drive,
-                    deep = Street.Deep(e), far = max(10, Street.Deep(e)) }
+                    left = left, right = right, deep = Street.Deep(e), far = max(10, Street.Deep(e), right - left) }
             end
             for q = -1, 1, 2 do local c = e.corner and e.corner[q] if c then list[#list + 1] = { x = c.x, z = c.z, far = c.r, corner = c } end end
             for _, t in ipairs(list) do
@@ -169,7 +172,7 @@ AddWorldStep('ground', function(w)
             local d = sqrt((along - t.ring[1] + 0.5) ^ 2 + aside * aside)
             return d < t.ring[2] and t.ring[2] - d or max(0, d - t.ring[1])
         end
-        local a, b = max(0, -along, along - 5), max(0, abs(aside) - 5)
+        local a, b = max(0, -0.5 - along, along - 5), max(0, t.left - aside, aside - t.right)
         local d = sqrt(a * a + b * b)
         if t.drive and t.deep > 5 then a, b = max(0, -along, along - t.deep), max(0, abs(aside) - t.drive[1] / 2) d = min(d, sqrt(a * a + b * b)) end
         return d
@@ -252,7 +255,7 @@ AddWorldStep('ground', function(w)
     -- its metre; near: see Pick.
     local function Set(what, x, z, way, o)
         local t = things[what]
-        local name = t and (o and o.name or Pick(t.blocks, x, z, o and o.near))
+        local name = t and (o and o.name or Pick(t.blocks, floor(x) + 0.5, floor(z) + 0.5, o and o.near))
         if not name then return false end
         local yaw = way * DEG - (t.front or 0)
         if o and o.exact then
@@ -384,6 +387,9 @@ AddWorldStep('ground', function(w)
             if not t then -- a kind of thing the owner took out
             elseif at == 'parking' then
                 local long = Street.Park(st.kind)[1]
+                -- so far a car may stick out of its place: enough of the lanes stays open for a truck
+                local spare = k.side[1].inner + k.side[-1].inner - Sizes.Free
+                if k.side[1].parking and k.side[-1].parking then spare = spare / 2 end
                 for side = -1, 1, 2 do
                     local p = k.side[side].parking
                     -- places deeper than they are long: cars stand square in them, their nose to the lane or away from
@@ -400,8 +406,19 @@ AddWorldStep('ground', function(w)
                                 if askew < 9 and not Dug(s) then
                                     local m = (p[1] + p[2]) / 2 * side
                                     local bx, bz = x + cos(h) * m, z - sin(h) * m
-                                    if Free(bx, bz, 1.2, square and 1 or 2) then
-                                        Set(what, bx, bz, h + (square and pi / 2 or 0) + (random() < 0.8 and 0 or pi), PARKED) end
+                                    local way = h + (square and pi / 2 or 0) + (random() < 0.8 and 0 or pi)
+                                    local yaw = way * DEG - (t.front or 0)
+                                    for _ = 1, Free(bx, bz, 1.2, square and 1 or 2) and 3 or 0 do
+                                        local name = Pick(t.blocks, bx, bz)
+                                        if not name then break end
+                                        local dx, dz = Sizes.Middle(name, yaw)
+                                        local a1, a2 = Sizes.Across(name, yaw, h)
+                                        local off = (floor(bx - dx) + 0.5 - x) * cos(h) - (floor(bz - dz) + 0.5 - z) * sin(h)
+                                        if k.side[side].inner - (side > 0 and off + a1 or -off - a2) < spare then
+                                            Set(what, bx, bz, way, { name = name, exact = true })
+                                            break
+                                        end
+                                    end
                                 end
                             end
                         end
