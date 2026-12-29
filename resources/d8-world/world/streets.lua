@@ -903,7 +903,7 @@ local function Save(w)
     w:save('streets', out)
 end
 
-local good, why = pcall(AddWorldStep, 'towns', function(w)
+AddWorldStep('towns', function(w)
     all, green = {}, {}
     local laid, plots, squares, towns = w:laid(), 0, 0, w:towns()
     if City.Choose then City.Sites({}) City.Choose(towns) end           -- where the largest buildings of the game come
@@ -934,7 +934,6 @@ local good, why = pcall(AddWorldStep, 'towns', function(w)
     print(('streets: %.1f km in the towns, with room for %d buildings'):format(long / 1000, plots))
     Own.Detail(('streets: %d of them in %d squares'):format(#all, squares))
 end)
-if not good then print('streets: this Day8Core has no step for them, the towns get the streets of the game (' .. tostring(why) .. ')') return end
 
 --- The streets and the greens of this world, ready to measure; nothing when it has none of ours.
 function Street.Plan(w)
