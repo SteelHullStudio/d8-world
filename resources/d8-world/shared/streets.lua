@@ -70,7 +70,8 @@ StreetRules = {
     },
     -- The traders: each on the plot of 60 metres nearest to a way into its town, outside the wall when there is one. With
     -- traders = 'everywhere' in the preset they come in turn, as far from their own kind as can be; with 'own biome' it
-    -- is the one named here for the biome. When no kind of town gets any (traders = 0), the game says where they come.
+    -- is the one named here for the biome. A building of your own, of 60 by 60 metres: traders = { mine = 'its_name' }.
+    -- When no kind of town gets any (traders = 0), the game says where they come.
     traders = { forest = 'trader_rekt', burnt_forest = 'trader_jen', desert = 'trader_bob', snow = 'trader_hugh',
         wasteland = 'trader_joel' },
     -- The ground for buildings, for every kind of square (district). sizes: metres of the plot and how often, as the
