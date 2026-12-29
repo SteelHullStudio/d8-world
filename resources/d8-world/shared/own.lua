@@ -103,9 +103,10 @@ local function wrong(d, v, name, how, gone, others)
             or off and type(d) ~= 'boolean' and ', or false for none' or '')
     end
     if type(d) == 'table' and d[1] ~= nil then
-        local all = type(d[1]) == 'number' and not said(how.any, name)
-        for _, x in ipairs(d) do if type(x) ~= 'number' then all = false end end
-        if all and #v < #d then return 'a list of ' .. #d .. ' numbers' end
+        local all, low = type(d[1]) == 'number', 0
+        for _, x in ipairs(d) do if type(x) ~= 'number' then all = false elseif x < low then low = x end end
+        if all and low == 0 then least = least or 0 end          -- none less than 0 in it: there may be none in yours either
+        if all and not said(how.any, name) and #v < #d then return 'a list of ' .. #d .. ' numbers' end
         if v[1] == nil and not said(how.empty, name) then return 'a list with something in it' .. (off and ', or false for none' or '') end
         -- a list in which every place has its own meaning, such as { 2, 20, 45, 'gravel' }
         local kinds = {}
@@ -185,7 +186,7 @@ end
 -- somewhere else than config.lua, for instance from a preset; from: what the messages call that.
 -- Each of these goes by the name of the setting ('Jam.Every'), or with a * for the second part of it ('kinds.*.corner'):
 --   how.least, how.most   the least and the most a number may be, also those in a list; what is not in there may not be
---                         less than 0
+--                         less than 0, unless the one it replaces is
 --   how.none              true for a number that may be 0 as well, although it has a least
 --   how.any               true for a list of numbers that may have any length
 --   how.empty             true for a list that may be empty

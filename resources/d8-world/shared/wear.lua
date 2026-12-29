@@ -261,7 +261,7 @@ local function Worn(r, total)
     local a, b = C.Stretch[1], C.Stretch[2]
     local m = from + by() * (a + b) / 2 * (1 / share - 1)
     while m < to do
-        local e = min(to, m + by(a, b))
+        local e = min(to, m + max(0, by(a, b)))
         if e - m > 40 then list[#list + 1] = { m, e, Random(m + r.line[1], e + r.line[3]) } end
         m = e + max(20, (e - m) * (1 / share - 1) * by(0.6, 1.4))
     end

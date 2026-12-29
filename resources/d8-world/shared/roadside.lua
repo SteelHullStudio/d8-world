@@ -31,7 +31,8 @@ local C = {
     Ends = 40,
     Away = 110,
 }
-C = Own.Over('Roadside', C, { least = { ['Town.Every'] = 4, ['Wild.Every'] = 4, ['Parts.Every'] = 4, Away = 20 },
+C = Own.Over('Roadside', C, { least = { ['Town.Every'] = 4, ['Wild.Every'] = 4, ['Parts.Every'] = 4, Away = 20,
+            ['Where.*'] = -60 },
         most = { ['Town.Gaps'] = 50, ['Wild.Gaps'] = 50, ['Parts.Gaps'] = 50 } })
 Roadside.Config = C
 
