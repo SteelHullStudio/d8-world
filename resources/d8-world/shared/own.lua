@@ -160,8 +160,8 @@ local function lay(under, over, from, path, name, how, beside, fields)
             t[k] = v
         else
             local why = wrong(like, v, own, how, gone, others)
-            -- a new one needs at least what all the others have
-            if not why and d == nil and type(new) == 'table' and v then
+            -- a new one needs at least what all the others have, unless there is one called default for what it does not say
+            if not why and d == nil and type(new) == 'table' and v and under.default == nil then
                 for f in pairs(like) do
                     local all = type(like[f]) ~= 'boolean'
                     for _, o in ipairs(others) do if o[f] == nil then all = false end end

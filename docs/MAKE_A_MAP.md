@@ -126,6 +126,7 @@ towns = {
 - Keep a town 300 m from water, and two towns at least the sum of their radius apart.
 - Set `towns = { count = { ... } }` at the bottom of the file to as many of each kind as you drew.
 - Which building stands where follows from the place: farms in the fields, petrol stations along the highway, offices in the middle of a city. No building comes twice before all others were used.
+- Every town and village gets a trader near a way in, a city gets two. How many is a setting: `traders` in `shared/streets.lua`.
 
 ## 6. Roads
 

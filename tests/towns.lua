@@ -1,6 +1,6 @@
 -- For the tests: made-up towns, and both steps of the streets for one of them with a stand-in for the world step.
--- local Town, Make, Pieces = dofile('tests/towns.lua')(root)
-return function(root)
+-- local Town, Make, Pieces = dofile('tests/towns.lua')(root)          with settings of config.lua: (root, { Streets = { ... } })
+return function(root, own)
 local sin, cos, sqrt, abs, floor, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.max, math.min, math.pi
 
 local steps = {}
@@ -11,6 +11,7 @@ dofile(root .. '/shared/options.lua')
 for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dofile(root .. '/presets/' .. p .. '.lua') end
 Config = Config or {}
 Config.Preset = 'greatlake'
+for k, v in pairs(own or {}) do Config[k] = v end
 for _, f in ipairs{ 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/ends', 'world/streets', 'world/furniture', 'world/wall' } do dofile(root .. '/' .. f .. '.lua') end
 local T = 150
 
@@ -48,7 +49,7 @@ local function Make(world, older)
     for _, court in pairs(City.Rules() and City.Rules().courts or {}) do for _, p in ipairs(court.parts or {}) do size[p[1]] = { p[4], p[5] } end end
     local w = { seed = world.seed }
     function w:laid() return world.laid end
-    function w:towns() return { world.town } end
+    function w:towns() return world.towns or { world.town } end
     function w:tile(t)
         for _, p in ipairs(older and t.plots or {}) do if p.name then error('tile: a plot has no field name') end end
         out.tiles = out.tiles + 1
@@ -71,7 +72,7 @@ local function Make(world, older)
         if world.lacks and b.name == world.lacks then error("world/x.lua:(1,2): block: the game has no block '" .. b.name .. "'") end
         out.blocks[#out.blocks + 1] = b
     end
-    function w:biome() return 'forest' end
+    function w:biome(x, z) return world.biome and world.biome(x, z) or 'forest' end
     function w:shape(s) out.shapes[#out.shapes + 1] = s end
     function w:paint(p) if p.strips and p.strips[1].surface ~= 'asphalt' and p.strips[1].surface ~= 'concrete' then out.paths[#out.paths + 1] = p end end
     --- Level under the town and 20 metres around it; from there a hill in the east, and a lake in the south.

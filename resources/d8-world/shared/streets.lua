@@ -57,17 +57,22 @@ StreetRules = {
     -- bend: metres a street goes left and right of the middle of its 150 m. radius: of its corners, from the least to
     -- the most. green: metres of the green in the middle, along the street and away from it; courts: how often (0 to 1)
     -- an empty block gets an alley with houses; shut: how often two squares get no way between them; rounds: from how
-    -- many through streets on they meet at a roundabout (9: never).
+    -- many through streets on they meet at a roundabout (9: never). traders: how many it gets, up to 4 (below).
     towns = {
         default = { through = 'village', side = 'residential', farm = 'lane', bend = 13, radius = { 22, 42 }, green = { 40, 34 },
-            courts = 0.8, rounds = 9 },
+            courts = 0.8, rounds = 9, traders = 1 },
         town = { through = 'main', side = 'residential', farm = 'lane', bend = 12, radius = { 24, 45 }, green = { 44, 36 },
             courts = 0.8, rounds = 3 },
         city = { through = 'main', side = 'residential', farm = 'residential', bend = 9, radius = { 26, 45 }, green = { 50, 40 },
-            courts = 0.8, shut = 0.12, rounds = 3 },
+            courts = 0.8, shut = 0.12, rounds = 3, traders = 2 },
         citybig = { through = 'main', side = 'residential', farm = 'residential', bend = 8, radius = { 26, 45 },
-            green = { 54, 42 }, courts = 0.8, shut = 0.12, rounds = 3 },
+            green = { 54, 42 }, courts = 0.8, shut = 0.12, rounds = 3, traders = 2 },
     },
+    -- The traders: each on the plot of 60 metres nearest to a way into its town, outside the wall when there is one. With
+    -- traders = 'everywhere' in the preset they come in turn, as far from their own kind as can be; with 'own biome' it
+    -- is the one named here for the biome. When no kind of town gets any (traders = 0), the game says where they come.
+    traders = { forest = 'trader_rekt', burnt_forest = 'trader_jen', desert = 'trader_bob', snow = 'trader_hugh',
+        wasteland = 'trader_joel' },
     -- The ground for buildings, for every kind of square (district). sizes: metres of the plot and how often, as the
     -- game's buildings need them (25, 42, 60, 100); tags: only buildings with these. back: metres from the pavement to
     -- the plot; apart: from one plot to the next, at least and at most; most: of one size a square.
@@ -81,7 +86,7 @@ StreetRules = {
         commercial = { sizes = { { 42, 5 }, { 60, 2, most = 2 }, { 100, 1, most = 1 } }, back = 1, apart = { 0, 1 } },
         industrial = { sizes = { { 42, 4 }, { 25, 2 }, { 60, 2, most = 2 }, { 100, 1, most = 1 } }, back = 2, apart = { 1, 4 } },
         downtown = { sizes = { { 42, 4 }, { 25, 4 }, { 60, 2, most = 2 } }, back = 0, apart = { 0, 0 } },
-        -- the first of it is where a trader fits
+        -- the square where a highway comes in
         gateway = { sizes = { { 60, 1, most = 1, tags = 'nocheckpoint' } }, back = 3, apart = { 4, 12 } },
     },
     -- metres there are at most between a front door and its street more than back says: a street that bends leaves some
@@ -260,11 +265,11 @@ local rules
 -- What one of each may have in it: a new one in config.lua gets a name of its own beside those above.
 local PARTS = {
     kinds = { 'rank', 'corner', 'humps', 'flat', 'bands', 'along', 'bays', 'radius' },
-    towns = { 'through', 'side', 'farm', 'bend', 'radius', 'green', 'courts', 'shut', 'rounds' },
+    towns = { 'through', 'side', 'farm', 'bend', 'radius', 'green', 'courts', 'shut', 'rounds', 'traders' },
     plots = { 'sizes', 'back', 'apart' },
     things = { 'blocks', 'front', 'wide', 'long', 'pole', 'lit', 'over' },
     ends = { 'behind', 'often', 'districts', 'circle', 'parking', 'drive', 'path', 'track', 'rows', 'things', 'goal', 'beside' },
-    bare = true, look = true, paint = true, range = true, ['green.main'] = true, ['green.court'] = true,
+    bare = true, look = true, paint = true, range = true, traders = true, ['green.main'] = true, ['green.court'] = true,
 }
 -- How far each of them goes (Own.Over in shared/own.lua).
 local HOW = {
@@ -278,7 +283,7 @@ local HOW = {
     none = { ['kinds.*.humps'] = true },
     most = { ['kinds.*.rank'] = 9, ['kinds.*.corner'] = 20, ['kinds.*.bands'] = 12, ['kinds.*.bays'] = 12,
         ['kinds.*.radius'] = 24, ['towns.*.bend'] = 30, ['towns.*.radius'] = 60, ['towns.*.green'] = 80, ['towns.*.courts'] = 1,
-        ['towns.*.shut'] = 1, ['plots.*.sizes'] = 150, ['plots.*.back'] = 30, ['plots.*.apart'] = 60, gap = 60, askew = 45,
+        ['towns.*.shut'] = 1, ['towns.*.traders'] = 4, ['plots.*.sizes'] = 150, ['plots.*.back'] = 30, ['plots.*.apart'] = 60, gap = 60, askew = 45,
         lower = 0.3, slant = 80, ['things.*.lit'] = 1, ['range.*'] = 1200,
         ['ends.*.path'] = 150, ['ends.*.track'] = 150, ['ends.*.drive'] = 8, ['ends.*.circle'] = 20, ['ends.*.parking'] = 8 },
 }

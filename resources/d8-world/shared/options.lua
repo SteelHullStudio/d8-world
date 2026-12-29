@@ -93,7 +93,8 @@ end
 add('towns.count.roadside', 'number', 0, 100, 'Single street tiles along a highway')
 add('towns.coastal', 'number', 0, 20, 'How many of the villages (forest_countrytown) are looked a place for near the coast. Needs an island')
 add('repeats', 'choice', { 'last', 'game' }, nil,
-    'last = a building comes back only when all others that fit the plot were used, and then far away. '
+    'last = a building comes back only when all others that fit the plot were used, and then far away. On street tiles '
+        .. 'of the game that counts for traders too: most worlds then have one of each. '
         .. 'game = the way of the game itself, which only keeps two of the same 1 km apart')
 add('buildings', 'choice', { 'by place', 'game' }, nil,
     'by place = farms in the fields, cabins in the woods, petrol stations along the highway, '
@@ -102,7 +103,8 @@ add('streets', 'choice', { 'own', 'game' }, nil,
     'own = streets of ours: they bend, with cycle paths, pavements, greens and roundabouts, laid as models; '
         .. 'what they look like is in shared/streets.lua, or your own in Config.Streets. game = the street tiles of the game')
 add('traders', 'choice', { 'everywhere', 'own biome' }, nil,
-    'everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome')
+    'everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome. '
+        .. 'With streets of ours every town and village has one and a city two: traders in shared/streets.lua')
 
 local sorted, show = Own.Sorted, Own.Show
 

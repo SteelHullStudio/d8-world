@@ -583,7 +583,24 @@ end
 local OUT = { 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6 }        -- from the middle to both ends
 local FRONTS = { [true] = { [1] = 'west', [-1] = 'east' }, [false] = { [1] = 'south', [-1] = 'north' } }
 
-local function Plots(plan, streets)
+local traded       -- where the traders of this world stand: [name] = { { x, z }, ... }
+--- The trader for a place: of those there are fewest of the one whose nearest like is furthest away, or that of the biome.
+local function Trader(w, random, x, z)
+    local rules, names, best, least, far = Street.Rules().traders, {}, nil, nil, nil
+    if P.traders ~= 'everywhere' then best = rules[w:biome(x, z) or ''] end
+    for _, k in ipairs(best and {} or Own.Sorted(rules)) do names[#names + 1] = rules[k] end
+    local turn = floor(random(0, #names))
+    for i = 1, #names do
+        local name, near = names[(i + turn) % #names + 1], 1e18
+        local there = traded[name] or {}
+        for _, p in ipairs(there) do near = min(near, (p[1] - x) ^ 2 + (p[2] - z) ^ 2) end
+        if not best or #there < least or #there == least and near > far then best, least, far = name, #there, near end
+    end
+    if best then traded[best] = traded[best] or {} table.insert(traded[best], { x, z }) end
+    return best
+end
+
+local function Plots(w, plan, streets)
     local rules, random, Square, cells = Street.Rules(), plan.random, plan.Square, plan.cells
     local least, taken, made, rows = cos(rules.askew * pi / 180), {}, 0, {}
     -- Where houses can stand in a row: a side of a street as long as it looks the same way. Along the row it is counted
@@ -746,6 +763,24 @@ local function Plots(plan, streets)
         if r.across then x, z = z, x end
         return x, z, Square(x + wide / 2, z + wide / 2), front - r.v[m] - back
     end
+    --- The free plot of 60 metres nearest to one of these places and less than `most` metres from it, outside the wall:
+    -- its square, x, z, front. Good: which ones will do.
+    local function Nearest(places, most, Good)
+        local back, home, bx, bz, front = PlotRules('gateway').back, nil, nil, nil, nil
+        local function Far(x, z)
+            local far = 1e9
+            for _, p in ipairs(places) do far = min(far, sqrt((x - p.x) ^ 2 + (z - p.z) ^ 2)) end
+            return far
+        end
+        for _, r in ipairs(rows) do if r.hi > 0 and not r.yard and not r.street.alley and Far(r.x, r.z) - r.hi - 90 < most then for u = -14, r.hi, 3 do
+            local x, z, q, gap = Spot(r, u, 60, back)
+            if q and gap <= rules.gap and not (plan.wall and plan.wall.inside[q]) and (not Good or Good(q, x, z)) then
+                local far = Far(x + 30, z + 30)
+                if far < most and not InTheWay(x, z, x + 60, z + 60, r.across, q) then home, bx, bz, front, most = q, x, z, r.front, far end
+            end
+        end end end
+        return home, bx, bz, front
+    end
     -- the tall ones of the middle choose first (world/city.lua)
     local tall, parts = {}, {}
     if City.Middle then tall, parts = City.Middle(plan.town) end
@@ -774,16 +809,22 @@ local function Plots(plan, streets)
     end
     -- and a post before every gate of the wall, on the nearest place there is for one (world/wall.lua)
     for _, o in ipairs(plan.wall and Wall.Posts(plan.wall) or {}) do
-        local best, least = nil, Wall.Rules().postFar or 150
-        for _, r in ipairs(rows) do if r.hi > 0 and not r.yard and not r.street.alley then for u = -14, r.hi, 3 do
-            local x, z, home, gap = Spot(r, u, 60, PlotRules('gateway').back)
-            if home and gap <= rules.gap and not plan.wall.inside[home] then
-                local far = sqrt((x + 30 - o.x) ^ 2 + (z + 30 - o.z) ^ 2)
-                if far < least and not InTheWay(x, z, x + 60, z + 60, r.across, home) then best,
-                    least = { home, x, z, 60, r.front, nil, o.name }, far end
-            end
-        end end end
-        if best then Build(best[1], best[2], best[3], best[4], best[5], best[6], best[7]) else Own.Detail(('wall: no place for %s before a gate'):format(o.name)) end
+        local home, x, z, front = Nearest({ o }, Wall.Rules().postFar or 150)
+        if home then Build(home, x, z, 60, front, nil, o.name) else Own.Detail(('wall: no place for %s before a gate'):format(o.name)) end
+    end
+    -- and its traders, not in one another's street
+    local doors, own = plan.gates[1] and plan.gates or { { x = plan.middle.mx, z = plan.middle.mz } }, {}
+    for _ = 1, Street.Of(rules.towns, plan.town.type).traders or 0 do
+        local function Good(home, x, z)
+            for _, o in ipairs(own) do if (o[1] - x) ^ 2 + (o[2] - z) ^ 2 < 300 ^ 2 then return false end end
+            return home.district ~= 'downtown'
+        end
+        local home, x, z, front = Nearest(doors, 1e9, function(home, x, z) return home.district == 'gateway' and Good(home, x, z) end)
+        if not home then home, x, z, front = Nearest(doors, 1e9, Good) end
+        local name = home and Trader(w, random, x, z)
+        if not name then break end
+        own[#own + 1] = { x, z }
+        Build(home, x, z, 60, front, nil, name)
     end
     local smallest = 1e9
     for _, D in pairs(rules.plots) do for _, p in ipairs(D.sizes or {}) do smallest = min(smallest, p[1]) end end
@@ -904,14 +945,14 @@ local function Save(w)
 end
 
 AddWorldStep('towns', function(w)
-    all, green = {}, {}
+    all, green, traded = {}, {}, {}
     local laid, plots, squares, towns = w:laid(), 0, 0, w:towns()
     if City.Choose then City.Sites({}) City.Choose(towns) end           -- where the largest buildings of the game come
     if Wall then Wall.All({}) end
     for _, town in ipairs(towns) do
         if town.type and #town.squares > 0 then
             local plan = Plan(w, town, laid, all, green)
-            plots = plots + Plots(plan, all)
+            plots = plots + Plots(w, plan, all)
             Furniture(plan, all, green)
             if plan.wall then Wall.Parts(plan.wall, plan.Square) end
             for _, q in ipairs(town.squares) do

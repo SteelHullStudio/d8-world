@@ -150,7 +150,7 @@ check(first and not there and second > 0, ('never = { %s }: it is not there, %d 
 Again(false)
 local none = Quiet(Make, Capital1())
 local any = 0
-for _, p in ipairs(none.plots) do if p.name then any = any + 1 end end
+for _, p in ipairs(none.plots) do if p.name and not p.name:find('^trader_') then any = any + 1 end end      -- traders: tests/traders_test.lua
 for _, st in ipairs(none.streets) do if st.kind == 'carpark' or st.kind == 'drive' then any = any + 1 end end
 check(any == 0 and #none.plots > #a.plots * 0.9, ('City = false: none of it, and %d plots (with it %d)'):format(#none.plots, #a.plots))
 Again(nil)

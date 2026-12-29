@@ -122,9 +122,9 @@ An empty place means that the preset does not say it, and then it is as the game
 | Setting | May be | heartland | green-island | What it does |
 |---|---|---|---|---|
 | `buildings` | `'by place'`, `'game'` |  |  | by place = farms in the fields, cabins in the woods, petrol stations along the highway, towns with quarters and landmarks: the lists in shared/buildings.lua, or your own in Config.Buildings. game = as the game has it |
-| `repeats` | `'last'`, `'game'` |  |  | last = a building comes back only when all others that fit the plot were used, and then far away. game = the way of the game itself, which only keeps two of the same 1 km apart |
+| `repeats` | `'last'`, `'game'` |  |  | last = a building comes back only when all others that fit the plot were used, and then far away. On street tiles of the game that counts for traders too: most worlds then have one of each. game = the way of the game itself, which only keeps two of the same 1 km apart |
 | `streets` | `'own'`, `'game'` |  |  | own = streets of ours: they bend, with cycle paths, pavements, greens and roundabouts, laid as models; what they look like is in shared/streets.lua, or your own in Config.Streets. game = the street tiles of the game |
-| `traders` | `'everywhere'`, `'own biome'` | `'everywhere'` | `'everywhere'` | everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome |
+| `traders` | `'everywhere'`, `'own biome'` | `'everywhere'` | `'everywhere'` | everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome. With streets of ours every town and village has one and a city two: traders in shared/streets.lua |
 
 ### What the game makes itself
 

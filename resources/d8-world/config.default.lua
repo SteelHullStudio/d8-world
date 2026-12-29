@@ -36,6 +36,8 @@ Config = {
     -- it, in the same form. This one ends no street in a turning circle or a farm track, and more of them at posts
     -- with a cycle path behind:
     --   Streets = { ends = { circle = false, track = false, posts = { often = 12 } } },
+    -- And this one gives every town two traders and the villages none:
+    --   Streets = { towns = { default = { traders = 2 }, countrytown = { traders = 0 }, forest_countrytown = { traders = 0 } } },
     -- look, range and slant (what streets are made of, how far they are seen) count at every start.
     Streets = {},
 
