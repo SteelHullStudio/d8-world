@@ -65,11 +65,11 @@ The game has to be closed while the launcher makes the world. A world you like c
 
 | Map | | `world_size` | What it is |
 |---|---|---|---|
-| `heartland` | ![A map of heartland](resources/d8-world/presets/heartland.jpg) | 6144, 8192 or 10240 | Green land to the edge: mountains, two large lakes, rivers, one real city and towns down to hamlets. Wasteland all round, its outer half deadly. The one you get when you choose nothing. [The whole map](docs/images/map-heartland.jpg) |
+| `heartland` | ![A map of heartland](resources/d8-world/presets/heartland.jpg) | 4096 to 10240 | Green land to the edge: mountains, two large lakes, rivers, one real city and towns down to hamlets. Wasteland all round, its outer half deadly. The one you get when you choose nothing. [The whole map](docs/images/map-heartland.jpg) |
 | `green-island` | ![A map of green-island](resources/d8-world/presets/green-island.jpg) | 8192 or 10240 | One green island with mountains, rivers and beaches, and smaller islands around it. No snow, no desert. [The whole map](docs/images/map-green-island.jpg) |
 | `greatlake` | ![The map of greatlake](resources/d8-world/presets/greatlake.jpg) | 12288 | Our own drawn map: a great river with a lake, snow on the tops, a walled capital, 18 more towns, highways with exits, and a railway. [The whole map](docs/images/map-greatlake.jpg) |
 | `example` | ![The map of example](resources/d8-world/presets/example.jpg) | 6144 | A small drawn map to make your own from: a lake, a mountain, five towns, roads and a railway. [The whole map](docs/images/map-example.jpg) |
-| `vanilla` | | any | Nothing is asked: the world the game makes by itself |
+| `vanilla` | | any | Nothing is asked: the world the game makes by itself. Only the edges of its roads are softer |
 
 `heartland` and `green-island` come out of the seed: these are one of each, and another word gives another one. The drawn maps have their water, towns and roads where the map says; only the hills and woods between them follow the seed.
 
@@ -90,9 +90,11 @@ Once, when the world is made. Measured on a server with an Intel i7-8700 (six co
 
 | Map | `world_size` | Ready after | Memory it needs |
 |---|---|---|---|
+| `heartland` | 4096 | 1¼ minutes | 2.5 GB |
 | `example` | 6144 | 2 minutes, with a railway 2¼ | 3 GB |
 | `green-island` | 8192 | 2¼ minutes | 4 GB |
 | `heartland` | 8192 | 2½ minutes | 4.5 GB |
+| `heartland` | 10240 | 2½ minutes | 5.5 GB |
 | `greatlake`, with its railway | 12288 | 4¾ minutes | 8 GB |
 
 That is the memory of the server alone. Give it 12 GB for `greatlake`, or your system may stop it halfway.
