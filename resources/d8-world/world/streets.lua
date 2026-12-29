@@ -583,6 +583,16 @@ end
 local OUT = { 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6 }        -- from the middle to both ends
 local FRONTS = { [true] = { [1] = 'west', [-1] = 'east' }, [false] = { [1] = 'south', [-1] = 'north' } }
 
+--- The towns of the world. The game calls the edge of a village in the forest forest_rural: here it is rural, as elsewhere,
+-- so it gets its farms and lanes.
+function Street.Towns(w)
+    local towns = w:towns()
+    for _, town in ipairs(towns) do for _, q in ipairs(town.squares or {}) do
+        if q.district == 'forest_rural' then q.district = 'rural' end
+    end end
+    return towns
+end
+
 local traded       -- where the traders of this world stand: [name] = { { x, z }, ... }
 --- The trader for a place: of those there are fewest of the one whose nearest like is furthest away, or that of the biome.
 local function Trader(w, random, x, z)
@@ -946,7 +956,7 @@ end
 
 AddWorldStep('towns', function(w)
     all, green, traded = {}, {}, {}
-    local laid, plots, squares, towns = w:laid(), 0, 0, w:towns()
+    local laid, plots, squares, towns = w:laid(), 0, 0, Street.Towns(w)
     if City.Choose then City.Sites({}) City.Choose(towns) end           -- where the largest buildings of the game come
     if Wall then Wall.All({}) end
     for _, town in ipairs(towns) do
@@ -1001,7 +1011,7 @@ AddWorldStep('ground', function(w)
         local x, z = g.nz * g.long, -g.nx * g.long
         Clear({ g.x - x, 0, g.z - z, g.x + x, 0, g.z + z }, 0, g.wide)
     end
-    for _, town in ipairs(w:towns()) do for _, q in ipairs(town.squares or {}) do
+    for _, town in ipairs(Street.Towns(w)) do for _, q in ipairs(town.squares or {}) do
         if q.own and (rules.bare or {})[q.district] then for n = 1, 3, 2 do
                 Clear({ q.x, q.y, q.z + n * T / 4, q.x + T, q.y, q.z + n * T / 4 }, 0, T / 4) end end
     end end

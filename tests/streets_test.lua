@@ -312,5 +312,17 @@ print = function(s) if not tostring(s):match('^streets: ') then quiet(s) end end
 Look('a village', Town('countrytown', 2, 2, { { 'provincial', 'west', 0, true }, { 'village', 'north', 1 } }, 11))
 Look('a town', Town('town', 3, 4, { { 'provincial', 'west', 1 }, { 'provincial', 'east', 2, true }, { 'highway', 'south', 1, true } }, 5))
 Look('a city', Town('citybig', 5, 5, { { 'highway', 'west', 2, true }, { 'highway', 'east', 1 }, { 'provincial', 'north', 3 }, { 'provincial', 'south', 1, true }, { 'village', 'north', 0 } }, 77))
+-- the game has a name of its own for the edge of a village in the forest: it gets the same farms and lanes there
+local function Village(edge)
+    local world, west, south = Town('countrytown', 4, 3, { { 'provincial', 'east', 1, true }, { 'village', 'north', 2 } }, 23), 1e9, 1e9
+    for _, q in ipairs(world.town.squares) do west, south = math.min(west, q.x), math.min(south, q.z) end
+    for _, q in ipairs(world.town.squares) do if q.x == west or q.z == south then q.district = edge end end
+    local out, farms = Make(world), 0
+    for _, p in ipairs(out.plots) do if p.width == 60 and not p.name then farms = farms + 1 end end
+    return Text(out.plots) .. Text(out.files), farms
+end
+local field, farms = Village('rural')
+local forest, same = Village('forest_rural')
+check(field == forest and farms == same and farms > 0, ('a village in the forest is laid out as any other, with %d plots for a farm (%d)'):format(same, farms))
 quiet(fails == 0 and 'ALL PASSED' or fails .. ' FAILED')
 os.exit(fails == 0 and 0 or 1)

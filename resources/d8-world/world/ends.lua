@@ -94,7 +94,7 @@ function Street.Decide(w, all, greens)
         st.box, st.apart = { x0 - AROUND, z0 - AROUND, x1 + AROUND, z1 + AROUND }, Street.Apart(l)
     end
     local squares = {}
-    for _, town in ipairs(w:towns()) do for _, q in ipairs(town.squares or {}) do squares[#squares + 1] = q end end
+    for _, town in ipairs(Street.Towns(w)) do for _, q in ipairs(town.squares or {}) do squares[#squares + 1] = q end end
 
     --- What lies behind an end, and all kinds that fit there: o.can.
     local function Look(o)
