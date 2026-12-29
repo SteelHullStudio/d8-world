@@ -23,7 +23,7 @@ The server makes the world once. Players need nothing but the Day8 Launcher, and
 
 ## Install it on a server
 
-1. Put the folder `d8-world` from the download (the one with `resource.lua` in it) in the folder `resources` of your server.
+1. Download d8-world from [Nexus Mods](https://www.nexusmods.com/7daystodie/mods/3123) or from the [releases](https://github.com/SteelHullStudio/d8-world/releases), and put the folder `d8-world` from it (the one with `resource.lua` in it) in the folder `resources` of your server.
 2. Add this line to `resources/resources.cfg`:
 
    ```
@@ -55,7 +55,7 @@ d8-rails.World.Enabled  true
 ## Use it in singleplayer
 
 1. Open the Day8 Launcher and choose **World generator**.
-2. Press **Open the resources folder**, put the folder `d8-world` in it (the one with `resource.lua`), and press **Check again**.
+2. Press **Open the resources folder**, put the folder `d8-world` from the [download](https://www.nexusmods.com/7daystodie/mods/3123) in it (the one with `resource.lua`), and press **Check again**.
 3. Choose a start: Heartland, Green island, Great lake or Example map. Choose a size and a seed, and change what you like under Advanced.
 4. Press **Make world**. When it is ready, press **Play**.
 
@@ -151,7 +151,7 @@ This is the first public version. What we know:
 - How many frames per second the capital costs is not measured on enough computers. Slow there? Switch off `Wear` and `Roadside` first.
 - `heartland` and `green-island` have the streets of the game. Our own streets and roads are only on drawn maps.
 - The road signs know A to Z, digits, a space and `- . ' &`. A letter with an accent becomes the plain one, other letters stay empty.
-- While a drawn map is made, the game may write `HighwayPlanner gateway has only 1 connections` in the log a number of times. That is harmless: the roads are ours.
+- While a world is made, the game itself may write `HighwayPlanner gateway has only 1 connections` in the log a number of times. That is harmless: it closes a way into a town that leads nowhere.
 
 ## Questions, ideas, something wrong?
 
