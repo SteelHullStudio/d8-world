@@ -21,7 +21,7 @@ StreetRules = {
     kinds = {
         main = { rank = 3, corner = 8, bands = { { 'pavement', 2 }, { 'cycle', 2 }, { 'trees', 3 }, { 'lane', 3 }, { 'lane', 3 },
                 { 'trees', 3 }, { 'cycle', 2 }, { 'pavement', 2 } },
-            along = { { 'tall', every = 30, at = 'trees', turns = true }, { 'tree', every = 12, at = 'trees', share = 0.9 },
+            along = { { 'tall', every = 30, at = 'trees', turns = true }, { 'young', every = 12, at = 'trees', share = 0.9 },
                 { 'bench', every = 75, at = 'back' }, { 'bin', every = 70, at = 'kerb' }, { 'bicycle', every = 60, at = 'back' },
                 { 'hydrant', every = 160, at = 'kerb' }, { 'mail', every = 300, at = 'kerb' },
                 { 'news', every = 220, at = 'back' }, { 'box', every = 200, at = 'back' }, { 'wreck', every = 130, at = 'aside' },
@@ -98,8 +98,9 @@ StreetRules = {
     -- degrees the side of a kerb leans back from the lanes; 0: upright, and nearly black in its own shadow. Works at
     -- every start
     slant = 45,
-    -- metres from the lanes without trees, boulders and wrecks of the wild: the widest of its trees reaches 8.3
-    wild = 8.5,
+    -- metres from the lanes without trees, boulders and wrecks of the wild: the widest of its trees reaches 8.3, and one
+    -- may stand a little lower than the lanes
+    wild = 9,
     -- squares without any of them between the houses
     bare = { downtown = true, commercial = true, industrial = true },
     -- What the roads outside are made of (world/land.lua and Day8Core), so a street goes on where they end
@@ -119,19 +120,28 @@ StreetRules = {
         lamp = { blocks = { 'streetLightClassic' }, lit = 0.5 },
         tall = { blocks = { { 'streetLight01', 9 }, { 'streetLightBroken', 2 } }, front = 270,
             pole = { 'corrugatedMetalShapes:pillar50', 9 }, lit = 0.5 },
-        -- trees: of these only one whose crown has room where it comes (shared/sizes.lua): slim ones along a street, the
-        -- wide ones on a green
+        -- trees: of these only one whose crown has room where it comes (shared/sizes.lua). young: the small ones in the
+        -- strip beside the lanes; tree: behind the pavement what is slim, on a green also the wide ones
+        young = { blocks = {
+                forest = { { 'treeJuniper4m', 7 }, { 'treeAzalea', 1 }, { 'plantShrub', 1 } },
+                desert = { { 'treeCactus03', 3 }, { 'treeCactus02', 3 }, { 'treeJuniper4m', 3 }, { 'treePlainsTree', 1 },
+                    { 'plantShrubDead', 1 } },
+                snow = { { 'treeJuniper4m', 7 }, { 'plantShrubSnow', 2 } },
+                burnt_forest = { { 'treeBurntMaple01', 7 }, { 'treeMountainPineDry21m', 1 }, { 'treeStump', 1 },
+                    { 'plantShrubDead', 1 } },
+                wasteland = { { 'treeBurntMaple01', 7 }, { 'treeMountainPineDry21m', 1 }, { 'treeStump', 1 },
+                    { 'plantShrubDead', 1 } } } },
         tree = { blocks = {
                 forest = { { 'treeOakMed01', 9 }, { 'treeOakSml01', 9 }, { 'treePlainsTree2', 6 }, { 'treeJuniper4m', 5 },
-                    { 'treeMountainPine27m', 2 }, { 'treeAzalea', 1 }, { 'plantShrub', 1 } },
+                    { 'treeMountainPine27m', 1 }, { 'treeAzalea', 1 }, { 'plantShrub', 1 } },
                 desert = { { 'treeOakSml01', 3 }, { 'treeCactus01', 3 }, { 'treeCactus02', 3 }, { 'treeCactus03', 2 },
                     { 'treeJuniper4m', 2 }, { 'treePlainsTree', 1 }, { 'plantShrubDead', 1 } },
                 snow = { { 'treeWinterPine19m', 6 }, { 'treeWinterPine13m', 6 }, { 'treeWinterEverGreen', 6 },
-                    { 'treeJuniper4m', 3 }, { 'treeMountainPine27m', 2 }, { 'treeMountainPineDry21m', 1 }, { 'plantShrubSnow', 2 } },
+                    { 'treeJuniper4m', 3 }, { 'treeMountainPine27m', 1 }, { 'treeMountainPineDry21m', 0.5 }, { 'plantShrubSnow', 1 } },
                 burnt_forest = { { 'treeDeadTree02', 5 }, { 'treePineBurntLrg', 4 }, { 'treeDeadTree01', 4 },
-                    { 'treePineBurntMed', 3 }, { 'treeBurntMaple01', 4 }, { 'treeMountainPineDry21m', 2 }, { 'plantShrubDead', 1 } },
+                    { 'treePineBurntMed', 3 }, { 'treeBurntMaple01', 4 }, { 'treeMountainPineDry21m', 1 }, { 'plantShrubDead', 1 } },
                 wasteland = { { 'treeBurntMaple02', 5 }, { 'treeDeadTree02', 3 }, { 'treeDeadTree01', 4 }, { 'treeBurntMaple01', 5 },
-                    { 'treeMountainPineDry21m', 2 }, { 'treeStump', 0.5 }, { 'plantShrubDead', 1 } } } },
+                    { 'treeMountainPineDry21m', 1 }, { 'treeStump', 0.5 }, { 'plantShrubDead', 1 } } } },
         bench = { blocks = { 'parkBenchA', 'parkBenchB' }, front = 0, wide = 2 },
         bin = { blocks = { 'cntDomedTrashCanRandomLootHelper', { 'cntBruteStyleTrashCanRandomLootHelper', 2 } } },
         bollard = { blocks = { { 'decoMetalBollard', 9 }, { 'decoMetalBollardDestroyed01', 1 } } },

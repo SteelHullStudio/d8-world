@@ -1052,6 +1052,12 @@ AddWorldStep('ground', function(w)
         local a, b = k.lanes[1], k.lanes[2]
         if k.low then a, b = -k.side[-1].inner, k.side[1].inner end
         Clear(Street.Places(l, first, last, (a + b) / 2, st.y), 0, (b - a) / 2 + rules.wild)
+        -- where a road comes in from outside the lanes are as wide as those of that road
+        for _, e in ipairs{ st.first or false, st.last or false } do if e and e.from and e.from.side then
+            local x, z = Street.Beyond(st, e, rules.wild, 0)
+            local x2, z2 = Street.Beyond(st, e, -(e.start or 0) - 1, 0)
+            Clear({ x, st.y, z, x2, st.y, z2 }, 0, max(e.from.side[-1].lanes, e.from.side[1].lanes) + rules.wild)
+        end end
         -- the same height all along it, but for a way in and the end of a street without kerbs
         local e1, e2 = st.first or {}, st.last or {}
         local function high(s) return Street.Height(st, s, lower) end

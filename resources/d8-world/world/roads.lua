@@ -497,17 +497,20 @@ AddWorldStep('ground', function(w)
         local function deep(r)
             local half = HALF[r.kind]
             for side = -1, 1, 2 do
-                local run = {}
-                for m = 0, half and ceil(r.length / 16) or -1 do
-                    local px, py, pz, h = on(r, min(r.length, m * 16))
+                local run, was, x, y, z = {}, false, nil, nil, nil
+                for k = 0, half and ceil(r.length / 12) or -1 do
+                    local px, py, pz, h = on(r, min(r.length, k * 12))
                     local c, s, low = cos(h) * side, sin(h) * side, false
-                    for off = half + 10, half + 22, 6 do low = low or py - w:height(px + c * off, pz - s * off) > 1.4 end
-                    if low then push(run, px + c * (half + 12), py, pz - s * (half + 12)) end
-                    if run[1] and (not low or m * 16 >= r.length) then
-                        if not run[4] then push(run, run[1] + sin(h), run[2], run[3] + cos(h)) end
+                    for off = half + 9, half + 23, 7 do low = low or py - w:height(px + c * off, pz - s * off) > 1.2 end
+                    local ax, az = px + c * (half + 12), pz - s * (half + 12)
+                    -- from the place before the first low one to the place after the last
+                    if low and not was and x then push(run, x, y, z) end
+                    if low or was then push(run, ax, py, az) end
+                    if run[4] and (not low or k * 12 >= r.length) then
                         w:clear{ line = run, width = 0, beside = 11.5 }
                         run = {}
                     end
+                    was, x, y, z = low, ax, py, az
                 end
             end
         end

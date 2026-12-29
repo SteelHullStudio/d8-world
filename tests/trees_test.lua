@@ -102,7 +102,7 @@ local function Look(name, own, towns, wants)
         table.sort(text, function(a, b) return a[1] > b[1] end)
         local top = text[1][1] / all
         for i, v in ipairs(text) do text[i] = v[2] .. ' ' .. v[1] end
-        if wants then check(n >= 4 and top < 0.6, ('%s, %s: %s'):format(name, biome, table.concat(text, ', '))) end
+        if wants then check(n >= 5 and top < 0.6, ('%s, %s: %s'):format(name, biome, table.concat(text, ', '))) end
     end
     return trees
 end

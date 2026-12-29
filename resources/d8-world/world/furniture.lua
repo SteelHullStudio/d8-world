@@ -108,14 +108,24 @@ AddWorldStep('ground', function(w)
 
     -- ---- room for the crown of a tree ----
 
-    --- How much wider the lanes of a street are s metres along it: over the last sixteen metres in front of a
-    -- roundabout (shared/strips.lua).
+    --- How much wider the lanes of a street are s metres along it (shared/strips.lua): over the last sixteen metres in
+    -- front of a roundabout, at the way into a town, where it goes on from a wider street, and where it comes through
+    -- the grass beside another one.
     local function Wider(st, s, side)
         for q = 1, 2 do
             local e = (q == 1 and st.first or q == 2 and st.last) or nil
-            local t = q == 1 and s or st.line.length - s
+            local t, own = q == 1 and s or st.line.length - s, st.k.side[side].low
             if e and (e.swell or 0) > 0 and t < e.trim + 16 then
-                return (abs(e.x[side]) - st.k.side[side].low) * min(1, (e.trim + 16 - t) / 12) end
+                return (abs(e.x[side]) - own) * min(1, (e.trim + 16 - t) / 12) end
+            local a = e and e.over and e.on and all[e.on].k.side[e.side]
+            if a and a.trees and a.trees[1] >= a.low - 0.01 and t < a.trees[2] + 1 then
+                return min(1.5, a.trees.wide) * min(1, (a.trees[2] + 1 - t) / a.trees.wide) end
+            if e and e.from and e.from.side and t < (e.start or 0) then
+                local wide = e.from.side[side].lanes
+                if e.cross then return max(0, max(wide, e.wide or 0) + 0.4 - own) end
+                -- a metre more: what is asked here lies between two places of the line
+                return max(0, wide - own) * max(0, min(1, 1 - (t - 1) / (e.near or e.start)))
+            end
         end
         return 0
     end
@@ -282,9 +292,50 @@ AddWorldStep('ground', function(w)
         counts[what], total = (counts[what] or 0) + 1, total + 1
         return true
     end
+    --- A tree or a shrub beside the line of a street, as Beside below. First the free metres there, each with its room; of
+    -- all that fits in one of them one by how often it is to come; and then the first metre where it fits. So a tree that
+    -- needs the whole of a strip comes as often as one that fits anywhere in it.
+    local function Plant(st, what, s, a, b, way, room, r, apart)
+        local x, z, h = Street.At(st.line, s)
+        local list = things[what].blocks
+        if list[1] == nil then list = list[w:biome(x, z) or 'forest'] or list.forest or {} end
+        local share, spots, n, seen, sum = Share(list), {}, 0, {}, 0
+        for k = 0, 2 * room do
+            local at = s + (k % 2 == 0 and k / 2 or -(k + 1) / 2)
+            if at > 0 and at < st.line.length and n < 6 then
+                x, z, h = Street.At(st.line, at)
+                local c, d = cos(h), sin(h)
+                for q = 0, b - a > 1.2 and 2 or 0 do
+                    local aside = (a + b) / 2 + (q == 2 and -1 or q)
+                    local bx, bz = floor(x + c * aside) + 0.5, floor(z - d * aside) + 0.5
+                    local off, key = (bx - x) * c - (bz - z) * d, bx * 65536 + bz
+                    if off >= a and off <= b and not seen[key] then
+                        seen[key] = true
+                        if Free(bx, bz, r, apart) and not OnWay(bx, bz, st) then
+                            local lane, path = Room(bx, bz, share.tree)
+                            n = n + 1
+                            spots[n] = { bx, bz, lane - 0.1, path, h }
+                        end
+                    end
+                end
+            end
+        end
+        local function At(name) for i = 1, n do if Sizes.Fits(name, spots[i][3], spots[i][4]) then return spots[i] end end end
+        for i = 1, share.n, 2 do if At(share[i]) then sum = sum + share[i + 1] end end
+        local dice = random() * sum
+        for i = 1, sum > 0 and share.n or 0, 2 do
+            local p = At(share[i])
+            if p then
+                dice = dice - share[i + 1]
+                if dice <= 0 then return Set(what, p[1], p[2], p[5] + way, { name = share[i] }) end
+            end
+        end
+        return false
+    end
     --- A thing beside the line of a street, about s metres along it, with its middle from a to b metres to the right:
     -- the first metre that fits, at most `room` metres on. In a wide strip also the metres beside its middle.
     local function Beside(st, what, s, a, b, way, room, r, apart)
+        if Grows(what) then return Plant(st, what, s, a, b, way, room, r, apart) end
         for k = 0, 2 * room do
             local at = s + (k % 2 == 0 and k / 2 or -(k + 1) / 2)
             if at > 0 and at < st.line.length then
