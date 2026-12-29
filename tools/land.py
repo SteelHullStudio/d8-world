@@ -1,5 +1,6 @@
-# From the sketch to a real land: height.png and water.png (16 bit, metres x 256), trees.png, lines.json and a look at it.
-#   python3 land.py <sketch.py> <out folder> [size, 2048]
+# From the lists in sketch.py to the land of the map greatlake: height.png and water.png (16 bit, metres x 256) and trees.png for its folder land,
+# lines.json with the places in metres for the preset, and look.jpg to see what it became. Needs Pillow.
+#   python3 land.py sketch.py <out folder> [size, 2048]
 import ast, json, math, random, struct, sys, time
 from array import array
 from multiprocessing import get_context

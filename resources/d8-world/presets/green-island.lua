@@ -32,7 +32,8 @@ Presets['green-island'] = {
     -- Real mountains, on top of the hills. height: metres above the land around it, radius: from the ridge to its foot,
     -- length: of the ridge. The place is looked for, away from water and the coast; x and z choose it. {} = none.
     mountains = {
-        { height = 180, radius = 650, length = 1000, across = true },   -- the high one, from the coast inland: a railway round the island needs a tunnel
+        -- the high one, from the coast inland: a railway round the island needs a tunnel
+        { height = 180, radius = 650, length = 1000, across = true },
         { height = 100, radius = 480, length = 700 },
         { height = 70, radius = 380, length = 900 },
     },

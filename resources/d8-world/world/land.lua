@@ -24,7 +24,8 @@ local function laid(strip, small)
     local only = true
     for _, b in ipairs{ 'burnt_forest', 'desert', 'snow', 'wasteland' } do if not P.biomes or P.biomes[b] ~= 0 then only = false end end
     local rules = {}
-    for _, i in ipairs(small) do rules[#rules + 1] = { biome = i.green and 'forest' or 'wasteland', place = around(i), coast = { -30, false } } end
+    for _, i in ipairs(small) do rules[#rules + 1] = { biome = i.green and 'forest' or 'wasteland', place = around(i),
+            coast = { -30, false } } end
     rules[#rules + 1] = strip       -- the first rule that fits counts: the strip goes before the snow
     if drawing and drawing.snow then rules[#rules + 1] = { biome = 'snow', above = drawing.snow, rough = drawing.ragged } end
     if only or #rules == 0 then rules[#rules + 1] = { biome = 'forest' } end
@@ -50,9 +51,11 @@ AddWorldStep('setup', function(w)
     if P.repeats == 'last' then w:set{ repeats = 'last' } end
     if P.buildings == 'by place' then
         local done, why = pcall(w.set, w, { buildings = Config.Buildings or BuildingRules })
-        if not done then print('config.lua: Buildings is not used, the game chooses which building stands where: ' .. tostring(why)) end
+        if not done then print('config.lua: Buildings is not used, the game chooses which building stands where: '
+                .. tostring(why)) end
         done, why = pcall(w.set, w, { quarters = Config.Quarters or QuarterRules })
-        if not done then print('config.lua: Quarters is not used, the game chooses the quarters of the towns: ' .. tostring(why)) end
+        if not done then print('config.lua: Quarters is not used, the game chooses the quarters of the towns: '
+                .. tostring(why)) end
     end
 end)
 
@@ -62,16 +65,16 @@ local function drawn(w)
         local how = { flat = {} }
         for k, v in pairs(drawing.land) do if k ~= 'flat' then how[k] = v end end
         for _, f in ipairs(drawing.land.flat or {}) do how.flat[#how.flat + 1] = f end
-        for _, t in ipairs(drawing.towns or {}) do how.flat[#how.flat + 1] = { t.x, t.z, t.radius + 60 } end      -- a town needs level ground
+        -- a town needs level ground
+        for _, t in ipairs(drawing.towns or {}) do how.flat[#how.flat + 1] = { t.x, t.z, t.radius + 60 } end
         how.densest = how.densest or drawing.densest
         w:land(how)
-    elseif not (drawing.trees and pcall(w.land, w, { height = drawing.height, water = drawing.water, trees = drawing.trees, densest = drawing.densest })) then
-        w:land{ height = drawing.height, water = drawing.water }
-    end
+    elseif drawing.height then w:land{ height = drawing.height, water = drawing.water, trees = drawing.trees, densest = drawing.densest } end
 end
 
 AddWorldStep('land', function(w)
-    if not (asked or drawing or island or lakes or edge or rim or P.mountains and P.mountains[1]) then print("nothing asked: the game makes its own world (Preset '" .. name .. "')") return end
+    if not (asked or drawing or island or lakes or edge or rim or P.mountains and P.mountains[1]) then
+        print("nothing asked: the game makes its own world (Preset '" .. name .. "')") return end
     print(("this world is made with '%s'"):format(name))
     local towns = {}
     for i, t in ipairs(drawing and drawing.towns or {}) do towns[i] = { name = t.name, x = t.x, z = t.z } end
@@ -84,15 +87,16 @@ AddWorldStep('land', function(w)
         local done, why = pcall(w.poi, w, how)
         if not done then print(('%s (%s) is left out: %s'):format(tostring(p.place), tostring(p.name), tostring(why))) end
     end
-    if drawing and drawing.rails and w.mark then
+    if drawing and drawing.rails then          -- d8-rails lays them, when it is there
         for _, r in ipairs(drawing.rails) do
             local line = {}
             for _, p in ipairs(r.points) do line[#line + 1] = p[1]; line[#line + 1] = p[2] end
             if r.closed then line[#line + 1] = r.points[1][1]; line[#line + 1] = r.points[1][2] end
             w:mark{ name = 'rail', line = line }
         end
+        w:save('raillines', { lines = drawing.rails, stations = Own.Named(drawing.stations), roads = drawing.roads,
+                over = drawing.over })
     end
-    if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = Own.Named(drawing.stations), roads = drawing.roads, over = drawing.over }) end     -- d8-rails lays them, when it is there
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
     local avoid = {}
     local strip, deadly = StripWidth(P, w.size), rim and DeadlyWidth(P, w.size) or 0
@@ -104,7 +108,8 @@ AddWorldStep('land', function(w)
     end
     if island then
         local most = math.floor(w.size / 4)                  -- more sea than this leaves no island
-        if island.margin > most then print(('island.margin %d is too much for a world of %d m: it is made %d'):format(island.margin, w.size, most)) end
+        if island.margin > most then
+            print(('island.margin %d is too much for a world of %d m: it is made %d'):format(island.margin, w.size, most)) end
         local margin = math.min(most, math.max(island.margin, kept + 100))
         local shape = { margin = margin, rough = island.rough, bays = island.bays, capes = island.capes, islets = island.islets,
             isletSize = { math.min(island.least, island.most), island.most }, free = math.min(margin, kept + 30) }
@@ -135,57 +140,65 @@ AddWorldStep('land', function(w)
                 if not edge.roads then avoid[#avoid + 1] = { avoid = 'roads', coast = { false, 80 } } end
             elseif edge then
                 w:biomes(laid({ biome = 'wasteland', coast = { false, edge.width }, rough = edge.rough }, all))
-                if not edge.roads then avoid[#avoid + 1] = { avoid = 'roads', coast = { false, edge.width }, rough = edge.rough } end
+                if not edge.roads then avoid[#avoid + 1] = { avoid = 'roads', coast = { false, edge.width },
+                        rough = edge.rough } end
             end
         end
     end
     if strip > 0 and not island then
-        if strip > deadly then w:biomes(laid({ biome = 'wasteland', border = { 0, strip }, rough = math.min(edge.rough, (strip - deadly) / 2) }, {})) else w:biomes(laid({ biome = 'wasteland', border = { 0, strip } }, {})) end
+        if strip > deadly then w:biomes(laid({ biome = 'wasteland', border = { 0, strip },
+                        rough = math.min(edge.rough, (strip - deadly) / 2) }, {})) else
+            w:biomes(laid({ biome = 'wasteland', border = { 0, strip } }, {})) end
         if not edge.roads then avoid[#avoid + 1] = { avoid = 'roads', border = { 0, strip + 80 } } end
     end
     -- For whoever lets something come in from there: metres from the edge of the world.
     if rim or strip > 0 then w:rim{ inner = math.max(strip, kept), deadly = deadly, rough = strip > 0 and edge.rough or 0 } end
     if lakes then
         local coast = P.coast or {}
-        w:lakes{ count = lakes.count, least = math.min(lakes.least, lakes.most), most = lakes.most, rough = lakes.rough, keep = math.min(math.max(strip + 100, kept), w.size / 4),
-            beach = coast.beach and { math.min(coast.least, coast.most), coast.most } or nil, cliffs = coast.cliffs, relief = P.island and P.island.relief }
+        w:lakes{ count = lakes.count, least = math.min(lakes.least, lakes.most), most = lakes.most, rough = lakes.rough,
+            keep = math.min(math.max(strip + 100, kept), w.size / 4),
+            beach = coast.beach and { math.min(coast.least, coast.most), coast.most } or nil, cliffs = coast.cliffs,
+            relief = P.island and P.island.relief }
     end
     local rivers = P.rivers
     if (island or lakes) and rivers then
-        for _ = 1, rivers.count do w:river{ width = rivers.width, mouth = math.max(rivers.width, rivers.mouth), bends = rivers.bends, brooks = rivers.brooks, lakes = rivers.lakes } end
+        for _ = 1, rivers.count do w:river{ width = rivers.width, mouth = math.max(rivers.width, rivers.mouth),
+                bends = rivers.bends, brooks = rivers.brooks, lakes = rivers.lakes } end
     end
     if #avoid > 0 then w:avoid(avoid) end
 end)
 
 -- The Dutch way: a village street has a cycle lane and a pavement on both sides. 'highway' and 'provincial' come with the core.
 if drawing and drawing.roads and RegisterRoadKind then
-    -- plain blocks only, inside the bridge that server/bridges.lua lays over them (an older Day8Core refuses the word cover: it keeps its own bridges)
-    if RegisterBridgeKind and Config.Bridges ~= false then
-        pcall(function()
-            RegisterBridgeKind('highway', { cover = true, clear = 4, thick = 2, span = 24, between = 13, walk = 3 })
-            RegisterBridgeKind('provincial', { cover = true, clear = 4, thick = 1, span = 20, between = 16, walk = 2 })
-            RegisterBridgeKind('low', { cover = true, clear = 1, thick = 1, span = 14, between = 16, walk = 1 })
-            -- over a railway: no pillars in the middle, where the track is
-            local over = { cover = true, clear = 6, thick = 2, span = 26, between = 13, walk = 3, odd = true }
-            if not pcall(RegisterBridgeKind, 'over_rails', over) then over.odd, over.span = nil, 60 RegisterBridgeKind('over_rails', over) end      -- an older Day8Core: one span
-        end)
+    -- plain blocks only, inside the bridge that server/bridges.lua lays over them; with Bridges = false in config.lua
+    -- the bridges of the core
+    if Config.Bridges ~= false then
+        RegisterBridgeKind('highway', { cover = true, clear = 4, thick = 2, span = 24, between = 13, walk = 3 })
+        RegisterBridgeKind('provincial', { cover = true, clear = 4, thick = 1, span = 20, between = 16, walk = 2 })
+        RegisterBridgeKind('low', { cover = true, clear = 1, thick = 1, span = 14, between = 16, walk = 1 })
+        -- over a railway: no pillars in the middle, where the track is
+        RegisterBridgeKind('over_rails', { cover = true, clear = 6, thick = 2, span = 26, between = 13, walk = 3, odd = true })
     end
     -- the first two are those of the core, said again here to give them their banks
     local kinds = {
-        highway = { { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 }, { 'shoulder', 3 } }, { radius = 250, climb = 0.05, beside = 7 } },
-        provincial = { { { 'cycle', 4 }, { 'verge', 4 }, { 'lane', 3 }, { 'lane', 3 }, { 'verge', 3 } }, { radius = 120, climb = 0.06 } },
-        village = { { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } }, { radius = 40, climb = 0.08 } },
+        highway = { { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 },
+                { 'shoulder', 3 } }, { radius = 250, climb = 0.05, beside = 7 } },
+        provincial = { { { 'cycle', 4 }, { 'verge', 4 }, { 'lane', 3 }, { 'lane', 3 }, { 'verge', 3 } },
+            { radius = 120, climb = 0.06 } },
+        village = { { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } },
+            { radius = 40, climb = 0.08 } },
     }
     local banks = drawing.banks
     for _, name in ipairs({ 'highway', 'provincial', 'village' }) do
         local profile, o = kinds[name][1], kinds[name][2]
         local own, done = banks and banks[name] or banks, false
         if own then
-            local with = { radius = o.radius, climb = o.climb, beside = o.beside, rough = own.rough or banks.rough, banks = own.cover or banks.cover }
+            local with = { radius = o.radius, climb = o.climb, beside = o.beside, rough = own.rough or banks.rough,
+                banks = own.cover or banks.cover }
             local why
-            done, why = pcall(RegisterRoadKind, name, profile, with)     -- an older Day8Core does not know these words: straight slopes, as before
+            done, why = pcall(RegisterRoadKind, name, profile, with)
             BankCover = done and banks.cover or nil                 -- for the slopes at the exits (world/roads.lua)
-            if not done then banks = nil print('roads: straight banks: ' .. tostring(why)) end
+            if not done then banks = nil print('drawing.banks of the map is not used, the slopes beside its roads are straight: ' .. tostring(why)) end
         end
         if not done and name == 'village' then RegisterRoadKind(name, profile, o) end
     end
@@ -195,8 +208,8 @@ end
 if drawing and drawing.towns then
     AddWorldStep('first', function(w)
         for _, t in ipairs(drawing.towns) do w:town{ x = t.x, z = t.z, radius = t.radius, kind = t.kind } end
-        -- its own roads take the place of the generator's; a core that cannot draw them keeps those
-        if w.road then for _, r in ipairs(drawing.roads or {}) do w:road{ kind = r.kind, points = r.points, closed = r.closed } end end
+        -- its own roads take the place of the generator's
+        for _, r in ipairs(drawing.roads or {}) do w:road{ kind = r.kind, points = r.points, closed = r.closed } end
     end)
 end
 
@@ -222,7 +235,8 @@ if island then
             for z = -w.size / 2 + 75, w.size / 2, 150 do
                 local inland = w:toCoast(x, z)
                 if inland > strip + 200 and not w:water(x, z) then
-                    for _, m in ipairs(w:mountains()) do inland = math.min(inland, math.sqrt((m.x - x) ^ 2 + (m.z - z) ^ 2) - m.length / 2 - m.radius) end
+                    for _, m in ipairs(w:mountains()) do inland = math.min(inland,
+                            math.sqrt((m.x - x) ^ 2 + (m.z - z) ^ 2) - m.length / 2 - m.radius) end
                     if inland > most then middle, most = { x = x, z = z }, inland end
                     if w:toCoast(x, z) < strip + 450 and flat(w, x, z) then near[#near + 1] = { x = x, z = z, free = 1e9 } end
                 end

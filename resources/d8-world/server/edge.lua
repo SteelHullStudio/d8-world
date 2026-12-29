@@ -6,10 +6,12 @@
 local P, name = WorldSettings(print)
 local rim, made = P.rim, MadeHere()
 if made then Own.CheckNames(made.preset or name, made.towns or P.drawing and P.drawing.towns, P.drawing and P.drawing.stations)
-elseif P.biomes or P.drawing then print('this world was made without d8-world' .. (rim and rim.on and rim.anywhere and ': only the deadly rim is added to it (rim.anywhere)' or ' and stays as it is. For a new one: README.md')) end
+elseif P.biomes or P.drawing then print('this world was made without d8-world' .. (rim and rim.on and rim.anywhere
+        and ': only the deadly rim is added to it (rim.anywhere)' or ' and stays as it is. For a new one: README.md')) end
 if not (rim and rim.on and (made or rim.anywhere)) then return end
 
-local TEXTS = Own.Over('Texts', { title = 'TURN BACK', near = 'The air gets deadly just ahead.', deadly = 'Deadly air. You have {seconds} seconds to get out.', late = 'This air is killing you. Get out now.' })
+local TEXTS = Own.Over('Texts', { title = 'TURN BACK', near = 'The air gets deadly just ahead.',
+        deadly = 'Deadly air. You have {seconds} seconds to get out.', late = 'This air is killing you. Get out now.' })
 
 local used = {}         -- seconds in the rim, by Steam id: leaving the server does not give them back
 local over = {}         -- seconds since the time was up

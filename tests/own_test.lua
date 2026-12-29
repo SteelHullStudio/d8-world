@@ -66,5 +66,17 @@ check(named[1].name == 'Kingsport' and named[1].x == 1 and list[1].name == 'Hoof
 check(#said == 2 and Told("there is no 'Nergens' on the map 'greatlake'. It has: Hoofdstad, Meerdorp") and Told('Names.Meerdorp must be a text'), 'Names: a name that is not on the map is told, with those that are')
 Quiet(function() Own.CheckNames('heartland', {}) end)
 check(#said == 1 and Told('Only a drawn map has them'), 'Names: a map without names says so')
+-- a name in the place of a list, and what a preset has switched off
+Config = { City = { danger = { group = 'ZombiesDowntown', many = 11 } } }
+Quiet(function() dofile(root .. '/shared/own.lua') dofile(root .. '/shared/city.lua') C = City.Rules() end)
+check(C.danger.group == 'ZombiesDowntown' and C.danger.many == 2 and #said == 1 and Told('City.danger.many must be a number up to 10, not 11'), 'one group of the dead for every biome')
+Presets.heartland.city = { wall = false, danger = { group = false } }
+Config = { City = { wall = { gates = 3 }, danger = { group = { snow = 'ZombiesNight' } } } }
+Quiet(function() dofile(root .. '/shared/own.lua') dofile(root .. '/shared/options.lua') dofile(root .. '/shared/city.lua') C = City.Rules() end)
+check(#said == 0 and C.wall and C.wall.gates == 3 and C.wall.high and C.danger.group.snow == 'ZombiesNight', 'what a preset has switched off comes back with what config.lua says' .. (said[1] and ': ' .. said[1] or ''))
+Config = { City = { way = 'boulevard' }, Streets = { towns = { town = { through = 'boulevard' } }, kinds = { main = { along = { { 'statue', every = 30, at = 'back' } } } } } }
+Quiet(function() dofile(root .. '/shared/own.lua') dofile(root .. '/shared/streets.lua') dofile(root .. '/shared/city.lua') S = Street.Rules() C = City.Rules() end)
+check(S.kinds[C.way] and S.kinds[S.towns.town.through] and Told("City.way: there is no kind of street 'boulevard'. There are: ") and Told("Streets.towns.town.through: there is no kind of street 'boulevard'"), 'a kind of street that is not there is told, with those that are')
+check(Told("Streets.kinds.main.along: there is no thing 'statue'"), 'and a thing that is not there too')
 real((bad == 0 and 'ALL PASSED' or 'FAILED') .. (' (%d good, %d bad)'):format(good, bad))
 os.exit(bad == 0 and 0 or 1)

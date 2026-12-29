@@ -1,5 +1,6 @@
--- What stands along the streets of our towns (preset: streets = 'own'): lamps, trees, benches, bins, bollards, parked cars, and what people left behind. Every one of
--- them is a block of the game (w:block), so it looks and breaks like everything else there, players can loot it, and nobody downloads a thing.
+-- What stands along the streets of our towns (preset: streets = 'own'): lamps, trees, benches, bins, bollards, parked
+-- cars, and what people left behind. Every one of them is a block of the game (w:block), so it looks and breaks like
+-- everything else there, players can loot it, and nobody downloads a thing.
 -- Which, how often and where is in shared/streets.lua (things, and along of each kind of street), or yours in Config.Streets.
 local P = WorldSettings(function() end)     -- world/land.lua says what is wrong with them
 if P.streets ~= 'own' then return end
@@ -14,11 +15,12 @@ end
 
 AddWorldStep('ground', function(w)
     local rules = Street.Rules()
-    if not w.block or not rules.things then return end      -- an older Day8Core has no single blocks
+    if not rules.things then return end
     local all, greens = Street.Plan(w)
     if not all then return end
     local random, things = Random(w.seed * 3 + 101), rules.things
-    local busy, taken, counts, total = {}, {}, {}, 0        -- buildings by squares of 16 metres; metres with a thing on them, by squares of 8
+    -- buildings by squares of 16 metres; metres with a thing on them, by squares of 8
+    local busy, taken, counts, total = {}, {}, {}, 0
 
     for _, b in ipairs(w:buildings()) do
         if b.kind ~= 'tile' then
@@ -35,12 +37,14 @@ AddWorldStep('ground', function(w)
     local function Free(x, z, r, apart)
         for cx = floor((x - r) / 16), floor((x + r) / 16) do for cz = floor((z - r) / 16), floor((z + r) / 16) do
             local c = busy[cx * 65536 + cz]
-            if c then for i = 1, c.n, 4 do if x > c[i] - r and x < c[i + 2] + r and z > c[i + 1] - r and z < c[i + 3] + r then return false end end end
+            if c then for i = 1, c.n, 4 do if x > c[i] - r and x < c[i + 2] + r and z > c[i + 1] - r
+                    and z < c[i + 3] + r then return false end end end
         end end
         local x0, x1, z0, z1 = floor(x - apart), floor(x + apart), floor(z - apart), floor(z + apart)
         for cx = (x0 - x0 % 8) / 8, (x1 - x1 % 8) / 8 do for cz = (z0 - z0 % 8) / 8, (z1 - z1 % 8) / 8 do
             local c = taken[cx * 65536 + cz]
-            if c then for i = 1, c.n, 2 do if c[i] >= x0 and c[i] <= x1 and c[i + 1] >= z0 and c[i + 1] <= z1 then return false end end end
+            if c then for i = 1, c.n, 2 do if c[i] >= x0 and c[i] <= x1 and c[i + 1] >= z0
+                    and c[i + 1] <= z1 then return false end end end
         end end
         return true
     end
@@ -67,7 +71,8 @@ AddWorldStep('ground', function(w)
             list[list.n] = i
         end
     end
-    --- Is a place on the lanes or the cycle path of a street, or right beside them? Not counting the street `own`. whole: or on its pavements, and the bricks at its end.
+    --- Is a place on the lanes or the cycle path of a street, or right beside them? Not counting the street `own`.
+    -- whole: or on its pavements, and the bricks at its end.
     local function OnWay(x, z, own, whole)
         for cx = floor((x - 10) / 16), floor((x + 10) / 16) do for cz = floor((z - 10) / 16), floor((z + 10) / 16) do
             local c = ways[cx * 65536 + cz]
@@ -81,7 +86,8 @@ AddWorldStep('ground', function(w)
                         local along = dx * sin + dz * cos
                         local from, to = -1.3, 1.3
                         if whole then
-                            if i == 1 and st.first and st.first.yard then from = -5.5 elseif i == l.n and st.last and st.last.yard then to = 5.5 end
+                            if i == 1 and st.first and st.first.yard then from = -5.5 elseif i == l.n and st.last
+                                and st.last.yard then to = 5.5 end
                         end
                         if along < to and along > from then
                             local aside = dx * cos - dz * sin
@@ -129,12 +135,14 @@ AddWorldStep('ground', function(w)
         local up = 0
         if t.pole then for _ = 1, t.pole[2] do w:block{ name = t.pole[1], x = x, z = z, up = up } up = up + 1 end end
         w:block{ name = name, x = x, z = z, up = up, yaw = yaw, lit = t.lit and random() < t.lit or nil }
-        for i, more in ipairs(t.over or {}) do w:block{ name = more, x = x, z = z, up = up + i, yaw = yaw } end         -- and what stands on top of it
+        -- and what stands on top of it
+        for i, more in ipairs(t.over or {}) do w:block{ name = more, x = x, z = z, up = up + i, yaw = yaw } end
         Take(x, z)
         counts[what], total = (counts[what] or 0) + 1, total + 1
         return true
     end
-    --- A thing beside the line of a street, about s metres along it, with its middle from a to b metres to the right: the first metre that fits, at most `room` metres on.
+    --- A thing beside the line of a street, about s metres along it, with its middle from a to b metres to the right:
+    -- the first metre that fits, at most `room` metres on.
     local function Beside(st, what, s, a, b, way, room, r, apart)
         for k = 0, 2 * room do
             local at = s + (k % 2 == 0 and k / 2 or -(k + 1) / 2)
@@ -143,7 +151,8 @@ AddWorldStep('ground', function(w)
                 local c, d = cos(h), sin(h)
                 local bx, bz = floor(x + c * (a + b) / 2) + 0.5, floor(z - d * (a + b) / 2) + 0.5
                 local off = (bx - x) * c - (bz - z) * d       -- where the middle of that metre lies, seen from the line
-                if off >= a and off <= b and Free(bx, bz, r, apart) and not OnWay(bx, bz, st) then return Set(what, bx, bz, h + way) end
+                if off >= a and off <= b and Free(bx, bz, r, apart) and not OnWay(bx, bz, st) then
+                    return Set(what, bx, bz, h + way) end
             end
         end
         return false
@@ -175,7 +184,8 @@ AddWorldStep('ground', function(w)
             for q = 1, 2 do
                 local e = q == 1 and e1 or e2
                 local t = q == 1 and s or l.length - s
-                if (e.swell or 0) > 0 and t < e.trim + 16 then return (abs(e.x[side]) - k.side[side].low) * min(1, (e.trim + 16 - t) / 12) end
+                if (e.swell or 0) > 0 and t < e.trim + 16 then return (abs(e.x[side]) - k.side[side].low) * min(1,
+                        (e.trim + 16 - t) / 12) end
             end
             return 0
         end
@@ -188,7 +198,8 @@ AddWorldStep('ground', function(w)
             if at == 'trees' then
                 if not trees then return end
                 local more = Wider(s, side)
-                local middle, room = (trees[1] + more + trees[2]) / 2, more > 0.1 and 0.25 or 0.45      -- in the middle of the grass that is left
+                -- in the middle of the grass that is left
+                local middle, room = (trees[1] + more + trees[2]) / 2, more > 0.1 and 0.25 or 0.45
                 return middle - room, middle + room
             end
             if at == 'gutter' then return own.inner - 0.8, own.inner - 0.2 end
@@ -202,18 +213,22 @@ AddWorldStep('ground', function(w)
                 local long = Street.Park(st.kind)[1]
                 for side = -1, 1, 2 do
                     local p = k.side[side].parking
-                    local square = p and p.wide > long + 1         -- places deeper than they are long: cars stand square in them, their nose to the lane or away from it
+                    -- places deeper than they are long: cars stand square in them, their nose to the lane or away from
+                    -- it
+                    local square = p and p.wide > long + 1
                     for _, bay in ipairs(p and Street.Bays(st, side) or {}) do
                         local n = floor((bay[2] - bay[1]) / long + 0.01)
                         for q = 1, n do
                             local s = bay[1] + (q - 0.5) * long
                             if random() < (a.share or 0.2) then
                                 local x, z, h = Street.At(l, s)
-                                local askew = abs((h * DEG + 45) % 90 - 45)     -- a block stands square to the world, or half a quarter turned
+                                -- a block stands square to the world, or half a quarter turned
+                                local askew = abs((h * DEG + 45) % 90 - 45)
                                 if askew < 9 or askew > 36 then
                                     local m = (p[1] + p[2]) / 2 * side
                                     local bx, bz = x + cos(h) * m, z - sin(h) * m
-                                    if Free(bx, bz, 1.2, square and 1 or 2) then Set(what, bx, bz, h + (square and pi / 2 or 0) + (random() < 0.8 and 0 or pi)) end
+                                    if Free(bx, bz, 1.2, square and 1 or 2) then
+                                        Set(what, bx, bz, h + (square and pi / 2 or 0) + (random() < 0.8 and 0 or pi)) end
                                 end
                             end
                         end
@@ -246,7 +261,8 @@ AddWorldStep('ground', function(w)
                             for k = 1, long > 3 and n or 0 do
                                 local s = (first + long * (n == 1 and 0.5 or (k - 1) / (n - 1) * 0.8 + 0.1)) % l.length
                                 local c, d = Where(at, side, s)
-                                if c then Beside(st, what, s, side < 0 and -d or c, side < 0 and -c or d, -side * pi / 2, 2, 0.8, 1.6) end
+                                if c then Beside(st, what, s, side < 0 and -d or c, side < 0 and -c or d, -side * pi / 2, 2, 0.8,
+                                        1.6) end
                             end
                         end
                     end
@@ -254,7 +270,8 @@ AddWorldStep('ground', function(w)
             elseif a.every then
                 for side = -1, 1, 2 do
                     if not a.turns or side == 1 then
-                        local s, turn = from + random(0.15, 0.85) * min(a.every, to - from), a.turns and (random() < 0.5 and 1 or -1) or side
+                        local s, turn = from + random(0.15, 0.85) * min(a.every, to - from), a.turns
+                            and (random() < 0.5 and 1 or -1) or side
                         while s < to do
                             if Where(at, turn, s) then
                                 local lane, r = at == 'lane', at == 'lane' and 9 or at == 'gutter' and 1.5 or 2.5
@@ -264,7 +281,8 @@ AddWorldStep('ground', function(w)
                                     if Clear(at, lane and 0 or turn, r) then
                                         local c, d = Where(a.at, turn, at)
                                         if turn < 0 then c, d = -d, -c end
-                                        local way = lane and (turn > 0 and 0 or pi) + random(-0.5, 0.5) or at == 'gutter' and random(0, 6.28) or -turn * pi / 2
+                                        local way = lane and (turn > 0 and 0 or pi) + random(-0.5, 0.5) or at == 'gutter'
+                                            and random(0, 6.28) or -turn * pi / 2
                                         if Beside(st, what, at, c, d, way, 2, lane and 3 or 0.8, lane and 4 or 1.6) then break end
                                     end
                                 end
@@ -281,12 +299,14 @@ AddWorldStep('ground', function(w)
             for _, m in ipairs(st.mouths) do
                 local c, d = Where('kerb', m.side)
                 if m.side < 0 then c, d = -d, -c end
-                if k.side[m.side].pavement then for _, s in ipairs{ m.from - 1.6, m.to + 1.6 } do Beside(st, rules.mouths, s, c, d, 0, 1, 0.6, 1) end end
+                if k.side[m.side].pavement then for _, s in ipairs{ m.from - 1.6, m.to + 1.6 } do
+                        Beside(st, rules.mouths, s, c, d, 0, 1, 0.6, 1) end end
             end
         end
     end
 
-    -- where a street goes nowhere: what the kind of its end asks for (shared/streets.lua: ends, chosen in world/ends.lua), and a light beside it
+    -- where a street goes nowhere: what the kind of its end asks for (shared/streets.lua: ends, chosen in
+    -- world/ends.lua), and a light beside it
     for _, st in ipairs(rules.yard and all or {}) do for _, e in ipairs{ st.first or false, st.last or false } do
         if e and e.yard then
             local kind, hand = Street.End(e), e.hand or 1
@@ -298,10 +318,12 @@ AddWorldStep('ground', function(w)
                     local a, b = x + sin(h) * t[2] + cos(h) * t[3] * hand, z + cos(h) * t[2] - sin(h) * t[3] * hand
                     local long = (things[t[1]] or {}).long
                     local askew = abs((h * DEG + 45) % 90 - 45)
-                    if Free(a, b, long and 1.2 or 0.6, 0) and not OnWay(a, b, st) and (not long or askew < 9 or askew > 36) then Set(t[1], a, b, h + pi + (t[4] or 0) / DEG * hand) end
+                    if Free(a, b, long and 1.2 or 0.6, 0) and not OnWay(a, b, st)
+                        and (not long or askew < 9 or askew > 36) then Set(t[1], a, b, h + pi + (t[4] or 0) / DEG * hand) end
                 end
             end end
-            -- fences and hedges: on whole metres and square to the world, with an opening where the bricks or a path go on; none of those: closed
+            -- fences and hedges: on whole metres and square to the world, with an opening where the bricks or a path go
+            -- on; none of those: closed
             local q = floor(h / (pi / 2) + 0.5) * pi / 2
             local ox, oz = floor(sin(q) + 0.5), floor(cos(q) + 0.5)
             local open = e.path or (e.long or 0) > 5.05
@@ -341,13 +363,16 @@ AddWorldStep('ground', function(w)
             return x, z, math.atan2(nx * -b, nz * -b), 1, 2.5
         end)
         Some('bin', function() local x, z = Spot(random(-0.8, 0.8), random() < 0.5 and -0.9 or 0.9) return x, z, 0, 1, 1.6 end)
-        Some('bicycle', function() local x, z = Spot(random() < 0.5 and -0.88 or 0.88, random(-0.6, 0.6)) return x, z, random(0, 6.28), 1, 1.6 end)
+        Some('bicycle', function() local x, z = Spot(random() < 0.5 and -0.88 or 0.88, random(-0.6, 0.6))
+                return x, z, random(0, 6.28), 1, 1.6 end)
         local posts = want.bollard or 0         -- evenly round it
         for q = 1, posts do
             local s = (q - 0.5) / posts * 4 * (g.long + g.wide)
             local a, b
-            if s < 2 * g.long then a, b = s / g.long - 1, -1 elseif s < 2 * (g.long + g.wide) then a, b = 1, (s - 2 * g.long) / g.wide - 1
-            elseif s < 4 * g.long + 2 * g.wide then a, b = 1 - (s - 2 * (g.long + g.wide)) / g.long, 1 else a, b = -1, 1 - (s - 4 * g.long - 2 * g.wide) / g.wide end
+            if s < 2 * g.long then a, b = s / g.long - 1, -1 elseif s < 2 * (g.long + g.wide) then
+                a, b = 1, (s - 2 * g.long) / g.wide - 1
+            elseif s < 4 * g.long + 2 * g.wide then a, b = 1 - (s - 2 * (g.long + g.wide)) / g.long, 1 else
+            a, b = -1, 1 - (s - 4 * g.long - 2 * g.wide) / g.wide end
             local x, z = Spot(a, b)
             if Free(x, z, 0.6, 1) and not OnWay(x, z) then Set(rules.mouths or 'bollard', x, z, 0) end
         end

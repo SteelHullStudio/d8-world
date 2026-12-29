@@ -1,8 +1,10 @@
--- Road signs along the drawn roads: the game's own signs where it has them (speed, zebra), boards of our own where it has none
--- (place names, exits of the highway, bends, a crossing or roundabout ahead, the cycle path). Our boards are boxes on the line, like
--- the road itself: letters and pictures are cells of a few centimetres, so nothing is loaded and they wear the game's own paints.
+-- Road signs along the drawn roads: the game's own signs where it has them (speed, zebra), boards of our own where it
+-- has none (place names, exits of the highway, bends, a crossing or roundabout ahead, the cycle path). Our boards are
+-- boxes on the line, like the road itself: letters and pictures are cells of a few centimetres, so nothing is loaded
+-- and they wear the game's own paints.
 --
--- server/roads.lua calls Signs.Stretch for every stretch of a drawn road; every number is in Signs.Config (Config.Signs changes it).
+-- server/roads.lua calls Signs.Stretch for every stretch of a drawn road; every number is in Signs.Config (Config.Signs
+-- changes it).
 Signs = {}
 
 local C = {
@@ -12,18 +14,24 @@ local C = {
     Speed = { highway = 65, provincial = 55, village = 35 },     -- the game's signs: 25, 35, 45, 55, 65
     SpeedAfterTown = 130,               -- metres from where a road leaves a town
     SpeedEvery = 3000,                  -- and again after so many metres of open road
-    PlaceBefore = 85,                   -- metres before the end in a town: the place name (the road narrows over the 70 m after it)
-    PlaceAtGate = 16,                   -- the same where the road goes on as it is in the town's own streets: at the way in, where the houses begin
-    Drawn = true,                       -- a town has the name of the drawing (drawing.towns in the preset), as the stations of a railway do. false: every town gets one of Names below
+    -- metres before the end in a town: the place name (the road narrows over the 70 m after it)
+    PlaceBefore = 85,
+    -- the same where the road goes on as it is in the town's own streets: at the way in, where the houses begin
+    PlaceAtGate = 16,
+    -- a town has the name of the drawing (drawing.towns in the preset), as the stations of a railway do. false: every
+    -- town gets one of Names below
+    Drawn = true,
     Bend = 32, BendOver = 70,           -- degrees of turn within so many metres is a bend with a sign
     BendBefore = 110,                   -- metres before it
     AheadBefore = 160,                  -- a crossing with lights or a roundabout: metres before the end
     ExitBefore = { 700, 300 },          -- the highway: boards with the place and the distance, metres before the slip road leaves
     NamesWithin = 3500,                 -- an exit names the nearest town within so many metres of the junction
-    Sides = {                           -- metres to the right of the line where a sign stands, for who goes along it (way 1) and back (way -1)
+    -- metres to the right of the line where a sign stands, for who goes along it (way 1) and back (way -1)
+    Sides = {
         highway = { 15.2, -15.2 }, provincial = { 7.2, -2.7 }, village = { 6.45, -6.45 },
     },
-    Edge = { highway = 13.6, village = 6.1 },                    -- metres from the line to where the road with its pavement and guard rail ends: a wide board stands beyond it
+    -- metres from the line to where the road with its pavement and guard rail ends: a wide board stands beyond it
+    Edge = { highway = 13.6, village = 6.1 },
     Cycle = -9.0,                       -- provincial: beside the cycle path, outside it
     Front = 180,                        -- the yaw at which a game's sign looks at who comes along the line
     Names = {                           -- for towns without a name of their own: each gets one of these, the same at every start
@@ -33,12 +41,15 @@ local C = {
         'Lagerveld', 'Dijkrade', 'Esschendal',
     },
     Paint = {                           -- game paints by name (GetGameSurfaces), the first that is there
-        blue = { 'Concrete_blue', 'metal' }, green = { 'Concrete_green', 'Green_rusty_metal', 'metal' }, white = { 'Concrete_white', 'white' },
-        red = { 'Concrete_red', 'red' }, black = { 'Rust_black', 'GraniteBlack', 'asphalt' }, yellow = { 'Concrete_yellow', 'yellow' },
+        blue = { 'Concrete_blue', 'metal' }, green = { 'Concrete_green', 'Green_rusty_metal', 'metal' },
+        white = { 'Concrete_white', 'white' },
+        red = { 'Concrete_red', 'red' }, black = { 'Rust_black', 'GraniteBlack', 'asphalt' },
+        yellow = { 'Concrete_yellow', 'yellow' },
         back = { 'metal' }, pole = { 'metal' },
     },
 }
-C = Own.Over('Signs', C, { none = { SpeedEvery = true }, least = { SpeedEvery = 200, Bend = 5, BendOver = 10, Away = 50 }, any = { ExitBefore = true }, open = { Paint = true } })
+C = Own.Over('Signs', C, { none = { SpeedEvery = true }, least = { SpeedEvery = 200, Bend = 5, BendOver = 10, Away = 50 },
+        any = { ExitBefore = true }, open = { Paint = true } })
 Signs.Config = C
 
 local sqrt, atan2, deg, abs, floor, min, max = math.sqrt, math.atan2 or math.atan, math.deg, math.abs, math.floor, math.min, math.max
@@ -48,23 +59,37 @@ local MODEL = 'game:Entities/StreetSigns/%s.prefab'
 
 -- 5 by 7 cells a letter, top row first
 local GLYPHS = {
-    A = '01110100011000111111100011000110001', B = '11110100011000111110100011000111110', C = '01110100011000010000100001000101110',
-    D = '11110100011000110001100011000111110', E = '11111100001000011110100001000011111', F = '11111100001000011110100001000010000',
-    G = '01110100011000010111100011000101111', H = '10001100011000111111100011000110001', I = '01110001000010000100001000010001110',
-    J = '00111000100001000010000101001001100', K = '10001100101010011000101001001010001', L = '10000100001000010000100001000011111',
-    M = '10001110111010110101100011000110001', N = '10001100011100110101100111000110001', O = '01110100011000110001100011000101110',
-    P = '11110100011000111110100001000010000', Q = '01110100011000110001101011001001101', R = '11110100011000111110101001001010001',
-    S = '01111100001000001110000010000111110', T = '11111001000010000100001000010000100', U = '10001100011000110001100011000101110',
-    V = '10001100011000110001100010101000100', W = '10001100011000110101101011010101010', X = '10001100010101000100010101000110001',
+    A = '01110100011000111111100011000110001', B = '11110100011000111110100011000111110',
+    C = '01110100011000010000100001000101110',
+    D = '11110100011000110001100011000111110', E = '11111100001000011110100001000011111',
+    F = '11111100001000011110100001000010000',
+    G = '01110100011000010111100011000101111', H = '10001100011000111111100011000110001',
+    I = '01110001000010000100001000010001110',
+    J = '00111000100001000010000101001001100', K = '10001100101010011000101001001010001',
+    L = '10000100001000010000100001000011111',
+    M = '10001110111010110101100011000110001', N = '10001100011100110101100111000110001',
+    O = '01110100011000110001100011000101110',
+    P = '11110100011000111110100001000010000', Q = '01110100011000110001101011001001101',
+    R = '11110100011000111110101001001010001',
+    S = '01111100001000001110000010000111110', T = '11111001000010000100001000010000100',
+    U = '10001100011000110001100011000101110',
+    V = '10001100011000110001100010101000100', W = '10001100011000110101101011010101010',
+    X = '10001100010101000100010101000110001',
     Y = '10001100010101000100001000010000100', Z = '11111000010001000100010001000011111',
-    ['0'] = '01110100011001110101110011000101110', ['1'] = '00100011000010000100001000010001110', ['2'] = '01110100010000100010001000100011111',
-    ['3'] = '11111000100010000010000011000101110', ['4'] = '00010001100101010010111110001000010', ['5'] = '11111100001111000001000011000101110',
-    ['6'] = '00110010001000011110100011000101110', ['7'] = '11111000010001000100010000100001000', ['8'] = '01110100011000101110100011000101110',
-    ['9'] = '01110100011000101111000010001001100', ['-'] = '00000000000000011111000000000000000', [' '] = '00000000000000000000000000000000000',
-    ["'"] = '00100001000100000000000000000000000', ['.'] = '00000000000000000000000000110001100', ['&'] = '01100100101010001000101011001001101',
+    ['0'] = '01110100011001110101110011000101110', ['1'] = '00100011000010000100001000010001110',
+    ['2'] = '01110100010000100010001000100011111',
+    ['3'] = '11111000100010000010000011000101110', ['4'] = '00010001100101010010111110001000010',
+    ['5'] = '11111100001111000001000011000101110',
+    ['6'] = '00110010001000011110100011000101110', ['7'] = '11111000010001000100010000100001000',
+    ['8'] = '01110100011000101110100011000101110',
+    ['9'] = '01110100011000101111000010001001100', ['-'] = '00000000000000011111000000000000000',
+    [' '] = '00000000000000000000000000000000000',
+    ["'"] = '00100001000100000000000000000000000', ['.'] = '00000000000000000000000000110001100',
+    ['&'] = '01100100101010001000101011001001101',
 }
 -- letters with something on them: the plain one stands there
-local PLAIN = { A = 'ÀÁÂÃÄÅĀĂĄàáâãäåāăą', AE = 'Ææ', C = 'ÇĆČçćč', D = 'ĎĐďđ', E = 'ÈÉÊËĒĖĘĚèéêëēėęě', G = 'Ğğ', I = 'ÌÍÎÏĪĮİìíîïīįı', L = 'Łł', N = 'ÑŃŇñńň', O = 'ÒÓÔÕÖØŌŐòóôõöøōő', OE = 'Œœ',
+local PLAIN = { A = 'ÀÁÂÃÄÅĀĂĄàáâãäåāăą', AE = 'Ææ', C = 'ÇĆČçćč', D = 'ĎĐďđ', E = 'ÈÉÊËĒĖĘĚèéêëēėęě', G = 'Ğğ',
+    I = 'ÌÍÎÏĪĮİìíîïīįı', L = 'Łł', N = 'ÑŃŇñńň', O = 'ÒÓÔÕÖØŌŐòóôõöøōő', OE = 'Œœ',
     R = 'Řř', S = 'ŚŠŞȘśšşș', SS = 'ß', T = 'ŤŢȚťţț', U = 'ÙÚÛÜŪŮŰùúûüūůű', Y = 'ÝŸýÿ', Z = 'ŹŻŽźżž' }
 local fold
 --- A name in the letters the boards have. The second value is false when some of it cannot be shown.
@@ -154,8 +179,9 @@ local LETTER = { r = 'red', w = 'white', k = 'black', y = 'yellow', g = 'green',
 
 -- ---- boxes ----
 
---- Cells as boxes on a board that looks at who comes along the line `way` (1 or -1), at metre m, x metres to the right, its lower edge
--- `bottom` over the road: a row of the same paint is one box, and the same box in the rows under it grows down.
+--- Cells as boxes on a board that looks at who comes along the line `way` (1 or -1), at metre m, x metres to the right,
+-- its lower edge `bottom` over the road: a row of the same paint is one box, and the same box in the rows under it
+-- grows down.
 local function cells(b, rows, m, way, x0, bottom, size, thick)
     local W, H = #rows[1], #rows
     local face = m - way * (thick / 2 + 0.006)
@@ -164,7 +190,8 @@ local function cells(b, rows, m, way, x0, bottom, size, thick)
         local o = open[key]
         local c1, c2, k = o[1], o[2], o[3]
         local mid = ((c1 + c2 - 1) / 2 - W / 2) * size
-        b[#b + 1] = { material = paint(LETTER[k] or k), x = x0 + way * mid, width = (c2 - c1 + 1) * size, top = bottom + (H - o[4] + 1) * size,
+        b[#b + 1] = { material = paint(LETTER[k] or k), x = x0 + way * mid, width = (c2 - c1 + 1) * size,
+            top = bottom + (H - o[4] + 1) * size,
             height = (o[5] - o[4] + 1) * size, from = face, to = face, every = 1, long = 0.012 }
         open[key] = nil
     end
@@ -175,7 +202,8 @@ local function cells(b, rows, m, way, x0, bottom, size, thick)
             local k = row:sub(x, x)
             local _, e = row:find(k .. '+', x)
             local key = x .. ':' .. e .. ':' .. k
-            if open[key] and open[key][5] == y - 1 then open[key][5] = y else if open[key] then flush(key) end open[key] = { x, e, k, y, y } end
+            if open[key] and open[key][5] == y - 1 then open[key][5] = y else if open[key] then flush(key) end open[key] = { x,
+                    e, k, y, y } end
             seen[key] = true
             x = row:find('[^.]', e + 1)
         end
@@ -190,13 +218,16 @@ local function board(b, m, way, x, plate, rows, size, bottom, margin)
     local wide, high, thick = W * size + 2 * margin, H * size + 2 * margin, 0.04
     local poles = wide > 1.6 and { x - (wide / 2 - 0.25), x + (wide / 2 - 0.25) } or { x }
     for _, px in ipairs(poles) do      -- behind the plate, from the ground to just under its top
-        b[#b + 1] = { material = paint('pole'), x = px, width = 0.08, top = bottom + high - 0.05, height = bottom + high - 0.05, from = m + way * 0.06, to = m + way * 0.06, every = 1, long = 0.08 }
+        b[#b + 1] = { material = paint('pole'), x = px, width = 0.08, top = bottom + high - 0.05, height = bottom + high - 0.05,
+            from = m + way * 0.06, to = m + way * 0.06, every = 1, long = 0.08 }
     end
-    b[#b + 1] = { material = paint(plate), x = x, width = wide, top = bottom + high, height = high, from = m, to = m, every = 1, long = thick }
+    b[#b + 1] = { material = paint(plate), x = x, width = wide, top = bottom + high, height = high, from = m, to = m, every = 1,
+        long = thick }
     cells(b, rows, m, way, x, bottom + margin, size, thick)
 end
 
---- Where a board of so many metres wide stands: at x, or further out when it would reach over the road, its pavement or the guard rail.
+--- Where a board of so many metres wide stands: at x, or further out when it would reach over the road, its pavement or
+-- the guard rail.
 local function outside(r, x, wide)
     local edge = C.Edge and C.Edge[r.kind]
     if not edge or abs(x) - wide / 2 >= edge + 0.15 then return x end
@@ -206,7 +237,8 @@ end
 --- A sign of the game's own.
 local function model(b, name, m, way, x)
     b.things = b.things or {}
-    b.things[#b.things + 1] = { model = MODEL:format(name), x = x, yaw = way > 0 and C.Front or C.Front - 180, every = 1, from = m, to = m + 0.01, away = C.Away }
+    b.things[#b.things + 1] = { model = MODEL:format(name), x = x, yaw = way > 0 and C.Front or C.Front - 180, every = 1,
+        from = m, to = m + 0.01, away = C.Away }
 end
 
 -- ---- what a road is ----
@@ -219,7 +251,8 @@ end
 local function place(line, at, m)
     local a, b = 1, #at
     if b < 2 or m > at[b] then return line[#line - 2], line[#line] end
-    while b - a > 1 do                                              -- halve it: a long road has a thousand points and is asked for hundreds of places
+    -- halve it: a long road has a thousand points and is asked for hundreds of places
+    while b - a > 1 do
         local c = floor((a + b) / 2)
         if at[c] >= m then b = c else a = c end
     end
@@ -233,8 +266,8 @@ local function heading(line, at, m)
 end
 local function turn(a, b) local d = (b - a) % 360 if d > 180 then d = d - 360 end return d end
 
---- What a road comes to at its first (1) or last end (2): 'town', 'lights', 'round' or nothing. A road that goes on as it is in a town's
--- own streets has no first or last there, but begins or ends says so (atgate).
+--- What a road comes to at its first (1) or last end (2): 'town', 'lights', 'round' or nothing. A road that goes on as
+-- it is in a town's own streets has no first or last there, but begins or ends says so (atgate).
 local function comes(r, e)
     local town = r.begins
     if e == 2 then town = r.ends end
@@ -250,7 +283,8 @@ local function atgate(r, e)
     return narrows == 'town' and C.PlaceBefore or C.PlaceAtGate
 end
 
---- Where roads come into our own streets: { x, z, town }, for the file GetWorldFile('streets'). Streets that touch are one town, however large it is.
+--- Where roads come into our own streets: { x, z, town }, for the file GetWorldFile('streets'). Streets that touch are
+-- one town, however large it is.
 local function gates(streets, rest)
     local up, at, out = {}, {}, {}
     local function root(i) while up[i] ~= i do up[i] = up[up[i]] i = up[i] end return i end
@@ -262,7 +296,8 @@ local function gates(streets, rest)
         for e = 1, s.closed and 0 or 2 do
             local x, z, q = c[e == 1 and 1 or #c - 1], c[e == 1 and 2 or #c], s.first
             if e == 2 then q = s.last end
-            for dx = -0.3, 0.3, 0.6 do for dz = -0.3, 0.3, 0.6 do        -- where it stops at the side of a square the next one begins
+            -- where it stops at the side of a square the next one begins
+            for dx = -0.3, 0.3, 0.6 do for dz = -0.3, 0.3, 0.6 do
                 local key = floor(x + dx) * 65536 + floor(z + dz)
                 if at[key] then up[root(at[key])] = root(i) else at[key] = i end
             end end
@@ -273,7 +308,8 @@ local function gates(streets, rest)
     return out
 end
 
--- the towns of a world: the ends of roads in the same streets, or near together where the streets are those of the game; every one gets a name
+-- the towns of a world: the ends of roads in the same streets, or near together where the streets are those of the
+-- game; every one gets a name
 local plan
 local function towns(file, rest)
     if plan then return plan end
@@ -356,7 +392,8 @@ local function wanted(file, r, rest)
         -- speed again on long open roads
         if C.SpeedEvery > 0 then
             local m = C.SpeedEvery
-            while m < total - C.SpeedEvery / 2 do add({ m = m, way = 1, kind = 'speed', rank = 5 }) add({ m = m + 40, way = -1, kind = 'speed', rank = 5 }) m = m + C.SpeedEvery end
+            while m < total - C.SpeedEvery / 2 do add({ m = m, way = 1, kind = 'speed', rank = 5 }) add({ m = m + 40, way = -1,
+                        kind = 'speed', rank = 5 }) m = m + C.SpeedEvery end
         end
         -- a crossing with lights or a roundabout ahead, and the zebra there
         for e = 1, 2 do
@@ -398,7 +435,8 @@ local function wanted(file, r, rest)
                 local jx, jz = place(line, at, e.at + way * 290)            -- the junction, at the bridge
                 local t = nearest(file, jx, jz, C.NamesWithin)
                 for _, d in ipairs(C.ExitBefore) do add({ m = e.at - way * d, way = way, kind = 'exit', name = t and t.name, far = d, x = e.side * 15.2, rank = 1 }) end
-                add({ m = e.at + way * ((e.clear or 42) + 8), way = way, kind = 'gore', x = e.side * 16, rank = 1 })      -- in the nose, where the slip road is far enough from the highway
+                -- in the nose, where the slip road is far enough from the highway
+                add({ m = e.at + way * ((e.clear or 42) + 8), way = way, kind = 'gore', x = e.side * 16, rank = 1 })
             end
         end
     end
@@ -419,9 +457,9 @@ end
 
 local made = setmetatable({}, { __mode = 'k' })
 
---- Puts the signs of road r that lie in this stretch (road metres from to to) into b, the boxes and things of that stretch:
--- M turns road metres into metres along the stretch. rest: called after every sign, for a pause (the letters of a board are many cells).
--- Returns how many signs.
+--- Puts the signs of road r that lie in this stretch (road metres from to to) into b, the boxes and things of that
+-- stretch: M turns road metres into metres along the stretch. rest: called after every sign, for a pause (the letters
+-- of a board are many cells). Returns how many signs.
 function Signs.Stretch(file, r, from, to, M, b, rest)
     if not C.Enabled then return 0 end
     local list = made[r]
@@ -450,7 +488,8 @@ function Signs.Stretch(file, r, from, to, M, b, rest)
                 local low = text(s.name and ('EXIT ' .. s.far .. ' M') or (s.far .. ' M'), 'w')
                 local W = max(#top[1], #low[1])
                 local rows = {}
-                local function centred(t) local pad = W - #t[1] local l = floor(pad / 2) for y = 1, 7 do rows[#rows + 1] = ('.'):rep(l) .. t[y] .. ('.'):rep(pad - l) end end
+                local function centred(t) local pad = W - #t[1] local l = floor(pad / 2)
+                    for y = 1, 7 do rows[#rows + 1] = ('.'):rep(l) .. t[y] .. ('.'):rep(pad - l) end end
                 centred(top) for _ = 1, 4 do rows[#rows + 1] = ('.'):rep(W) end centred(low)
                 board(b, m, way, outside(r, x, W * 0.07 + 0.32), 'green', rows, 0.07, 2.2, 0.16) count = count + 1
             elseif s.kind == 'gore' then board(b, m, way, x, 'green', text('EXIT', 'w'), 0.07, 1.4, 0.14) count = count + 1 end

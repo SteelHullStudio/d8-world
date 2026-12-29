@@ -1,8 +1,10 @@
--- Where people were at work on the road when it happened: a lane shut with the game's own cones, barriers and lamps, a strip that is dug up, a pallet of bricks, a digger on a
--- highway. Here and there: one for so many metres of street or road, never twice the same in a row, and one lane always stays open. What stands there are blocks of the game
--- (w:block): players loot them, break them and take them along, and they come with the world, so they are the same for everybody. The dug-up strips are laid by the server
--- together with the road (server/streets.lua, server/roads.lua), out of the world's file day8_roadworks.json. In towns world/furniture.lua asks for them, before it puts anything
--- else along a street; wrecks keep away from them (world/wrecks.lua). Settings: Config.Roadworks.
+-- Where people were at work on the road when it happened: a lane shut with the game's own cones, barriers and lamps, a
+-- strip that is dug up, a pallet of bricks, a digger on a highway. Here and there: one for so many metres of street or
+-- road, never twice the same in a row, and one lane always stays open. What stands there are blocks of the game
+-- (w:block): players loot them, break them and take them along, and they come with the world, so they are the same for
+-- everybody. The dug-up strips are laid by the server together with the road (server/streets.lua, server/roads.lua),
+-- out of the world's file day8_roadworks.json. In towns world/furniture.lua asks for them, before it puts anything else
+-- along a street; wrecks keep away from them (world/wrecks.lua). Settings: Config.Roadworks.
 local C = {
     Enabled = true,
     Town = 3000,            -- metres of street in towns for one of them (0: none)
@@ -15,41 +17,64 @@ local C = {
         barrier = { 'barrierPlasticOrange', 'barrierPlasticWhite', 'barrierPlasticRed' },
         bricks = { 'palletBricksBaseBrown', 'palletBricksPartial1Brown', 'palletBricksPartial2Brown' },
         bags = { 'palletBagConcreteBaseMed', 'palletBagSandBaseMed' },
-        tools = { 'cntToolBoxOffsetRandomLootHelperRed', 'cntToolBoxOffsetRandomLootHelperYellow', 'cntToolBoxOffsetRandomLootHelperBlue' },
+        tools = { 'cntToolBoxOffsetRandomLootHelperRed', 'cntToolBoxOffsetRandomLootHelperYellow',
+            'cntToolBoxOffsetRandomLootHelperBlue' },
     },
     -- on = the kinds of street (shared/streets.lua) or road for it, wide = metres from the kerb that are shut.
-    -- { block or word, metres from the kerb into the road (less than 0: beside it), metres further along the way of who drives there, degrees }: at 0 degrees it looks at who comes.
-    -- strips = what is dug up: { surface of the game, from and to along that way, from and to metres from the kerb, a colour over it }.
-    -- square = { from, to } where it needs a straight and level road (all of it when left out). false in place of a list: never that one. Yours in Config.Roadworks.Pieces come beside these.
+    -- { block or word, metres from the kerb into the road (less than 0: beside it), metres further along the way of who
+    -- drives there, degrees }: at 0 degrees it looks at who comes. strips = what is dug up: { surface of the game, from
+    -- and to along that way, from and to metres from the kerb, a colour over it }.
+    -- square = { from, to } where it needs a straight and level road (all of it when left out). false in place of a
+    -- list: never that one. Yours in Config.Roadworks.Pieces come beside these.
     Pieces = {
-        trench = { on = { 'main', 'village' }, wide = 3, strips = { { 'Sand', -4.4, 4.4, 0.35, 2.45 }, { 'Dirt', -3.7, 3.7, 1.05, 1.75, '#a0a0a0' } },
-            { 'signRoadWork', -0.6, -12 }, { 'cone', 0.5, -10 }, { 'cone', 1.5, -9 }, { 'cone', 2.5, -8 }, { 'roadBarricadeLight', 1.5, -6 },
-            { 'cone', 2.6, -3 }, { 'cone', 2.6, 0 }, { 'cone', 2.6, 3 }, { 'bags', 0.5, -4 }, { 'tools', 0.5, -1, 90 }, { 'rubblePileCement', 0.6, 2 }, { 'barrier', 1.5, 6 } },
-        pipes = { on = { 'main', 'village' }, wide = 3, strips = { { 'Sand', -7.4, 7.4, 0.35, 2.45 }, { 'Dirt', -6.6, 3.2, 1.25, 1.85, '#a0a0a0' } },
-            { 'signRoadWork', -0.6, -15 }, { 'cone', 0.5, -13 }, { 'cone', 1.5, -12 }, { 'cone', 2.5, -11 }, { 'roadBarricadeLight', 1.5, -9 }, { 'cone', 2.6, -6 }, { 'cone', 2.6, -2 }, { 'cone', 2.6, 2 }, { 'cone', 2.6, 6 },
-            { 'metalPipeStack', 0.6, -4 }, { 'metalPipeStackLoose', 1.5, 5 }, { 'workLightPOI', 0.5, 1 }, { 'portaPottyBlue', -1.5, 3, 90 }, { 'barrier', 1.5, 9 } },
+        trench = { on = { 'main', 'village' }, wide = 3, strips = { { 'Sand', -4.4, 4.4, 0.35, 2.45 },
+                { 'Dirt', -3.7, 3.7, 1.05, 1.75, '#a0a0a0' } },
+            { 'signRoadWork', -0.6, -12 }, { 'cone', 0.5, -10 }, { 'cone', 1.5, -9 }, { 'cone', 2.5, -8 },
+            { 'roadBarricadeLight', 1.5, -6 },
+            { 'cone', 2.6, -3 }, { 'cone', 2.6, 0 }, { 'cone', 2.6, 3 }, { 'bags', 0.5, -4 }, { 'tools', 0.5, -1, 90 },
+            { 'rubblePileCement', 0.6, 2 }, { 'barrier', 1.5, 6 } },
+        pipes = { on = { 'main', 'village' }, wide = 3, strips = { { 'Sand', -7.4, 7.4, 0.35, 2.45 },
+                { 'Dirt', -6.6, 3.2, 1.25, 1.85, '#a0a0a0' } },
+            { 'signRoadWork', -0.6, -15 }, { 'cone', 0.5, -13 }, { 'cone', 1.5, -12 }, { 'cone', 2.5, -11 },
+            { 'roadBarricadeLight', 1.5, -9 }, { 'cone', 2.6, -6 }, { 'cone', 2.6, -2 }, { 'cone', 2.6, 2 }, { 'cone', 2.6, 6 },
+            { 'metalPipeStack', 0.6, -4 }, { 'metalPipeStackLoose', 1.5, 5 }, { 'workLightPOI', 0.5, 1 },
+            { 'portaPottyBlue', -1.5, 3, 90 }, { 'barrier', 1.5, 9 } },
         hatch = { on = { 'main', 'village' }, wide = 3, strips = { { 'Dirt', -1.4, 1.4, 0.5, 2.3 } },
-            { 'signRoadRoughSurface', -0.6, -8 }, { 'cone', 0.5, -6 }, { 'cone', 1.5, -5 }, { 'barrier', 1.5, -3 }, { 'cone', 2.6, -1 }, { 'cone', 2.6, 1 }, { 'rubblePileCement', 0.5, 0 }, { 'tools', 1.5, 2, 180 }, { 'barrier', 1.5, 4 } },
+            { 'signRoadRoughSurface', -0.6, -8 }, { 'cone', 0.5, -6 }, { 'cone', 1.5, -5 }, { 'barrier', 1.5, -3 },
+            { 'cone', 2.6, -1 }, { 'cone', 2.6, 1 }, { 'rubblePileCement', 0.5, 0 }, { 'tools', 1.5, 2, 180 },
+            { 'barrier', 1.5, 4 } },
         paving = { on = { 'residential' }, wide = 2, strips = { { 'Sand', -4.2, 4.2, 0.05, 1.95 } },
-            { 'signRoadWork', -0.6, -8 }, { 'cone', 0.6, -7 }, { 'cone', 1.5, -6 }, { 'cone', 1.8, -3 }, { 'cone', 1.8, 0 }, { 'cone', 1.8, 3 }, { 'cone', 1.2, 6 }, { 'bricks', 0.5, -5 }, { 'bricks', 0.5, -4 },
-            { 'palletBricksLooseBrown', 0.5, -1 }, { 'palletBagSandBaseMed', 0.5, 2 }, { 'tools', 0.5, 4, 180 }, { 'bricks', 0.5, 5 } },
-        cable = { on = { 'provincial' }, wide = 3, square = { -11, 11 }, strips = { { 'Sand', -7.4, 7.4, 0.3, 2.45 }, { 'Dirt', -6.4, 6.4, 1.05, 1.75, '#a0a0a0' } },
-            { 'signRoadWork', -1, -34 }, { 'signRoadRoughSurface', -1, -24 }, { 'cone', 0.4, -18 }, { 'cone', 1, -16 }, { 'cone', 1.7, -14 }, { 'cone', 2.5, -12 }, { 'roadBarricadeLight', 1.5, -10 },
-            { 'cone', 2.6, -7 }, { 'cone', 2.6, -3 }, { 'cone', 2.6, 1 }, { 'cone', 2.6, 5 }, { 'bags', 0.5, -8 }, { 'bags', 1.5, -8 }, { 'tools', 0.5, -5, 90 }, { 'metalPipeStack', 0.6, 1 }, { 'rubblePileCement', 0.6, 6 },
+            { 'signRoadWork', -0.6, -8 }, { 'cone', 0.6, -7 }, { 'cone', 1.5, -6 }, { 'cone', 1.8, -3 }, { 'cone', 1.8, 0 },
+            { 'cone', 1.8, 3 }, { 'cone', 1.2, 6 }, { 'bricks', 0.5, -5 }, { 'bricks', 0.5, -4 },
+            { 'palletBricksLooseBrown', 0.5, -1 }, { 'palletBagSandBaseMed', 0.5, 2 }, { 'tools', 0.5, 4, 180 },
+            { 'bricks', 0.5, 5 } },
+        cable = { on = { 'provincial' }, wide = 3, square = { -11, 11 },
+            strips = { { 'Sand', -7.4, 7.4, 0.3, 2.45 }, { 'Dirt', -6.4, 6.4, 1.05, 1.75, '#a0a0a0' } },
+            { 'signRoadWork', -1, -34 }, { 'signRoadRoughSurface', -1, -24 }, { 'cone', 0.4, -18 }, { 'cone', 1, -16 },
+            { 'cone', 1.7, -14 }, { 'cone', 2.5, -12 }, { 'roadBarricadeLight', 1.5, -10 },
+            { 'cone', 2.6, -7 }, { 'cone', 2.6, -3 }, { 'cone', 2.6, 1 }, { 'cone', 2.6, 5 }, { 'bags', 0.5, -8 },
+            { 'bags', 1.5, -8 }, { 'tools', 0.5, -5, 90 }, { 'metalPipeStack', 0.6, 1 }, { 'rubblePileCement', 0.6, 6 },
             { 'workLightPOI', 0.5, 8, 180 }, { 'portaPottyBlue', -0.9, 4, 90 }, { 'barrier', 1.5, 10 } },
         surface = { on = { 'highway' }, wide = 7, square = { -15, 23 }, strips = { { 'Asphalt', -12, 21, 3.1, 6.85, '#8f8f8f' } },
-            { 'signRoadWork', 0.6, -62 }, { 'signRoadRoughSurface', 0.6, -48 }, { 'cone', 0.6, -36 }, { 'cone', 1.5, -33 }, { 'cone', 2.4, -30 }, { 'cone', 3.3, -27 }, { 'cone', 4.2, -24 }, { 'cone', 5.1, -21 }, { 'cone', 6, -18 },
-            { 'roadBarricadeLight', 1.6, -14 }, { 'roadBarricadeLight', 5, -14 }, { 'cone', 6.6, -10 }, { 'cone', 6.6, -5 }, { 'cone', 6.6, 0 }, { 'cone', 6.6, 5 }, { 'cone', 6.6, 10 }, { 'cone', 6.6, 15 }, { 'cone', 6.6, 20 },
-            { 'excavatorOrange', 3.6, 0, 90 }, { 'workLightPOI', 0.6, -9 }, { 'portaPottyBlue', 0.8, 8, 90 }, { 'bags', 0.8, 11 }, { 'bags', 0.8, 12 }, { 'tools', 1.8, 11, 90 }, { 'rubblePileCement', 2.6, 13 }, { 'workLightPOI', 0.6, 18, 180 },
+            { 'signRoadWork', 0.6, -62 }, { 'signRoadRoughSurface', 0.6, -48 }, { 'cone', 0.6, -36 }, { 'cone', 1.5, -33 },
+            { 'cone', 2.4, -30 }, { 'cone', 3.3, -27 }, { 'cone', 4.2, -24 }, { 'cone', 5.1, -21 }, { 'cone', 6, -18 },
+            { 'roadBarricadeLight', 1.6, -14 }, { 'roadBarricadeLight', 5, -14 }, { 'cone', 6.6, -10 }, { 'cone', 6.6, -5 },
+            { 'cone', 6.6, 0 }, { 'cone', 6.6, 5 }, { 'cone', 6.6, 10 }, { 'cone', 6.6, 15 }, { 'cone', 6.6, 20 },
+            { 'excavatorOrange', 3.6, 0, 90 }, { 'workLightPOI', 0.6, -9 }, { 'portaPottyBlue', 0.8, 8, 90 },
+            { 'bags', 0.8, 11 }, { 'bags', 0.8, 12 }, { 'tools', 1.8, 11, 90 }, { 'rubblePileCement', 2.6, 13 },
+            { 'workLightPOI', 0.6, 18, 180 },
             { 'barrier', 1.6, 22 }, { 'barrier', 5, 22 } },
     },
 }
-C = Own.Over('Roadworks', C, { none = { Town = true, Land = true }, least = { Town = 200, Land = 500 }, open = { Words = true, Pieces = true } })          -- its lists get those of the owner beside what is in them
+-- its lists get those of the owner beside what is in them
+C = Own.Over('Roadworks', C, { off = { ['Pieces.?'] = true }, none = { Town = true, Land = true }, least = { Town = 200, Land = 500 },
+        open = { Words = true, Pieces = true } })
 
 local floor, abs, max, min, sqrt, pi = math.floor, math.abs, math.max, math.min, math.sqrt, math.pi
 local DEG = 180 / pi
 
---- What was made, as it goes into the file of the world: { street or road = its number, at = metres along it, way, x, z, from, to, strips = { { surface, from, to, x1, x2, colour } } },
+--- What was made, as it goes into the file of the world: { street or road = its number, at = metres along it, way, x,
+-- z, from, to, strips = { { surface, from, to, x1, x2, colour } } },
 --- metres along that street or road and to the right of its line.
 Roadworks = { Settings = C, streets = {}, roads = {} }
 
@@ -80,7 +105,8 @@ local function For(kind, used, random)
     return list
 end
 
---- The blocks of a piece that lies at metre `at`: { name, x, z, yaw, metres from the kerb, metres along }. edge: metres from the line to the kerb it lies at, way: 1 along the line, -1
+--- The blocks of a piece that lies at metre `at`: { name, x, z, yaw, metres from the kerb, metres along }. edge: metres
+-- from the line to the kerb it lies at, way: 1 along the line, -1
 --- against it; At(m, aside) gives x, z and the way of the road (degrees) there.
 function Roadworks.Blocks(piece, at, way, edge, At, random)
     local out = {}
@@ -88,7 +114,8 @@ function Roadworks.Blocks(piece, at, way, edge, At, random)
         local word = C.Words[b[1]]
         local name = word and word[floor(random() * #word) + 1] or not word and b[1]
         local x, z, h = At(at + way * b[3], edge - way * b[2])
-        if name then out[#out + 1] = { name, floor(x), floor(z), (h + (way < 0 and 0 or 180) + (b[4] or 0)) % 360, b[2], b[3] } end
+        if name then out[#out + 1] = { name, floor(x), floor(z), (h + (way < 0 and 0 or 180) + (b[4] or 0)) % 360, b[2],
+                b[3] } end
     end
     return out
 end
@@ -112,7 +139,8 @@ end
 
 -- ---- in towns ----
 
---- Roadworks in the streets `all` of the towns; world/furniture.lua calls it before it puts anything there: Free(x, z, r, apart), OnWay(x, z, street) and Take(x, z) are its own.
+--- Roadworks in the streets `all` of the towns; world/furniture.lua calls it before it puts anything there: Free(x, z,
+-- r, apart), OnWay(x, z, street) and Take(x, z) are its own.
 function Roadworks.Streets(w, all, Free, OnWay, Take)
     Roadworks.streets = {}
     if not C.Enabled or (C.Town or 0) <= 0 then return 0 end
@@ -154,7 +182,8 @@ function Roadworks.Streets(w, all, Free, OnWay, Take)
                             for _, t in ipairs(blocks) do Take(t[2], t[3]) end
                             for m = s1, s2, 0.8 do for out = 1.3, piece.wide or 3, 0.8 do local x, z = At(m, q * (k.side[q].inner - out)) Take(floor(x), floor(z)) end end
                             local x, z = At(s, 0)
-                            Roadworks.streets[#Roadworks.streets + 1] = { street = i, at = s, way = q, x = x, z = z, from = s1, to = s2, piece = name, strips = Strips(piece, s, q, q * k.side[q].inner) }
+                            Roadworks.streets[#Roadworks.streets + 1] = { street = i, at = s, way = q, x = x, z = z, from = s1,
+                                to = s2, piece = name, strips = Strips(piece, s, q, q * k.side[q].inner) }
                             used[name], left, done = (used[name] or 0) + 1, left + C.Town, true
                             break
                         end
@@ -190,7 +219,8 @@ function Roadworks.Plan(file, crossings, seed)
                 while lo < hi do local mid = floor((lo + hi) / 2) if s[mid] >= m then hi = mid else lo = mid + 1 end end
                 local i, long = lo, max(1e-6, s[lo] - s[lo - 1])
                 local dx, dz, t = (line[i * 3 - 2] - line[i * 3 - 5]) / long, (line[i * 3] - line[i * 3 - 3]) / long, m - s[i - 1]
-                return line[i * 3 - 5] + dx * t + dz * aside, line[i * 3 - 3] + dz * t - dx * aside, (math.atan2 or math.atan)(dx, dz) * DEG, line[i * 3 - 4] + (line[i * 3 - 1] - line[i * 3 - 4]) * t / long
+                return line[i * 3 - 5] + dx * t + dz * aside, line[i * 3 - 3] + dz * t - dx * aside,
+                    (math.atan2 or math.atan)(dx, dz) * DEG, line[i * 3 - 4] + (line[i * 3 - 1] - line[i * 3 - 4]) * t / long
             end
             -- not there: near its ends, an exit, a bridge or a level crossing
             local holes = {}
@@ -201,7 +231,8 @@ function Roadworks.Plan(file, crossings, seed)
             for _, e in ipairs(r.exits or {}) do Hole(min(e.at, e.at + e.way * lane) - 70, max(e.at, e.at + e.way * lane) + 70) end
             for _, c in ipairs(crossings or {}) do
                 local q = type(c) == 'table' and c.road
-                if type(q) == 'table' and #q >= 3 then for i = 1, n do if abs(line[i * 3 - 2] - q[1]) < 40 and abs(line[i * 3] - q[3]) < 40 then Hole(s[i] - 60, s[i] + 60) break end end end
+                if type(q) == 'table' and #q >= 3 then for i = 1, n do if abs(line[i * 3 - 2] - q[1]) < 40
+                        and abs(line[i * 3] - q[3]) < 40 then Hole(s[i] - 60, s[i] + 60) break end end end
             end
             table.sort(holes, function(p, q) return p[1] < q[1] end)
             local function Fits(piece, at, way)
@@ -228,7 +259,9 @@ function Roadworks.Plan(file, crossings, seed)
                             local a, b = Fits(piece, at, way)
                             if a and not made then
                                 local x, z = At(at, 0)
-                                made = { road = index, at = at, way = way, x = x, z = z, from = a, to = b, piece = name, strips = Strips(piece, at, way, edges[way]), blocks = Roadworks.Blocks(piece, at, way, edges[way], At, random) }
+                                made = { road = index, at = at, way = way, x = x, z = z, from = a, to = b, piece = name,
+                                    strips = Strips(piece, at, way, edges[way]),
+                                    blocks = Roadworks.Blocks(piece, at, way, edges[way], At, random) }
                                 out[#out + 1] = made
                                 Hole(a - 800, b + 800)          -- the next one is not in sight
                                 used[name] = (used[name] or 0) + 1
@@ -247,7 +280,7 @@ function Roadworks.Plan(file, crossings, seed)
 end
 
 AddWorldStep('ground', function(w)
-    if not C.Enabled or not w.block or not w.load then return end           -- an older Day8Core has no single blocks
+    if not C.Enabled then return end
     local ok, file = pcall(w.load, w, 'roads')
     local good, rails = pcall(w.load, w, 'railcrossings')
     local count, where = 0, {}
@@ -259,7 +292,9 @@ AddWorldStep('ground', function(w)
             Roadworks.roads[#Roadworks.roads + 1] = o
         end
     end
-    for _, list in ipairs{ Roadworks.streets, Roadworks.roads } do for _, o in ipairs(list) do where[#where + 1] = ('%s at %d, %d'):format(o.piece, o.x, o.z) end end
+    for _, list in ipairs{ Roadworks.streets, Roadworks.roads } do for _,
+        o in ipairs(list) do where[#where + 1] = ('%s at %d, %d'):format(o.piece, o.x, o.z) end end
     if #where > 0 then w:save('roadworks', { streets = Roadworks.streets, roads = Roadworks.roads }) end
-    Own.Detail(('roadworks: %d in towns, %d on roads: %s'):format(#Roadworks.streets, #Roadworks.roads, table.concat(where, '; ')))
+    Own.Detail(('roadworks: %d in towns, %d on roads: %s'):format(#Roadworks.streets, #Roadworks.roads,
+            table.concat(where, '; ')))
 end)

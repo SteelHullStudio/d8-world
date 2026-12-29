@@ -1,5 +1,7 @@
--- The largest buildings of the game, each once in the world on a square of a town of its own, with the street along its front and the court before it; and the tall ones in the
--- middle of the capital. What there is to choose is in shared/city.lua. world/streets.lua calls this while it plans the towns, world/furniture.lua while it puts things down.
+-- The largest buildings of the game, each once in the world on a square of a town of its own, with the street along its
+-- front and the court before it; and the tall ones in the middle of the capital. What there is to choose is in
+-- shared/city.lua. world/streets.lua calls this while it plans the towns, world/furniture.lua while it puts things
+-- down.
 local P = WorldSettings(function() end)     -- world/land.lua says what is wrong with them
 if P.streets ~= 'own' then return end
 
@@ -12,7 +14,8 @@ local function Place(list, what) for i = 1, #(list or {}) do if list[i] == what 
 
 -- ---- which square gets which building ----
 
---- Gives squares a large building: q.landmark = its rule, and q.shut[side] = true for ways that must go, so that one is left. Each building once in the world.
+--- Gives squares a large building: q.landmark = its rule, and q.shut[side] = true for ways that must go, so that one is
+-- left. Each building once in the world.
 function City.Choose(towns)
     local C, places = City.Rules(), {}
     if not C or not C.landmarks then return end
@@ -66,12 +69,14 @@ function City.Choose(towns)
                 local score = kind * 1000 + near + p.far * (rule.far and -0.15 or 0.1) + of.has * 40 + (#p.ways - 1) * 80
                 if score < least then
                     local shut, good = nil, nil
-                    --- Its back lies at the edge of its square: never against the middle of the town, for the wall runs there (world/wall.lua).
+                    --- Its back lies at the edge of its square: never against the middle of the town, for the wall runs
+                    -- there (world/wall.lua).
                     local function Against(way)
                         local o = of.at[(q.x - DX[way] * T) * 65536 + q.z - DZ[way] * T]
                         return o and C.wall and Place(C.wall.towns, of.town.type) and Place(C.wall.districts, o.district)
                     end
-                    if p.ways[2] then       -- the way that goes: the one to the square further out, when the town stays in one piece
+                    -- the way that goes: the one to the square further out, when the town stays in one piece
+                    if p.ways[2] then
                         local a, b = of.Beside(q, p.ways[1]), of.Beside(q, p.ways[2])
                         local function Far(o) return (o.x - of.town.x) ^ 2 + (o.z - of.town.z) ^ 2 end
                         local first, second = p.ways[1], p.ways[2]
@@ -99,19 +104,23 @@ end
 
 -- ---- its square ----
 
---- A place in the square of a large building: metres to the right of the middle of the street that comes in, and metres in from there.
+--- A place in the square of a large building: metres to the right of the middle of the street that comes in, and metres
+-- in from there.
 local function At(l, aside, deep) return l.x + l.uz * aside + l.ux * deep, l.z - l.ux * aside + l.uz * deep end
 City.At = At
 
 local sites = {}                    -- the squares with a large building, for the step 'ground': kept in the file of the streets
 function City.Sites(list) if list then sites = list end return sites end
 
---- The streets of such a square: the one that comes in, the one along the front of the building, its drives, and the car parks. Add, End: as in world/streets.lua.
+--- The streets of such a square: the one that comes in, the one along the front of the building, its drives, and the
+-- car parks. Add, End: as in world/streets.lua.
 function City.Streets(q, a, y, Add, End)
     local C, rule = City.Rules(), q.landmark
-    local l = { x = q.mx - a.ux * T / 2, z = q.mz - a.uz * T / 2, ux = a.ux, uz = a.uz, y = y, name = rule[1], court = rule.court or nil }
+    local l = { x = q.mx - a.ux * T / 2, z = q.mz - a.uz * T / 2, ux = a.ux, uz = a.uz, y = y, name = rule[1],
+        court = rule.court or nil }
     local way = Street.Kind(C.way)
-    local front, half = DEEP + way.left, 65          -- its line, so that its pavement ends where the plot begins, and how far it goes to both sides
+    -- its line, so that its pavement ends where the plot begins, and how far it goes to both sides
+    local front, half = DEEP + way.left, 65
     local function Line(r1, s1, r2, s2)
         local x1, z1 = At(l, r1, s1)
         local x2, z2 = At(l, r2, s2)
@@ -125,10 +134,12 @@ function City.Streets(q, a, y, Add, End)
     end
     local park, court = Street.Kind('carpark'), C.courts[rule.court] or {}
     for _, r in ipairs(court.ways or {}) do Add(q, 'drive', Line(r, front, r, front - way.right), { on = along, s = half + r, side = 1 }, {}) end
-    local deep = front - way.right - 6.5 - park.right          -- six metres and a half of green between it and the street along the front
+    -- six metres and a half of green between it and the street along the front
+    local deep = front - way.right - 6.5 - park.right
     for _, side in ipairs(court.parking or {}) do
         local w = side == 'left' and -1 or 1
-        Add(q, 'carpark', Line(0, deep, w * 64, deep), { on = comes, s = deep, side = w }, { yard = true, kind = (Street.Rules().ends or {}).carpark and 'carpark' or nil })
+        Add(q, 'carpark', Line(0, deep, w * 64, deep), { on = comes, s = deep, side = w },
+            { yard = true, kind = (Street.Rules().ends or {}).carpark and 'carpark' or nil })
     end
     local x1, z1 = At(l, -PLOT / 2, DEEP)
     local x2, z2 = At(l, PLOT / 2, DEEP + PLOT)
@@ -136,7 +147,8 @@ function City.Streets(q, a, y, Add, End)
     q.count[PLOT] = 1
     for _, p in ipairs(court.parts or {}) do
         local wide, long = p[4], p[5]
-        if p.looks == 'left' or p.looks == 'right' then wide, long = long, wide end         -- that is its own size: here it lies on its side
+        -- that is its own size: here it lies on its side
+        if p.looks == 'left' or p.looks == 'right' then wide, long = long, wide end
         local ax, az = At(l, p[2], p[3])
         local bx, bz = At(l, p[2] + wide, p[3] + long)
         local turn = ({ street = 0, left = 1, building = 2, right = 3 })[p.looks or 'street']
@@ -169,7 +181,8 @@ function City.Middle(town)
     return out, m.districts
 end
 
---- The best place for each of them. can: { x, z, size, ... } places where a house can stand; Free(place): is it still free; Put(place, name): it stands there now.
+--- The best place for each of them. can: { x, z, size, ... } places where a house can stand; Free(place): is it still
+-- free; Put(place, name): it stands there now.
 function City.Seats(town, green, wanted, can, Free, Put)
     local seats, left = {}, {}
     for _, b in ipairs(wanted) do
@@ -210,12 +223,15 @@ function City.Ground(w)
         for _, g in ipairs(C and (C.courts[l.court] or {}).ground or {}) do
             local ax, az = At(l, (g[2] + g[4]) / 2, g[3])
             local bx, bz = At(l, (g[2] + g[4]) / 2, g[5])
-            w:paint{ line = { ax, l.y, az, bx, l.y, bz }, strips = { { surface = g[1], x = 0, width = g[4] - g[2], from = 0, to = g[5] - g[3] } } }         -- strips end square
+            -- strips end square
+            w:paint{ line = { ax, l.y, az, bx, l.y, bz }, strips = { { surface = g[1], x = 0, width = g[4] - g[2], from = 0,
+                        to = g[5] - g[3] } } }
         end
     end
 end
 
---- Everything of one block. Set(what, x, z, way): puts it there; Free(x, z, r, apart), OnStreet(x, z): is there a building, another thing, a street. Gives how many.
+--- Everything of one block. Set(what, x, z, way): puts it there; Free(x, z, r, apart), OnStreet(x, z): is there a
+-- building, another thing, a street. Gives how many.
 function City.Furnish(Set, Free, OnStreet, random)
     local C, n, missed = City.Rules(), 0, 0
     for _, l in ipairs(C and sites or {}) do

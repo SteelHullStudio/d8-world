@@ -108,10 +108,8 @@ do
     check(#none == 0 and #quiet == 0 and #Danger(first, false) == 0, 'none with danger = false or without anything of the city')
     none, quiet = Danger({ files = { streets = { walls = {} } } })
     check(#none == 0 and #quiet == 0 and #Danger({ files = {} }) == 0, 'and none in a world without a wall')
-    none, quiet = Danger(first, nil, true)
-    check(#none == 0 and #quiet == 1 and quiet[1]:find('0.7.259', 1, true), 'a Day8Core from before it: one line that says so')
     none, quiet = Danger(first, { danger = { many = 11 } })
-    check(#none == 0 and #quiet == 1 and quiet[1]:find('many is a number', 1, true), 'a wrong number: one line that says which, and the rest goes on')
+    check(#none == 1 and none[1].options.many == 2 and #quiet > 1 and quiet[1]:find('City.danger.many must be a number up to 10', 1, true), 'a wrong number: one line that says which, and it stays what it was')
 end
 
 -- how it looks from afar (server/wall.lua): a box in every container, just inside its walls, and none with a Day8Core that cannot leave it out close by

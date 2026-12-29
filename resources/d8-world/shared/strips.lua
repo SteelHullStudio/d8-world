@@ -1,33 +1,41 @@
--- What the streets of towns are made of: asphalt and bricks, kerbs, pavements, cycle paths, places to park, humps, round corners, roundabouts and the way into a
--- town, as boxes along lines (shared/streets.lua says which kinds there are). server/streets.lua lays them as models, and world/streets.lua gives the ground under
--- them the same look: one description, so the ground is never wider than the street on it.
+-- What the streets of towns are made of: asphalt and bricks, kerbs, pavements, cycle paths, places to park, humps,
+-- round corners, roundabouts and the way into a town, as boxes along lines (shared/streets.lua says which kinds there
+-- are). server/streets.lua lays them as models, and world/streets.lua gives the ground under them the same look: one
+-- description, so the ground is never wider than the street on it.
 local sin, cos, sqrt, abs, floor, ceil, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.ceil, math.max, math.min, math.pi
 local atan2, asin = math.atan2 or math.atan, math.asin
--- Metres over the ground of the lanes; RED_ON: a cycle path that crosses lanes, PATH: one beside them; FLAT: a street without kerbs, over its own ground. What looks different
--- lies most of a centimetre apart: at the same height the two would flicker. A line in the game runs on without a kink, in height too, so where a street or a path comes to
--- another height a new line begins (as one line a path would sag under the lanes it crosses).
+-- Metres over the ground of the lanes; RED_ON: a cycle path that crosses lanes, PATH: one beside them; FLAT: a street
+-- without kerbs, over its own ground. What looks different lies most of a centimetre apart: at the same height the two
+-- would flicker. A line in the game runs on without a kink, in height too, so where a street or a path comes to another
+-- height a new line begins (as one line a path would sag under the lanes it crosses).
 local UP, LINE, RED_ON, WALK, KERB, PATH, TRIM, FLAT = 0.05, 0.055, 0.058, 0.138, 0.14, 0.132, 0.012, 0.04
-local THIN = 0.003       -- how thick paint is: a side of a centimetre always lies in its own shadow, a black edge along every line
+-- how thick paint is: a side of a centimetre always lies in its own shadow, a black edge along every line
+local THIN = 0.003
 -- what a box can be (StreetRules.look and StreetRules.paint)
 local ASPHALT, RED, PAVE, EDGE, BRICK, PARK, HUMP, WHITE, SIGN, POST = 'lane', 'cycle', 'pavement', 'kerb', 'brick', 'parking', 'hump', 'line', 'sign', 'post'
 local all, lower, lay, worn  -- of the call that runs (Street.Boxes)
 
 -- ---- boxes ----
 
---- A band from x1 to x2 over the metres m1 to m2; at m2 it lies from x3 to x4. way: which side of a kerb looks to the lanes, -1 the left, 1 the right.
+--- A band from x1 to x2 over the metres m1 to m2; at m2 it lies from x3 to x4. way: which side of a kerb looks to the
+-- lanes, -1 the left, 1 the right.
 local function Band(b, what, x1, x2, top, m1, m2, x3, x4, way)
     x3, x4 = x3 or x1, x4 or x2
     if m2 - m1 < 0.03 or x2 - x1 < 0.03 and x4 - x3 < 0.03 then return end
     local x, far, wide, wide2 = (x1 + x2) / 2, (x3 + x4) / 2, max(0.03, x2 - x1), max(0.03, x4 - x3)
-    b[#b + 1] = { what = what, x = x, x2 = far ~= x and far or nil, width = wide, width2 = wide2 ~= wide and wide2 or nil, top = top, height = what == WHITE and THIN or 0.2, from = m1, to = m2, lean = way and top >= 0.1 and Street.Slant(0.2, way) or nil }
+    b[#b + 1] = { what = what, x = x, x2 = far ~= x and far or nil, width = wide, width2 = wide2 ~= wide and wide2 or nil,
+        top = top, height = what == WHITE and THIN or 0.2, from = m1, to = m2, lean = way and top >= 0.1
+            and Street.Slant(0.2, way) or nil }
 end
 local function Dashes(b, x, width, m1, m2, every, long)
-    if m2 - m1 > long then b[#b + 1] = { what = WHITE, x = x, width = width, top = LINE, height = THIN, from = m1 + long / 2, to = m2 - long / 2, every = every, long = long } end
+    if m2 - m1 > long then b[#b + 1] = { what = WHITE, x = x, width = width, top = LINE, height = THIN, from = m1 + long / 2,
+            to = m2 - long / 2, every = every, long = long } end
 end
 --- What is left of m1 to m2 without the holes { from, to }; round: metres of a street that ends where it begins.
 local function Without(m1, m2, holes, round, each)
     local list = {}
-    for _, h in ipairs(holes) do for n = round and -1 or 0, round and 1 or 0 do list[#list + 1] = { h[1] + n * (round or 0), h[2] + n * (round or 0) } end end
+    for _, h in ipairs(holes) do for n = round and -1 or 0, round and 1 or 0 do list[#list + 1] = { h[1] + n * (round or 0),
+                h[2] + n * (round or 0) } end end
     table.sort(list, function(p, q) return p[1] < q[1] end)
     for _, h in ipairs(list) do
         if h[2] > m1 and h[1] < m2 then
@@ -60,12 +68,15 @@ local function Between(b, m1, m2)
         if x.x2 then x1, x2 = On(x.x, x.x2) end
         local w1, w2 = x.width, x.width
         if x.width2 then w1, w2 = On(x.width, x.width2) end
-        out[#out + 1] = { what = x.what, with = x.with, material = x.material, color = x.color, x = x1, x2 = x2 ~= x1 and x2 or nil, width = w1, width2 = w2 ~= w1 and w2 or nil, top = x.top, height = x.height, from = from - m1, to = to - m1, every = every, long = long, lean = x.lean, grown = x.grown }
+        out[#out + 1] = { what = x.what, with = x.with, material = x.material, color = x.color, x = x1, x2 = x2 ~= x1 and x2
+            or nil, width = w1, width2 = w2 ~= w1 and w2 or nil, top = x.top, height = x.height, from = from - m1, to = to - m1,
+                every = every, long = long, lean = x.lean, grown = x.grown }
     end
     for _, x in ipairs(b) do
         if x.every then          -- one with its middle at from, from + every, ... to
             local half, n = x.long / 2, floor((x.to - x.from) / x.every + 0.001)
-            local k1, k2 = max(0, ceil((m1 + half - 0.001 - x.from) / x.every)), min(n, floor((m2 - half + 0.001 - x.from) / x.every))      -- those that lie in it whole
+            -- those that lie in it whole
+            local k1, k2 = max(0, ceil((m1 + half - 0.001 - x.from) / x.every)), min(n, floor((m2 - half + 0.001 - x.from) / x.every))
             local function Part(k)          -- one that the end of it cuts through
                 local m = x.from + k * x.every
                 local from, to = max(m - half, m1), min(m + half, m2)
@@ -89,9 +100,11 @@ local function Short(x, z, h, long, y1, y2, b)
 end
 local function Lanes(k) for _, p in ipairs(k) do if p[1] == 'brick' then return BRICK end end return ASPHALT end
 
---- How much wider a ramp over the grass beside a street is at the lanes, at both sides; side: what Street.Side gave of that street.
+--- How much wider a ramp over the grass beside a street is at the lanes, at both sides; side: what Street.Side gave of
+-- that street.
 local function Slope(side) return side.trees and side.trees[1] >= side.low - 0.01 and min(1.5, side.trees.wide) or 0 end
---- The kerb of a mouth from t1 to t2: none where the cycle path of the other street crosses, and level with the lanes where its pavement does. each(t1, t2, top)
+--- The kerb of a mouth from t1 to t2: none where the cycle path of the other street crosses, and level with the lanes
+-- where its pavement does. each(t1, t2, top)
 local function Curb(e, t1, t2, each)
     local a = not e.bend and all[e.on].k.side[e.side] or {}
     local cuts = { { t1, KERB } }
@@ -133,10 +146,12 @@ local function Round(radius, n, d)
     local d1, w1, d2, w2 = radius * cos(i * a), radius * sin(i * a), radius * cos(i * a + a), radius * sin(i * a + a)
     return w1 + (w2 - w1) * (d1 - d) / (d1 - d2)
 end
---- The bricks where a street goes nowhere, by the kind of its end (Street.End). End(material, x1, x2, top, t1, t2, x3, x4): t is in metres of the street, so below 0 beyond it.
+--- The bricks where a street goes nowhere, by the kind of its end (Street.End). End(material, x1, x2, top, t1, t2, x3,
+-- x4): t is in metres of the street, so below 0 beyond it.
 local function Yard(e, k, End)
     local kind, top, x1, x2 = Street.End(e), k.low and FLAT + lower - 0.004 or FLAT - 0.004, -5, 5
-    if e.kind ~= nil then x1, x2 = min(x1, k.left), max(x2, k.right) end           -- as wide as its street (a world of before has houses nearer to it)
+    -- as wide as its street (a world of before has houses nearer to it)
+    if e.kind ~= nil then x1, x2 = min(x1, k.left), max(x2, k.right) end
     if k.low and e.kind ~= nil then         -- up from the lanes in low steps, as the slanted stones in front of a pavement
         for i = 1, 2 do End(EDGE, -k.side[-1].low, k.side[1].low, top + (UP - top) * i / 3, 0.3 + 0.2 * i, 0.5 + 0.2 * i) end
     end
@@ -162,7 +177,8 @@ local function Yard(e, k, End)
         return
     end
     local bay = kind.parking or 0
-    End(BRICK, right > 0 and x1 or x1 + bay, right > 0 and x2 - bay or x2, top, -5, 0.5)        -- a plot may begin half a metre from the end of the street
+    -- a plot may begin half a metre from the end of the street
+    End(BRICK, right > 0 and x1 or x1 + bay, right > 0 and x2 - bay or x2, top, -5, 0.5)
     if bay > 0 then End(PARK, right > 0 and x2 - bay or x1, right > 0 and x2 or x1 + bay, top, -5, 0.5) end
     if kind.drive and (e.long or 0) > 5.05 then End(kind.drive[2] or BRICK, -kind.drive[1] / 2, kind.drive[1] / 2, top, -e.long, -5) end
 end
@@ -170,7 +186,8 @@ end
 local function Own(st)
     local k, l, long, b = st.k, st.line, st.line.length, {}
     local ends = st.closed and {} or { st.first or NONE, st.last or NONE }
-    local top, made, under = k.flat and FLAT or UP, Lanes(k), 0.0015 * (4 - min(4, k.rank))       -- where two pavements overlap the lower street lies a little lower
+    -- where two pavements overlap the lower street lies a little lower
+    local top, made, under = k.flat and FLAT or UP, Lanes(k), 0.0015 * (4 - min(4, k.rank))
     local begin, finish = 0, long
     for i, e in ipairs(ends) do
         local t = e.corner and min(e.corner[-1].t0, e.corner[1].t0) - 0.3 or e.yard and -Street.Deep(e) or e.reach
@@ -192,7 +209,8 @@ local function Own(st)
         if q > 0 then End(e, material, p1, p2, high, t1, t2, p3, p4, way) else End(e, material, -p2, -p1, high, t1, t2, -p4, -p3, way) end
     end
     --- White blocks beside each other over the lanes: a zebra, or the teeth of who gives way.
-    local function Blocks(e, q, p1, p2, t1, t2, every, wide) for p = p1 + wide / 2, p2 - wide / 2 + 0.01, every do EndSide(e, WHITE, q, p - wide / 2, p + wide / 2, LINE, t1, t2) end end
+    local function Blocks(e, q, p1, p2, t1, t2, every, wide) for p = p1 + wide / 2, p2 - wide / 2 + 0.01,
+        every do EndSide(e, WHITE, q, p - wide / 2, p + wide / 2, LINE, t1, t2) end end
 
     -- where every part begins, from both ends: [1] and [2], and what is special there
     local lanes, reds, dashes = { 0, 0 }, { 0, 0 }, { 0, 0 }
@@ -209,7 +227,8 @@ local function Own(st)
         elseif e.corner then
             local A = all[e.on]
             local a, t0 = A.k.side[e.side], min(e.corner[-1].t0, e.corner[1].t0)
-            local function Wide(t) return e.x[-1] - Street.Flare(e, -1, t) - 0.12, e.x[1] + Street.Flare(e, 1, t) + 0.12 end       -- a little under the kerb
+            -- a little under the kerb
+            local function Wide(t) return e.x[-1] - Street.Flare(e, -1, t) - 0.12, e.x[1] + Street.Flare(e, 1, t) + 0.12 end
             local x1, x2 = Wide(t0)
             local last = t0
             End(e, made, x1, x2, UP - 0.008, t0 - 0.3, t0)
@@ -254,7 +273,8 @@ local function Own(st)
                 end
             end
         elseif e.cross then
-            -- the way into a town: lanes apart round an island, where the cyclists of a path for both directions cross to their own side
+            -- the way into a town: lanes apart round an island, where the cyclists of a path for both directions cross
+            -- to their own side
             local f, W, c1, c2, far = e.from, e.wide, e.cross[1], e.cross[2], e.start
             local w1, w2 = f.side[-1].lanes + 0.4, f.side[1].lanes + 0.4
             local merge = k.side[-1].cycle.low or k.side[1].cycle.low
@@ -277,7 +297,8 @@ local function Own(st)
         elseif e.from and e.start > 0 then
             -- from one profile to another
             local f, far, near = e.from, e.start, e.near
-            local function Inner(q) return near < far and k.side[q].inner or k.side[q].lanes end         -- the lanes as far as the kerb, where no cycle lane comes in from outside
+            -- the lanes as far as the kerb, where no cycle lane comes in from outside
+            local function Inner(q) return near < far and k.side[q].inner or k.side[q].lanes end
             End(e, made, f.lanes[1], f.lanes[2], top, 0, near, -Inner(-1), Inner(1))
             End(e, made, -Inner(-1), Inner(1), top, near, far)
             for q = -1, 1, 2 do
@@ -291,7 +312,8 @@ local function Own(st)
                     local open = o.track and not n.track or o.cycle and o.cycle.low and n.track         -- cyclists cross the kerb
                     if o.pavement and not open then EndSide(e, EDGE, q, o.low, o.low + 0.2, KERB, 0, far, n.inner, n.inner + 0.2)
                     elseif not open and more > 0 then
-                        local from = e.join[q] and far * 0.235 or 0.3              -- past the cycle path that comes from the lanes
+                        -- past the cycle path that comes from the lanes
+                        local from = e.join[q] and far * 0.235 or 0.3
                         local w = n.inner + more * (1 - from / near)
                         EndSide(e, EDGE, q, w, w + 0.2, KERB, from, near, n.inner, n.inner + 0.2)
                         EndSide(e, EDGE, q, n.inner, n.inner + 0.2, KERB, near, far)
@@ -307,11 +329,18 @@ local function Own(st)
                 end
             end
         end
-        if e.gate and Street.Rules().sign and not (Signs and Signs.Config.Enabled) then      -- a town sign: blue with a white edge, for who comes in; with road signs (shared/signs.lua) there is one with a name
+        -- a town sign: blue with a white edge, for who comes in; with road signs (shared/signs.lua) there is one with a
+        -- name
+        if e.gate and Street.Rules().sign and not (Signs and Signs.Config.Enabled) then
             local q, o = e.way, e.from and e.from.side[e.way]
-            local x = max(e.wide or k.side[q].low, o and (o.shoulder and o.far or o.low) or 0) + 1.4       -- beside the asphalt of the road outside too
-            local function Board(material, wide, high, tall, t) local m = e.way > 0 and t or long - t b[#b + 1] = { what = material, x = q * x, width = wide, top = high, height = tall, from = m - begin, to = m - begin, every = 1, long = 0.05 } end
-            for _, p in ipairs{ -0.6, 0.6 } do b[#b + 1] = { what = POST, x = q * x + p, width = 0.07, top = 2.1, height = 2.2, from = (e.way > 0 and 3.6 or long - 3.6) - begin, to = (e.way > 0 and 3.6 or long - 3.6) - begin, every = 1, long = 0.07 } end
+            -- beside the asphalt of the road outside too
+            local x = max(e.wide or k.side[q].low, o and (o.shoulder and o.far or o.low) or 0) + 1.4
+            local function Board(material, wide, high, tall, t) local m = e.way > 0 and t
+                or long - t b[#b + 1] = { what = material, x = q * x, width = wide, top = high, height = tall, from = m - begin,
+                    to = m - begin, every = 1, long = 0.05 } end
+            for _, p in ipairs{ -0.6, 0.6 } do b[#b + 1] = { what = POST, x = q * x + p, width = 0.07, top = 2.1, height = 2.2,
+                    from = (e.way > 0 and 3.6 or long - 3.6) - begin, to = (e.way > 0 and 3.6 or long - 3.6) - begin, every = 1,
+                    long = 0.07 } end
             Board(WHITE, 1.7, 2.3, 0.62, 3.53) Board(SIGN, 1.62, 2.26, 0.54, 3.5)
         end
     end
@@ -335,7 +364,8 @@ local function Own(st)
                 if d.track and m.track then
                     -- its cycle path lies on the lanes where it crosses the mouth
                     local function On(material, p1, p2, top)
-                        for n = round and -1 or 0, round and 1 or 0 do PutSide(material, q, p1, p2, top, max(0, m.track[1] - 0.05 + n * long), min(long, m.track[2] + 0.05 + n * long)) end
+                        for n = round and -1 or 0, round and 1 or 0 do PutSide(material, q, p1, p2, top,
+                                max(0, m.track[1] - 0.05 + n * long), min(long, m.track[2] + 0.05 + n * long)) end
                     end
                     On(RED, d.track[1], d.track[2], RED_ON)
                     On(EDGE, d.track[1] - 0.12, d.track[1], RED_ON + TRIM) On(EDGE, d.track[2], d.track[2] + 0.12, RED_ON + TRIM)
@@ -343,7 +373,8 @@ local function Own(st)
                 for _, p in ipairs(d.track and d.pavement and Crossed(st, m) or {}) do under_[#under_ + 1] = p end
             end
         end
-        --- Pavement; where the cycle path of another street comes over it, it lies lower. Beside its own cycle path it begins at the edge of that one, hardly under it: the path
+        --- Pavement; where the cycle path of another street comes over it, it lies lower. Beside its own cycle path it
+        -- begins at the edge of that one, hardly under it: the path
         --- goes down at a mouth, and at a way in the pavement does, with the lanes.
         local function Pave(p1, p2, m1, m2)
             if d.track and p1 < d.track[2] + 0.09 then p1 = d.track[2] + 0.09 end
@@ -368,7 +399,9 @@ local function Own(st)
                 for _, p in ipairs(bays) do
                     PutSide(PARK, q, d.parking[1], d.parking[2], UP, p[1], p[2])
                     PutSide(EDGE, q, d.low, d.low + 0.2, KERB, p[1], p[2])
-                    if p[2] - p[1] > 1.5 * place then b[#b + 1] = { what = WHITE, x = q * d.parking.middle, width = d.parking.wide, top = LINE, height = THIN, from = p[1] + place - begin, to = p[2] - place / 2 - 0.25 - begin, every = place, long = 0.1 } end
+                    if p[2] - p[1] > 1.5 * place then b[#b + 1] = { what = WHITE, x = q * d.parking.middle,
+                            width = d.parking.wide, top = LINE, height = THIN, from = p[1] + place - begin,
+                            to = p[2] - place / 2 - 0.25 - begin, every = place, long = 0.1 } end
                 end
                 for _, m in ipairs(over) do PutSide(made, q, d.parking[1], d.parking[2], UP - 0.002, m[1], m[2]) end
             end
@@ -413,9 +446,11 @@ local function Own(st)
     end
 end
 
--- ---- cycle paths beside a street: lines of their own, for they come down to the lanes where they cross them and bend where the profile changes ----
+-- ---- cycle paths beside a street: lines of their own, for they come down to the lanes where they cross them and bend
+-- where the profile changes ----
 
---- One line of a cycle path, over the metres s1 to s2 of its street, at height y1 there and y2 at the end. shape(s): how far it lies to the right of the street, and how wide
+--- One line of a cycle path, over the metres s1 to s2 of its street, at height y1 there and y2 at the end. shape(s):
+-- how far it lies to the right of the street, and how wide
 --- it is; knots: where that changes; holes: { from, to } that another line has.
 local function Track(st, knots, shape, s1, s2, y1, y2, part, holes)
     local l, stops, closed = st.line, { s1, s2 }, st.closed and s2 - s1 > st.line.length - 0.1
@@ -453,7 +488,8 @@ local function Track(st, knots, shape, s1, s2, y1, y2, part, holes)
                 local _, w1 = shape(p1) local _, w2 = shape(p2) local m1, m2 = Metre(p1), Metre(p2)
                 w1, w2 = w1 / 2, w2 / 2
                 Band(b, RED, -w1, w1, 0, m1, m2, -w2, w2)
-                Band(b, EDGE, -w1 - 0.12, -w1, TRIM, m1, m2, -w2 - 0.12, -w2) Band(b, EDGE, w1, w1 + 0.12, TRIM, m1, m2, w2, w2 + 0.12)
+                Band(b, EDGE, -w1 - 0.12, -w1, TRIM, m1, m2, -w2 - 0.12, -w2) Band(b, EDGE, w1, w1 + 0.12, TRIM, m1, m2, w2,
+                    w2 + 0.12)
             end)
             from = i
         end
@@ -461,8 +497,10 @@ local function Track(st, knots, shape, s1, s2, y1, y2, part, holes)
     Lay(places, b, part, closed)
 end
 
---- A cycle path along its knots { s, x, wide }, in order of s: metres along the street, to its right, and how wide. on: { from, to, theirs } where it lies on lanes, with a ramp of
---- so many metres before and after; theirs: the line of the street has it there. high(s): the ground of the lanes there; level: how high the path lies beside them.
+--- A cycle path along its knots { s, x, wide }, in order of s: metres along the street, to its right, and how wide. on:
+-- { from, to, theirs } where it lies on lanes, with a ramp of
+--- so many metres before and after; theirs: the line of the street has it there. high(s): the ground of the lanes
+-- there; level: how high the path lies beside them.
 local function Path(st, knots, on, high, level)
     local first, last = knots[1][1], knots[#knots][1]
     if st.closed then first, last = 0, st.line.length end
@@ -485,7 +523,8 @@ local function Path(st, knots, on, high, level)
     for i, p in ipairs(on) do
         local a, c, up, down = p.from, p.to, p.up or 1.5, p.down or 1.5
         local before, after = on[i - 1], on[i + 1]
-        if before and before.to + (before.up or 1.5) + 0.6 > a - down then a, down = before.to, 0 end                    -- too near to the last one to come up in between
+        -- too near to the last one to come up in between
+        if before and before.to + (before.up or 1.5) + 0.6 > a - down then a, down = before.to, 0 end
         if after and c + up + 0.6 > after.from - (after.down or 1.5) then up = 0 end
         local open, shut = not st.closed and a - down <= first + 0.6, not st.closed and c + up >= last - 0.6
         if open then a, down = max(first, a), a - first > 0.6 and a - first or 0 end
@@ -529,7 +568,8 @@ local function Tracks(st)
             end
             if e.cross then
                 local W, own = e.wide, mine or nil
-                local p = own and own.middle or W + 1.6           -- beside the lanes, until it comes to them in a street with lanes for cyclists
+                -- beside the lanes, until it comes to them in a street with lanes for cyclists
+                local p = own and own.middle or W + 1.6
                 if q == e.path then Knot(0, o.track.middle, o.track.wide) Knot(10.5, p + 0.4, 2.8) Knot(e.cross[2] + 0.5, p + 0.3, 2.6) Knot(20, p, 2)
                 else Knot(e.cross[1], p, 2) end
                 On(e.cross[1], e.cross[2])
@@ -564,10 +604,12 @@ local function Tracks(st)
         -- beside the lanes a little under the pavement; where two paths meet that of the lower street lies a little lower
         local level = st.y - lower + PATH - 0.0015 * (4 - min(4, k.rank))
         if mine then
-            for _, m in ipairs(st.mouths) do if m.side == q and m.track then on[1][#on[1] + 1] = { from = m.track[1], to = m.track[2], theirs = true } end end
+            for _, m in ipairs(st.mouths) do if m.side == q and m.track then on[1][#on[1] + 1] = { from = m.track[1],
+                        to = m.track[2], theirs = true } end end
             for _, p in ipairs(on[2]) do on[1][#on[1] + 1] = p end
             local knots = {}
-            if st.closed then knots = { { -long, q * mine.middle, mine.wide }, { 2 * long, q * mine.middle, mine.wide } } end           -- a crossing can lie over its begin
+            -- a crossing can lie over its begin
+            if st.closed then knots = { { -long, q * mine.middle, mine.wide }, { 2 * long, q * mine.middle, mine.wide } } end
             for _, p in ipairs(first) do knots[#knots + 1] = p end
             for _, p in ipairs(last) do knots[#knots + 1] = p end
             Path(st, knots, on[1], high, level)
@@ -591,12 +633,14 @@ local function Corners(st, e)
         for i = 0, n do
             local a = a1 + turn * i / n
             local m = #places
-            places[m + 1], places[m + 2], places[m + 3], places[m + 4] = c.x + sin(a) * c.r, on.y - lower, c.z + cos(a) * c.r, ((a + (turn > 0 and pi / 2 or -pi / 2)) * 180 / pi) % 360
+            places[m + 1], places[m + 2], places[m + 3], places[m + 4] = c.x + sin(a) * c.r, on.y - lower, c.z + cos(a) * c.r,
+                ((a + (turn > 0 and pi / 2 or -pi / 2)) * 180 / pi) % 360
         end
         local b, long, side = {}, abs(turn) * c.r, turn > 0 and 1 or -1           -- the middle of the corner lies at that side
         local function Beside(material, p1, p2, top, p3, m1, m2)
             local way = material == EDGE and -side or nil
-            if side > 0 then Band(b, material, p1, p2, top, m1 or 0, m2 or long, p1, p3 or p2, way) else Band(b, material, -p2, -p1, top, m1 or 0, m2 or long, -(p3 or p2), -p1, way) end
+            if side > 0 then Band(b, material, p1, p2, top, m1 or 0, m2 or long, p1, p3 or p2, way) else
+                Band(b, material, -p2, -p1, top, m1 or 0, m2 or long, -(p3 or p2), -p1, way) end
         end
         --- The metres round the corner at t from the other street: it comes to its own kerb where t is most.
         local function Metre(t) return t <= c.t0 and 0 or max(0, min(long, long - c.r * asin(max(0, min(1, (c.t - t) / c.r))))) end
@@ -609,12 +653,14 @@ local function Corners(st, e)
     end
 end
 
---- Where a street comes up to the pavement of a higher one, and where its lanes go down from there to those of that one. Each begins and ends most of a centimetre
+--- Where a street comes up to the pavement of a higher one, and where its lanes go down from there to those of that
+-- one. Each begins and ends most of a centimetre
 --- over or under what lies there: at the same height the two would flicker.
 local function Ramps(st, e)
     local on, k = all[e.on], st.k
     local a = on.k.side[e.side]
-    local function At(t) local x, z, h = Street.At(st.line, Street.Along(st, e, t)) if e.way < 0 then h = h + pi end return x, z, h end      -- h: away from the other street
+    -- h: away from the other street
+    local function At(t) local x, z, h = Street.At(st.line, Street.Along(st, e, t)) if e.way < 0 then h = h + pi end return x, z, h end
     local x1, x2 = -k.side[-1].inner * e.way, k.side[1].inner * e.way
     if x1 > x2 then x1, x2 = x2, x1 end
     if k.low then
@@ -645,10 +691,14 @@ local function Humps(st)
     end
 end
 
---- Every street, in boxes along lines: each(places, boxes, part, closed). places: x, y, z, yaw, ... (degrees), the ground of the lanes. boxes: as build of
---- PlaceTrackLine wants them, but with what they are (StreetRules.look) in place of a material. part: 'street' for all along the line of a street, 'track' for a
---- cycle path beside it, 'small' for a corner, a ramp or a hump. closed: it ends where it begins. deep: metres the lanes lie below the pavement. wear: what puts the wear of a
---- street on it (shared/wear.lua), only for the models: those boxes have a material of their own and say with which other ones they are seen, and boxes.things are rows of props.
+--- Every street, in boxes along lines: each(places, boxes, part, closed). places: x, y, z, yaw, ... (degrees), the
+-- ground of the lanes. boxes: as build of
+--- PlaceTrackLine wants them, but with what they are (StreetRules.look) in place of a material. part: 'street' for all
+-- along the line of a street, 'track' for a
+--- cycle path beside it, 'small' for a corner, a ramp or a hump. closed: it ends where it begins. deep: metres the
+-- lanes lie below the pavement. wear: what puts the wear of a
+--- street on it (shared/wear.lua), only for the models: those boxes have a material of their own and say with which
+-- other ones they are seen, and boxes.things are rows of props.
 function Street.Boxes(streets, deep, each, wear)
     all, lower, lay, worn = streets, deep, each, wear
     for _, st in ipairs(all) do

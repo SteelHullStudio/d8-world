@@ -1,5 +1,6 @@
--- The look of the streets in towns, laid as models along the lines world/streets.lua made (GetWorldFile('streets')). In the heights of the roads outside
--- (server/roads.lua), so one goes on in the other. What they are made of: shared/strips.lua; its surfaces and how far it is seen: shared/streets.lua, Config.Streets.
+-- The look of the streets in towns, laid as models along the lines world/streets.lua made (GetWorldFile('streets')). In
+-- the heights of the roads outside (server/roads.lua), so one goes on in the other. What they are made of:
+-- shared/strips.lua; its surfaces and how far it is seen: shared/streets.lua, Config.Streets.
 local file = GetWorldFile('streets')
 if not file or (Config and Config.Roads == false) then return end
 
@@ -14,11 +15,13 @@ for what, list in pairs(rules.look) do
     for _, name in ipairs(type(list) == 'table' and list or { list }) do if names[name] then materials[what] = name break end end
 end
 
--- All streets of a map are seconds of work: it is done in small pieces, so the game goes on (shared/pause.lua). Nobody there yet: longer ones.
+-- All streets of a map are seconds of work: it is done in small pieces, so the game goes on (shared/pause.lua). Nobody
+-- there yet: longer ones.
 Street.Rest = Pause(function() return #GetPlayers() == 0 and 25 or 4 end)
 
 local lines, boxes, things = 0, 0, 0
---- What is seen from far away and what only near by become lines of their own: a player's game has the small things only where they can be seen.
+--- What is seen from far away and what only near by become lines of their own: a player's game has the small things
+-- only where they can be seen.
 local function Lay(places, b, part, closed)
     local by, ranges = {}, {}
     for i = 1, #b do
@@ -29,11 +32,13 @@ local function Lay(places, b, part, closed)
         b[i].material = b[i].material and (names[b[i].material] and b[i].material or 'asphalt') or materials[b[i].what]
         list[#list + 1] = b[i]
     end
-    local along = b.things and (by[rules.range.kerb or 200] and (rules.range.kerb or 200) or ranges[1])         -- leaves and paper go with the kerbs
+    -- leaves and paper go with the kerbs
+    local along = b.things and (by[rules.range.kerb or 200] and (rules.range.kerb or 200) or ranges[1])
     for _, range in ipairs(ranges) do
         local rows = range == along and b.things or nil
         local made, why = PlaceTrackLine(places, { track = false, tolerance = 0.02, closed = closed or nil, range = range, build = by[range], props = rows })
-        if made then lines, boxes, things = lines + 1, boxes + #by[range], things + (rows and #rows or 0) else print('^1streets: a piece of street is not there: ' .. tostring(why)) end
+        if made then lines, boxes, things = lines + 1, boxes + #by[range], things + (rows and #rows or 0) else
+            print('^1streets: a piece of street is not there: ' .. tostring(why)) end
         Street.Rest(6 + #by[range] * 0.1)
     end
 end

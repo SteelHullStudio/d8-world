@@ -1,8 +1,9 @@
--- What the bridges of the roads look like. The world keeps for each bridge its line, height and lanes; the server puts plain blocks
--- there, and this lays the bridge you see over them: smooth at every angle, seen from far, with walls that keep a car on it.
--- Every size is a setting: Config.Bridges. false: the plain blocks stay as they are.
+-- What the bridges of the roads look like. The world keeps for each bridge its line, height and lanes; the server puts
+-- plain blocks there, and this lays the bridge you see over them: smooth at every angle, seen from far, with walls that
+-- keep a car on it. Every size is a setting: Config.Bridges. false: the plain blocks stay as they are.
 
-local min, max, abs, ceil, floor, sqrt, sin, cos, atan2, deg = math.min, math.max, math.abs, math.ceil, math.floor, math.sqrt, math.sin, math.cos, math.atan2 or math.atan, math.deg
+local min, max, abs, ceil, floor, sqrt, sin, cos, atan2, deg = math.min, math.max, math.abs, math.ceil, math.floor, math.sqrt,
+    math.sin, math.cos, math.atan2 or math.atan, math.deg
 
 local STANDARD = {
     Over = 2.5,        -- metres of deck past both ends, on the road
@@ -14,14 +15,17 @@ local STANDARD = {
     Lamps = 32,        -- metres between two lamp posts, on bridges longer than 60 m; 0: none
     LampHeight = 7,
     Dash = 9,          -- metres from one white dash to the next
-    Step = 0.07,       -- the path for walkers comes down to the ground at both ends, in steps at most this high; 0: it just ends there
+    -- the path for walkers comes down to the ground at both ends, in steps at most this high; 0: it just ends there
+    Step = 0.07,
 }
 -- what a band of the road is made of, and how high it lies over the lanes
 local BANDS = {
-    lane = { 'asphalt', 0 }, shoulder = { 'asphalt', 0 }, cycle = { 'red', 0.02 }, pavement = { 'concrete', 0.12 }, verge = { 'concrete', 0.14 },
+    lane = { 'asphalt', 0 }, shoulder = { 'asphalt', 0 }, cycle = { 'red', 0.02 }, pavement = { 'concrete', 0.12 },
+    verge = { 'concrete', 0.14 },
 }
 
-local set = Own.Over('Bridges', STANDARD, { none = { Step = true, Lamps = true }, least = { Step = 0.01, Lamps = 5, Posts = 0.5, Dash = 1, Pier = 0.2, LampHeight = 1 } })
+local set = Own.Over('Bridges', STANDARD, { none = { Step = true, Lamps = true },
+        least = { Step = 0.01, Lamps = 5, Posts = 0.5, Dash = 1, Pier = 0.2, LampHeight = 1 } })
 if not set.Enabled then return end
 
 --- The places of the deck (x, y, z, yaw, ...), a little past both ends, and how long the bridge itself is.
@@ -78,10 +82,12 @@ function BridgeBoxes(bridge, kind, length, at, height)
         x = x + band[2]
     end
     if kind.walk > 0 then bands[#bands + 1] = { 'pavement', x, right } end
-    --- The road goes on where the bridge ends, the path for walkers beside it does not: on the last metres of the deck, that lie on the land, it comes down to the ground.
+    --- The road goes on where the bridge ends, the path for walkers beside it does not: on the last metres of the deck,
+    -- that lie on the land, it comes down to the ground.
     --- Gives the metres of the deck the path itself takes. x1 is its side at the road, x2 the outer one.
     local function down(x1, x2)
-        local top, near, first, last = skin + BANDS.pavement[2], x1 + (x2 > x1 and 0.25 or -0.25), 0, all       -- beside the asphalt of the road outside, not over it
+        -- beside the asphalt of the road outside, not over it
+        local top, near, first, last = skin + BANDS.pavement[2], x1 + (x2 > x1 and 0.25 or -0.25), 0, all
         for far = 0, 1 do
             local px, pz, h = at(far * all)
             --- The ground there, counted from the road: what you see of it lies a metre over the height of its blocks.
@@ -136,9 +142,12 @@ function BridgeBoxes(bridge, kind, length, at, height)
         end
         if set.Lamps > 0 and length > 60 then
             local from = over + set.Lamps / 2 + (side > 0 and set.Lamps / 2 or 0)
-            box({ material = 'metal', x = x, top = set.LampHeight, width = 0.2, height = set.LampHeight, every = set.Lamps * 2, long = 0.2, from = from, to = all - over })
-            box({ material = 'metal', x = x - side * 1.1, top = set.LampHeight, width = 2.2, height = 0.12, every = set.Lamps * 2, long = 0.14, from = from, to = all - over })
-            box({ material = 'white', x = x - side * 2.1, top = set.LampHeight - 0.1, width = 0.8, height = 0.08, every = set.Lamps * 2, long = 0.3, from = from, to = all - over })
+            box({ material = 'metal', x = x, top = set.LampHeight, width = 0.2, height = set.LampHeight, every = set.Lamps * 2,
+                    long = 0.2, from = from, to = all - over })
+            box({ material = 'metal', x = x - side * 1.1, top = set.LampHeight, width = 2.2, height = 0.12,
+                    every = set.Lamps * 2, long = 0.14, from = from, to = all - over })
+            box({ material = 'white', x = x - side * 2.1, top = set.LampHeight - 0.1, width = 0.8, height = 0.08,
+                    every = set.Lamps * 2, long = 0.3, from = from, to = all - over })
         end
     end
 
@@ -167,7 +176,8 @@ function BridgeBoxes(bridge, kind, length, at, height)
 end
 
 --- Where a place m metres along the places is, and the direction there (radians).
-local along = setmetatable({}, { __mode = 'k' })          -- the metres of every place, once for each bridge: a long one is asked for hundreds of places
+-- the metres of every place, once for each bridge: a long one is asked for hundreds of places
+local along = setmetatable({}, { __mode = 'k' })
 function BridgeAt(places, m)
     local at, n = along[places], #places / 4
     if not at then
@@ -197,9 +207,11 @@ CreateThread(function()
         local kind = file.kinds[bridge.kind]
         if kind and kind.cover then
             local places, length = BridgePlaces(bridge.line, bridge.top, set.Over)
-            local boxes = BridgeBoxes(bridge, kind, length, function(m) return BridgeAt(places, m) end, function(x, z) return tonumber((GetTerrainHeight(x, z))) end)
+            local boxes = BridgeBoxes(bridge, kind, length, function(m) return BridgeAt(places, m) end,
+                function(x, z) return tonumber((GetTerrainHeight(x, z))) end)
             local pieces, wrong = PlaceTrackLine(places, { track = false, tolerance = 0.03, build = boxes })
-            if pieces then laid, metres = laid + 1, metres + length else print(('^1bridges: number %d is not there: %s'):format(i, tostring(wrong))) end
+            if pieces then laid, metres = laid + 1, metres + length else
+                print(('^1bridges: number %d is not there: %s'):format(i, tostring(wrong))) end
             Wait(0)
         end
     end

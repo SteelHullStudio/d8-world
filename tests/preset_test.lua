@@ -92,7 +92,7 @@ print = loud
 check(#lines == 1 and lines[1] == "this world is made with 'example'", 'one line says what is made: ' .. tostring(lines[1]))
 rawset(w, 'size', 6144)
 check(asked and #asked.flat == 5 and asked.flat[1][3] == 460 and #asked.rivers == 2 and asked.height == nil, 'example: the land is asked in numbers, level under its five towns')
--- the banks of the roads: a Day8Core that knows the words gets them, an older one refuses them and gets the roads as they were
+-- the banks of the roads: what Day8Core refuses is told once, and the slopes are straight
 for _, old in ipairs({ false, true }) do
     Config.Preset, BankCover, lines = 'greatlake', nil, {}
     local kinds, told = {}, 0
@@ -104,8 +104,8 @@ for _, old in ipairs({ false, true }) do
     print = function(t) lines[#lines + 1] = tostring(t) end
     local ok, why = pcall(dofile, folder .. '/world/land.lua')
     print = loud
-    for _, l in ipairs(lines) do if l:find('straight banks', 1, true) then told = told + 1 end end
-    if old then check(ok and kinds.village and kinds.village.climb == 0.08 and kinds.village.rough == nil and not kinds.highway and BankCover == nil and told == 1, 'an older core: straight banks, the core\'s own highway, told once ' .. tostring(why))
+    for _, l in ipairs(lines) do if l:find('drawing.banks of the map is not used', 1, true) then told = told + 1 end end
+    if old then check(ok and kinds.village and kinds.village.climb == 0.08 and kinds.village.rough == nil and not kinds.highway and BankCover == nil and told == 1, 'banks that cannot be: straight slopes, told once ' .. tostring(why))
     else check(ok and kinds.highway.rough == 0.4 and kinds.provincial.rough == 0.4 and kinds.village.rough == 0.3 and kinds.highway.banks.stones and BankCover and told == 0, 'greatlake: its roads have banks like land ' .. tostring(why)) end
 end
 print(bad == 0 and 'ALL PASSED' or bad .. ' FAILED')

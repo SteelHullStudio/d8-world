@@ -9,7 +9,8 @@ Presets['greatlake'] = {
 
     island = { on = false, relief = 7 },    -- relief: metres the plains go gently up and down
 
-    -- The land comes from a drawing instead of from chance: the same world for everybody. Made by tools/land.py out of tools/sketch.py.
+    -- The land comes from a drawing instead of from chance: the same world for everybody. Made by tools/land.py out of
+    -- tools/sketch.py.
     drawing = {
         height = 'land/height.png',     -- metres x 256, 16 bit; under water it is the bed
         water = 'land/water.png',       -- the surface, the same way; 0 = dry
@@ -20,8 +21,16 @@ Presets['greatlake'] = {
         -- The railway, for d8-rails: a ring past the towns, and the line from Havenstad to Hoofdstad that joins it.
         -- They pass beside the towns: a town finds no room where a railway runs, and then stands somewhere else.
         rails = {
-            { closed = true, points = { { -3230, -60 }, { -3225, -560 }, { -3080, -1020 }, { -2880, -1500 }, { -2790, -2000 }, { -2560, -2480 }, { -2150, -2850 }, { -1720, -3060 }, { -1250, -2850 }, { -700, -2380 }, { -100, -2210 }, { 450, -2300 }, { 1229, -3130 }, { 2100, -3190 }, { 2700, -3130 }, { 3480, -2640 }, { 3800, -1900 }, { 3850, -1229 }, { 3560, -300 }, { 3480, 430 }, { 3400, 900 }, { 3230, 1400 }, { 3040, 2000 }, { 2850, 2500 }, { 2560, 2870 }, { 2150, 3080 }, { 1650, 3180 }, { 1300, 3330 }, { 1050, 3410 }, { 770, 3430 }, { 480, 3530 }, { 100, 3600 }, { -180, 3540 }, { -480, 3390 }, { -690, 3080 }, { -960, 2870 }, { -1500, 2900 }, { -2100, 3060 }, { -2642, 3170 }, { -3250, 2850 }, { -3502, 2300 }, { -3580, 1229 } } },
-            { points = { { 1520, 3225 }, { 1250, 3090 }, { 1040, 2720 }, { 840, 2450 }, { 560, 2350 }, { 400, 2130 }, { 340, 1780 }, { 120, 1390 }, { -10, 983 }, { -20, 123 }, { 20, -700 }, { 190, -1100 }, { 280, -1500 }, { 380, -1950 }, { 560, -2420 } } },
+            { closed = true, points = { { -3230, -60 }, { -3225, -560 }, { -3080, -1020 }, { -2880, -1500 }, { -2790, -2000 },
+                    { -2560, -2480 }, { -2150, -2850 }, { -1720, -3060 }, { -1250, -2850 }, { -700, -2380 }, { -100, -2210 },
+                    { 450, -2300 }, { 1229, -3130 }, { 2100, -3190 }, { 2700, -3130 }, { 3480, -2640 }, { 3800, -1900 },
+                    { 3850, -1229 }, { 3560, -300 }, { 3480, 430 }, { 3400, 900 }, { 3230, 1400 }, { 3040, 2000 },
+                    { 2850, 2500 }, { 2560, 2870 }, { 2150, 3080 }, { 1650, 3180 }, { 1300, 3330 }, { 1050, 3410 },
+                    { 770, 3430 }, { 480, 3530 }, { 100, 3600 }, { -180, 3540 }, { -480, 3390 }, { -690, 3080 }, { -960, 2870 },
+                    { -1500, 2900 }, { -2100, 3060 }, { -2642, 3170 }, { -3250, 2850 }, { -3502, 2300 }, { -3580, 1229 } } },
+            { points = { { 1520, 3225 }, { 1250, 3090 }, { 1040, 2720 }, { 840, 2450 }, { 560, 2350 }, { 400, 2130 },
+                    { 340, 1780 }, { 120, 1390 }, { -10, 983 }, { -20, 123 }, { 20, -700 }, { 190, -1100 }, { 280, -1500 },
+                    { 380, -1950 }, { 560, -2420 } } },
         },
         stations = {
             { name = 'Hoofdstad', x = -830, z = -2700 },
@@ -36,24 +45,23 @@ Presets['greatlake'] = {
         },
         -- Where a highway lies high enough to go over the railway on a bridge; everywhere else the line goes over the highway.
         over = { { x = 842, z = 3448, kind = 'over_rails' }, { x = -820, z = 3155, kind = 'over_rails' } },
-        -- Places at the water, each once. shape = how the building stands to the water (Docks in shared/buildings.lua); without it: on the bank.
-        -- Left out until we have our own building for it: jachthaven, badplaats met boulevard, vuurtoren, zwemmeer, smokkelaarseiland (no road, by boat),
-        -- boothuizen, watermolen, gestrand vrachtschip, scheepswerf.
+        -- Places at the water, each once. shape = how the building stands to the water (Docks in shared/buildings.lua);
+        -- without it: on the bank.
         places = {
-            { place = 'haven met kade en loodsen', x = 553, z = 2028, name = 'docks_03', shape = 'docks_03' },
-            { place = 'vissersdorp', x = -2765, z = 922, name = 'docks_02', shape = 'docks_02' },
-            { place = 'hengelsportwinkel', x = -4030, z = 0, name = 'docks_01', shape = 'docks_01' },
-            { place = 'veerhuis en aanlegsteiger', x = 369, z = -799, name = 'docks_05', shape = 'docks_05' },
-            { place = 'visstek met steigers', x = 3871, z = -3379, name = 'docks_04', shape = 'docks_04' },
-            { place = 'meerhotel', x = 2359, z = 307, name = 'lodge_01' },
-            { place = 'waterzuivering', x = 2519, z = -2765, name = 'utility_waterworks_01' },
-            { place = 'legerpost bij de rivier', x = 4977, z = -2114, name = 'army_camp_08' },
-            { place = 'camping aan het meer', x = -3011, z = -1536, name = 'site_camp_01' },
-            { place = 'camping aan het meer', x = -3011, z = -1536, name = 'site_camp_05' },
-            { place = 'camping aan het meer', x = -3011, z = -1536, name = 'site_camp_09' },
-            { place = 'blokhutten met steiger', x = -860, z = 860, name = 'cabin_06' },
-            { place = 'blokhutten met steiger', x = -860, z = 860, name = 'cabin_10' },
-            { place = 'berghut aan het bergmeer', x = -3957, z = 3539, name = 'cabin_20' },
+            { place = 'harbour with a quay and sheds', x = 553, z = 2028, name = 'docks_03', shape = 'docks_03' },
+            { place = 'fishing village', x = -2765, z = 922, name = 'docks_02', shape = 'docks_02' },
+            { place = 'tackle shop', x = -4030, z = 0, name = 'docks_01', shape = 'docks_01' },
+            { place = 'ferry house and landing', x = 369, z = -799, name = 'docks_05', shape = 'docks_05' },
+            { place = 'fishing spot with jetties', x = 3871, z = -3379, name = 'docks_04', shape = 'docks_04' },
+            { place = 'hotel at the lake', x = 2359, z = 307, name = 'lodge_01' },
+            { place = 'waterworks', x = 2519, z = -2765, name = 'utility_waterworks_01' },
+            { place = 'army post at the river', x = 4977, z = -2114, name = 'army_camp_08' },
+            { place = 'campsite at the lake', x = -3011, z = -1536, name = 'site_camp_01' },
+            { place = 'campsite at the lake', x = -3011, z = -1536, name = 'site_camp_05' },
+            { place = 'campsite at the lake', x = -3011, z = -1536, name = 'site_camp_09' },
+            { place = 'log cabins with a jetty', x = -860, z = 860, name = 'cabin_06' },
+            { place = 'log cabins with a jetty', x = -860, z = 860, name = 'cabin_10' },
+            { place = 'hut at the mountain lake', x = -3957, z = 3539, name = 'cabin_20' },
         },
         towns = {
             { name = 'Hoofdstad', x = -123, z = -2888, radius = 830, kind = 'citybig' },
@@ -76,9 +84,10 @@ Presets['greatlake'] = {
             { name = 'Grasholt', x = 3081, z = 4431, radius = 260, kind = 'forest_countrytown' },
             { name = 'Zandrade', x = 4178, z = -1352, radius = 260, kind = 'countrytown' },
         },
-        -- The banks and cuttings of the roads. rough: 0 = straight slopes, up to 0.6 = like land, up and down and with a foot that wanders.
-        -- cover: stones on ground steeper than 1 : steep on slopes higher than high m, bare earth on a part of the rest, mud along water (wide m).
-        -- The banks of a road go 1 m up in 2 m at most, so steep stands just over 2. A kind of road can have its own: village = { rough = 0.2 }
+        -- The banks and cuttings of the roads. rough: 0 = straight slopes, up to 0.6 = like land, up and down and with
+        -- a foot that wanders. cover: stones on ground steeper than 1 : steep on slopes higher than high m, bare earth
+        -- on a part of the rest, mud along water (wide m). The banks of a road go 1 m up in 2 m at most, so steep
+        -- stands just over 2. A kind of road can have its own: village = { rough = 0.2 }
         banks = {
             rough = 0.4,
             cover = { stones = 0.4, steep = 2.3, high = 5, bare = 0.12, wet = 'dirt', wide = 2.5 },
@@ -86,20 +95,33 @@ Presets['greatlake'] = {
         },
         -- the roads as drawn; kinds in world/land.lua. One that ends 244 m beside a highway gets an exit there, see crossings
         roads = {
-            { kind = 'highway', closed = true, points = { { -3686, -123 }, { -3932, 1229 }, { -3809, 2580 }, { -2703, 3502 }, { -1229, 3256 }, { 246, 3011 }, { 1720, 4116 }, { 3195, 3011 }, { 3342, 2089 }, { 3994, 369 }, { 4116, -1352 }, { 3686, -2765 }, { 2580, -3502 }, { 1229, -3686 }, { -123, -3072 }, { -1720, -3564 }, { -3011, -2703 }, { -3256, -1229 } } },
-            { kind = 'highway', points = { { 246, 3011 }, { 61, 1966 }, { -307, 983 }, { -307, 123 }, { -307, -860 }, { -123, -1966 }, { -123, -3072 } } },
-            { kind = 'provincial', points = { { -499, -1232 }, { -613, -1254 }, { -1000, -1480 }, { -1597, -1413 }, { -2580, -1044 }, { -3686, -123 } } },
-            { kind = 'provincial', points = { { 3994, 369 }, { 3379, 430 }, { 3158, 0 }, { 2642, -307 }, { 2949, -1475 }, { 3330, -1720 }, { 3750, -1600 }, { 4116, -1352 } } },
-            { kind = 'village', points = { { 246, 2826 }, { -860, 2089 }, { -1130, 1640 }, { -860, 1500 }, { -610, 1740 }, { -404, 1749 }, { -298, 1702 } } },
-            { kind = 'provincial', points = { { -123, -3072 }, { 123, -4055 }, { 1475, -4424 }, { 2300, -4200 }, { 2457, -3923 }, { 2424, -3811 } } },
-            { kind = 'provincial', points = { { -1720, -3564 }, { -1536, -4301 }, { -3011, -4485 }, { -3379, -3750 }, { -2977, -3292 }, { -2898, -3207 } } },
-            { kind = 'village', points = { { 4116, -1352 }, { 4608, -1475 }, { 4424, -2703 }, { 4608, -3133 }, { 4178, -3256 }, { 3850, -3220 } } },
-            { kind = 'village', points = { { -3686, -123 }, { -4669, -369 }, { -4915, 614 }, { -4720, 1230 }, { -4289, 1166 }, { -4173, 1173 } } },
+            { kind = 'highway', closed = true, points = { { -3686, -123 }, { -3932, 1229 }, { -3809, 2580 }, { -2703, 3502 },
+                    { -1229, 3256 }, { 246, 3011 }, { 1720, 4116 }, { 3195, 3011 }, { 3342, 2089 }, { 3994, 369 },
+                    { 4116, -1352 }, { 3686, -2765 }, { 2580, -3502 }, { 1229, -3686 }, { -123, -3072 }, { -1720, -3564 },
+                    { -3011, -2703 }, { -3256, -1229 } } },
+            { kind = 'highway', points = { { 246, 3011 }, { 61, 1966 }, { -307, 983 }, { -307, 123 }, { -307, -860 },
+                    { -123, -1966 }, { -123, -3072 } } },
+            { kind = 'provincial', points = { { -499, -1232 }, { -613, -1254 }, { -1000, -1480 }, { -1597, -1413 },
+                    { -2580, -1044 }, { -3686, -123 } } },
+            { kind = 'provincial', points = { { 3994, 369 }, { 3379, 430 }, { 3158, 0 }, { 2642, -307 }, { 2949, -1475 },
+                    { 3330, -1720 }, { 3750, -1600 }, { 4116, -1352 } } },
+            { kind = 'village', points = { { 246, 2826 }, { -860, 2089 }, { -1130, 1640 }, { -860, 1500 }, { -610, 1740 },
+                    { -404, 1749 }, { -298, 1702 } } },
+            { kind = 'provincial', points = { { -123, -3072 }, { 123, -4055 }, { 1475, -4424 }, { 2300, -4200 }, { 2457, -3923 },
+                    { 2424, -3811 } } },
+            { kind = 'provincial', points = { { -1720, -3564 }, { -1536, -4301 }, { -3011, -4485 }, { -3379, -3750 },
+                    { -2977, -3292 }, { -2898, -3207 } } },
+            { kind = 'village', points = { { 4116, -1352 }, { 4608, -1475 }, { 4424, -2703 }, { 4608, -3133 }, { 4178, -3256 },
+                    { 3850, -3220 } } },
+            { kind = 'village', points = { { -3686, -123 }, { -4669, -369 }, { -4915, 614 }, { -4720, 1230 }, { -4289, 1166 },
+                    { -4173, 1173 } } },
             { kind = 'village', points = { { 1720, 4116 }, { 2212, 4669 }, { 3081, 4431 }, { 3379, 3809 }, { 3195, 3011 } } },
-            { kind = 'village', points = { { -4301, 3932 }, { -4250, 3620 }, { -3950, 3420 }, { -3600, 3450 }, { -3250, 3530 }, { -2700, 3530 }, { -2458, 3420 } } },
+            { kind = 'village', points = { { -4301, 3932 }, { -4250, 3620 }, { -3950, 3420 }, { -3600, 3450 }, { -3250, 3530 },
+                    { -2700, 3530 }, { -2458, 3420 } } },
         },
-        -- Where a road meets a highway (a place on the highway): what stands on the side the road comes from, and on the other side.
-        -- 'round' = a roundabout, 'lights' = traffic lights. to = { x, z }: no exit, the road goes over the highway to that place.
+        -- Where a road meets a highway (a place on the highway): what stands on the side the road comes from, and on
+        -- the other side. 'round' = a roundabout, 'lights' = traffic lights. to = { x, z }: no exit, the road goes over
+        -- the highway to that place.
         crossings = {
             { x = -259, z = -1187, near = 'round', far = 'lights' },
             { x = 2354, z = -3578, near = 'lights', far = 'round' },
@@ -144,7 +166,8 @@ Presets['greatlake'] = {
             city = { least = 11, most = 16 },
             town = { least = 6, most = 9 },
             countrytown = { least = 4, most = 6 },
-            forest_countrytown = { least = 4, most = 5 },    -- from 4 on the generator tries again with less room instead of leaving it out
+            -- from 4 on the generator tries again with less room instead of leaving it out
+            forest_countrytown = { least = 4, most = 5 },
         },
     },
     streets = 'own',            -- in towns and villages: shared/streets.lua

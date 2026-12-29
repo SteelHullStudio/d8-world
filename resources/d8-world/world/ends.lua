@@ -1,9 +1,11 @@
--- How the streets of our towns end (preset: streets = 'own'). Every end that goes nowhere becomes one of the kinds in shared/streets.lua (ends), by what lies behind it:
+-- How the streets of our towns end (preset: streets = 'own'). Every end that goes nowhere becomes one of the kinds in
+-- shared/streets.lua (ends), by what lies behind it:
 --   house   a house right behind it: a garden path or a drive goes on to it
 --   street  another street, right behind it or near enough for a path: a way through on foot or by bicycle
 --   field   open ground: a turning circle, a gate with a farm track, a path to a bench
--- Chosen in the step 'ground', when the houses stand there, by the first script that asks for the streets (Street.Plan), and kept in their file. The server lays the bricks
--- (shared/strips.lua), world/furniture.lua puts there what stands at it, and world/streets.lua gives the ground its paths.
+-- Chosen in the step 'ground', when the houses stand there, by the first script that asks for the streets
+-- (Street.Plan), and kept in their file. The server lays the bricks (shared/strips.lua), world/furniture.lua puts there
+-- what stands at it, and world/streets.lua gives the ground its paths.
 local P = WorldSettings(function() end)     -- world/land.lua says what is wrong with them
 if P.streets ~= 'own' then return end
 
@@ -38,7 +40,8 @@ local function Cells()
     return Put, Near
 end
 
---- Gives every end without a kind one of them. all: the streets, ready to measure; greens: the squares between them. True when there was one to give.
+--- Gives every end without a kind one of them. all: the streets, ready to measure; greens: the squares between them.
+-- True when there was one to give.
 function Street.Decide(w, all, greens)
     local rules, list = Street.Rules(), {}
     for _, st in ipairs(all) do for _, e in ipairs{ st.first or false, st.last or false } do
@@ -55,7 +58,8 @@ function Street.Decide(w, all, greens)
     for name, kind in pairs(kinds) do if kind and (kind.often or 1) > 0 then names[#names + 1] = name end end
     table.sort(names)
 
-    -- what is in the way: the buildings, and (only looked up when an end lies at open ground) the roads outside, the railways and the greens, as squares round their places
+    -- what is in the way: the buildings, and (only looked up when an end lies at open ground) the roads outside, the
+    -- railways and the greens, as squares round their places
     local PutHouse, Houses = Cells()
     for _, b in ipairs(w:buildings()) do
         if b.kind ~= 'tile' then PutHouse(b.x + b.width / 2, b.z + b.depth / 2, { b.x, b.z, b.x + b.width, b.z + b.depth }) end
@@ -64,7 +68,8 @@ function Street.Decide(w, all, greens)
     local function Outside()
         local Put
         Put, Others = Cells()
-        local function Line(p, step, r) for i = 1, #p, step do Put(p[i], p[i + (step == 2 and 1 or 2)], { p[i] - r, p[i + (step == 2 and 1 or 2)] - r, p[i] + r, p[i + (step == 2 and 1 or 2)] + r }) end end
+        local function Line(p, step, r) for i = 1, #p, step do Put(p[i], p[i + (step == 2 and 1 or 2)],
+                    { p[i] - r, p[i + (step == 2 and 1 or 2)] - r, p[i] + r, p[i + (step == 2 and 1 or 2)] + r }) end end
         for _, r in ipairs(w:laid() or {}) do
             local wide = 0
             for _, p in ipairs(rules.outside[r.kind] or {}) do wide = wide + p[2] end
@@ -72,7 +77,8 @@ function Street.Decide(w, all, greens)
         end
         local ok, rails = pcall(w.load, w, 'rails')
         for _, l in ipairs(ok and type(rails) == 'table' and rails.lines or {}) do Line(l.places or {}, 4, 8) end
-        for _, wall in ipairs(Wall and Wall.All() or {}) do for _, s in ipairs(wall.sides) do for i = 0, s.long, 3 do         -- no path through the wall of the capital
+        -- no path through the wall of the capital
+        for _, wall in ipairs(Wall and Wall.All() or {}) do for _, s in ipairs(wall.sides) do for i = 0, s.long, 3 do
             local x, z = Wall.At(s, i, 0)
             Put(x, z, { x - 4, z - 4, x + 4, z + 4 })
         end end end
@@ -200,7 +206,9 @@ function Street.Decide(w, all, greens)
                     local dx, dz = ex - px, ez - pz
                     local d = sqrt(dx * dx + dz * dz)
                     if d > 8 and d < REACH and (dx * ox + dz * oz) / d > 0.3 and -(dx * nx + dz * nz) / d > 0.5 then
-                        found[#found + 1] = { d * (2.6 - (dx * ox + dz * oz) / d + (dx * nx + dz * nz) / d), n, { px, pz, px + ox * d / 3, pz + oz * d / 3, ex + nx * d / 3, ez + nz * d / 3, ex - nx * 0.3, ez - nz * 0.3 } }
+                        found[#found + 1] = { d * (2.6 - (dx * ox + dz * oz) / d + (dx * nx + dz * nz) / d), n,
+                            { px, pz, px + ox * d / 3, pz + oz * d / 3, ex + nx * d / 3, ez + nz * d / 3, ex - nx * 0.3,
+                                ez - nz * 0.3 } }
                     end
                 end end
             end
@@ -209,7 +217,8 @@ function Street.Decide(w, all, greens)
             for i = 1, min(12, #found) do if Good(found[i][3], 4.5) then through = found[i][3] break end end
             return through
         end
-        --- A path or a track into the field, between `least` and `most` metres long: no two with the same length and bend. Shorter where there is no room.
+        --- A path or a track into the field, between `least` and `most` metres long: no two with the same length and
+        -- bend. Shorter where there is no room.
         local hand = random() < 0.5 and 1 or -1
         local function Into(from, least, most)
             local wide = (0.14 + 0.22 * random()) * hand
@@ -252,7 +261,8 @@ function Street.Decide(w, all, greens)
     end
     for _, o in ipairs(list) do Look(o) end
 
-    -- those with the least to choose from first; then the kind that is there the least, and never that of the nearest end that has one
+    -- those with the least to choose from first; then the kind that is there the least, and never that of the nearest
+    -- end that has one
     table.sort(list, function(a, b) if #a.can ~= #b.can then return #a.can < #b.can end return a.n < b.n end)
     local used, done, counts = {}, {}, {}
     for _, o in ipairs(list) do
@@ -271,7 +281,8 @@ function Street.Decide(w, all, greens)
             local e, kind, way = o.e, kinds[by], o.ways[by]
             e.kind, e.hand = by, o.hand
             if o.behind == 'street' and kind.drive then e.long = floor((o.far + 0.2 + kind.drive[1] / 2 * o.lean) * 100) / 100
-            elseif o.behind == 'house' and kind.drive and e.door and o.straight then e.long = floor((o.far + min(0.18, kind.drive[1] * o.lean)) * 100) / 100 end          -- all of its end at the house, a hand in it at most
+                -- all of its end at the house, a hand in it at most
+            elseif o.behind == 'house' and kind.drive and e.door and o.straight then e.long = floor((o.far + min(0.18, kind.drive[1] * o.lean)) * 100) / 100 end
             if way then
                 e.path, e.goal = {}, way[2]
                 for i, v in ipairs(way[1]) do e.path[i] = floor(v * 100 + 0.5) / 100 end

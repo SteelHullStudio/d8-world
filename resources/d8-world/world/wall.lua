@@ -1,6 +1,8 @@
--- The wall round the middle of the capital (shared/city.lua: wall): shipping containers in a row, one or two high, with a gate where the main streets go through, the other streets
--- shut, and everything people dragged there to keep it that way. The step 'towns' settles where it runs and keeps its ground free (world/streets.lua asks for that), the step 'ground'
--- builds it (world/furniture.lua asks for that), all of it blocks of the game; from afar server/wall.lua shows it. Its plan goes along in the file of the streets: walls.
+-- The wall round the middle of the capital (shared/city.lua: wall): shipping containers in a row, one or two high, with
+-- a gate where the main streets go through, the other streets shut, and everything people dragged there to keep it that
+-- way. The step 'towns' settles where it runs and keeps its ground free (world/streets.lua asks for that), the step
+-- 'ground' builds it (world/furniture.lua asks for that), all of it blocks of the game; from afar server/wall.lua shows
+-- it. Its plan goes along in the file of the streets: walls.
 local P = WorldSettings(function() end)     -- world/land.lua says what is wrong with them
 if P.streets ~= 'own' then return end
 
@@ -18,8 +20,9 @@ Wall = {}
 --- The settings of it; nothing when there is to be none.
 function Wall.Rules() local C = City.Rules() return C and C.wall or nil end
 
--- A side is a straight stretch of it. Everything along one is measured as you stand before the wall and look at it: i metres to the right from where it begins, k metres in from
--- its line (the line is where two squares of the town meet; below 0 is outside), h metres up. d: the side of the squares it stands on (0 north, 1 east, 2 south, 3 west).
+-- A side is a straight stretch of it. Everything along one is measured as you stand before the wall and look at it: i
+-- metres to the right from where it begins, k metres in from its line (the line is where two squares of the town meet;
+-- below 0 is outside), h metres up. d: the side of the squares it stands on (0 north, 1 east, 2 south, 3 west).
 local function At(s, i, k) return s.x + s.uz * i + s.ux * k, s.z - s.ux * i + s.uz * k end
 local function Frame(s) s.ux, s.uz = 0 - DX[s.d], 0 - DZ[s.d] return s end
 Wall.At = At
@@ -50,7 +53,8 @@ end
 
 -- ---- where it runs (the step 'towns') ----
 
---- The squares it goes round: those of the middle of such a town that lie side by side, the largest lot of them, with what they enclose. One with a roundabout at the edge of them
+--- The squares it goes round: those of the middle of such a town that lie side by side, the largest lot of them, with
+-- what they enclose. One with a roundabout at the edge of them
 --- stays outside: that is the place before a gate. Nothing when this town gets no wall.
 local function Core(W, town, Square)
     if not Place(W.towns, town.type) then return end
@@ -106,7 +110,8 @@ local function Core(W, town, Square)
     return list, inside
 end
 
---- Its sides, one after the other with the squares at your left as you walk along them, and how long all of it is. turn: how it goes on after a side: 'out' round a corner of what is
+--- Its sides, one after the other with the squares at your left as you walk along them, and how long all of it is.
+-- turn: how it goes on after a side: 'out' round a corner of what is
 --- inside, or 'in'.
 local function Sides(list, inside, Square)
     local edges, sides, begins = {}, {}, {}
@@ -147,7 +152,8 @@ local function Sides(list, inside, Square)
     return #ring == #sides and ring or nil, total
 end
 
---- The wall of a town, once its streets are drawn: where it runs, which streets get a gate and which are shut, and where one can look out from it. edges: the ways between squares,
+--- The wall of a town, once its streets are drawn: where it runs, which streets get a gate and which are shut, and
+-- where one can look out from it. edges: the ways between squares,
 --- gates: the ways into the town (world/streets.lua). Nothing when it gets none.
 function Wall.Plan(town, y, Square, edges, gates)
     local W = Wall.Rules()
@@ -165,7 +171,8 @@ function Wall.Plan(town, y, Square, edges, gates)
         for _, s in ipairs(sides) do
             local i = (x - s.x) * s.uz - (z - s.z) * s.ux
             if s.d == d and abs((x - s.x) * s.ux + (z - s.z) * s.uz) < 2 and i > 0 and i < s.long then
-                local c = { side = s, i = floor(i + 0.5), s = s.from + i, q = q, o = o, kind = kind, rank = Street.Kind(kind).rank, what = through and 'gate' or nil }
+                local c = { side = s, i = floor(i + 0.5), s = s.from + i, q = q, o = o, kind = kind,
+                    rank = Street.Kind(kind).rank, what = through and 'gate' or nil }
                 ways[#ways + 1] = c
                 return c
             end
@@ -197,7 +204,8 @@ function Wall.Plan(town, y, Square, edges, gates)
         if not c then break end
         c.what, n = 'gate', n + 1
     end
-    -- nobody is shut in or out: where a part of the town can only be reached through a shut street, that one gets its gate after all
+    -- nobody is shut in or out: where a part of the town can only be reached through a shut street, that one gets its
+    -- gate after all
     for _ = 1, #ways do
         local seen, queue, i, best = {}, {}, 1, nil
         local function Go(q) if q and not seen[q] then seen[q] = true queue[#queue + 1] = q end end
@@ -305,7 +313,8 @@ end
 
 -- ---- its ground (the step 'ground') ----
 
---- No wild plants and boulders there, trodden gravel before it and bare earth behind it, now wide and now narrow. Before the streets get theirs, for they go over it.
+--- No wild plants and boulders there, trodden gravel before it and bare earth behind it, now wide and now narrow.
+-- Before the streets get theirs, for they go over it.
 function Wall.Ground(w)
     local W = Wall.Rules()
     if not W then return end
@@ -326,22 +335,23 @@ function Wall.Ground(w)
                     local long, now = min(s.long - i, floor(random(7, 19))), random(1.5, side < 0 and out or deep)
                     if s.long - i - long < 4 then long = s.long - i end
                     -- to the right of a line that runs along the wall is outside
-                    strips[#strips + 1] = { surface = side < 0 and 'gravel' or 'dirt', x = -side * was / 2, width = was, x2 = -side * now / 2, width2 = now, from = i, to = i + long }
+                    strips[#strips + 1] = { surface = side < 0 and 'gravel' or 'dirt', x = -side * was / 2, width = was,
+                        x2 = -side * now / 2, width2 = now, from = i, to = i + long }
                     i, was = i + long, now
                 end
             end
             for _, m in ipairs(s.marks) do
                 if m.what == 'gate' then
-                    if w.clear then w:clear{ line = Line(m.i - 37, m.i + 37, -9), width = 14, beside = 1 } w:clear{ line = Line(m.i - 14, m.i + 14, 9), width = 12, beside = 1 } end
-                    strips[#strips + 1] = { surface = 'gravel', x = 7, width = 14, from = max(0, m.i - 36), to = min(s.long, m.i + 36) }
-                    strips[#strips + 1] = { surface = 'gravel', x = -6, width = 12, from = max(0, m.i - 12), to = min(s.long, m.i + 12) }
-                elseif m.how == 'scaffold' then strips[#strips + 1] = { surface = 'gravel', x = 5, width = 10, from = m.i - 5, to = m.i + 5 } end
+                    if w.clear then w:clear{ line = Line(m.i - 37, m.i + 37, -9), width = 14,
+                            beside = 1 } w:clear{ line = Line(m.i - 14, m.i + 14, 9), width = 12, beside = 1 } end
+                    strips[#strips + 1] = { surface = 'gravel', x = 7, width = 14, from = max(0, m.i - 36),
+                        to = min(s.long, m.i + 36) }
+                    strips[#strips + 1] = { surface = 'gravel', x = -6, width = 12, from = max(0, m.i - 12),
+                        to = min(s.long, m.i + 12) }
+                elseif m.how == 'scaffold' then strips[#strips + 1] = { surface = 'gravel', x = 5, width = 10, from = m.i - 5,
+                    to = m.i + 5 } end
             end
-            local function Lay() w:paint{ line = Line(0, s.long, 0), strips = strips } end
-            if not pcall(Lay) then              -- bare earth is there from Day8Core 0.7.257
-                for _, p in ipairs(strips) do p.surface = 'gravel' end
-                Lay()
-            end
+            w:paint{ line = Line(0, s.long, 0), strips = strips }
         end
     end
 end
@@ -350,48 +360,60 @@ end
 
 -- Metres wide, high and deep, as it stands, of what the names in shared/city.lua (wall.blocks) stand for.
 local SIZE = {
-    side = { 3, 3, 1 }, text = { 3, 3, 1 }, cap = { 3, 3, 1 }, torn = { 3, 3, 1 }, shut = { 3, 3, 1 }, left = { 3, 3, 1 }, right = { 3, 3, 1 }, behind = { 3, 3, 1 },
-    patch = { 2, 3, 1 }, sliver = { 1, 3, 1 }, board = { 3, 2, 1 }, coil = { 3, 1, 1 }, concrete = { 3, 1, 1 }, blinker = { 3, 2, 1 }, bus = { 3, 3, 9 }, light = { 1, 2, 1 },
+    side = { 3, 3, 1 }, text = { 3, 3, 1 }, cap = { 3, 3, 1 }, torn = { 3, 3, 1 }, shut = { 3, 3, 1 }, left = { 3, 3, 1 },
+    right = { 3, 3, 1 }, behind = { 3, 3, 1 },
+    patch = { 2, 3, 1 }, sliver = { 1, 3, 1 }, board = { 3, 2, 1 }, coil = { 3, 1, 1 }, concrete = { 3, 1, 1 },
+    blinker = { 3, 2, 1 }, bus = { 3, 3, 9 }, light = { 1, 2, 1 },
     body = { 1, 1, 2 }, bodies = { 1, 1, 2 },
 }
 local ONE = { 1, 1, 1 }
 local WIDE = { patch = 2, sliver = 1, board = 3, bus = 9, low = 9 }         -- of what closes a gap
 local EXTRA = { 'board', 'low', 'board', 'bus' }                            -- the larger gaps, in turn
--- What lies before the wall and behind it: { which, metres to the right, metres away from it, metres up, quarters it is turned, how likely }; with a * a thing of shared/streets.lua.
+-- What lies before the wall and behind it: { which, metres to the right, metres away from it, metres up, quarters it is
+-- turned, how likely }; with a * a thing of shared/streets.lua.
 local BEFORE = {
-    { { 'cube', 0, 2 }, { 'cube', 1, 2 }, { 'cube', 2, 2 }, { 'cube', 4, 1, 0, 0, 0.5 }, { 'tape', 0, 3 }, { 'tape', 1, 3 }, { 'sign', 2, 3 } },
+    { { 'cube', 0, 2 }, { 'cube', 1, 2 }, { 'cube', 2, 2 }, { 'cube', 4, 1, 0, 0, 0.5 }, { 'tape', 0, 3 }, { 'tape', 1, 3 },
+        { 'sign', 2, 3 } },
     { { 'coil', 0, 1 }, { 'coil', 3, 1 }, { 'coil', 1, 3, 0, 0, 0.5 } },
     { { 'concrete', 0, 2 }, { 'concrete', 4, 3 }, { 'tires', 3, 1, 0, 0, 0.6 } },
-    { { 'tires', 0, 1 }, { 'tires', 1, 1 }, { 'tires', 0, 2 }, { 'tires', 3, 1, 0, 0, 0.6 }, { 'bag', 4, 2, 0, 1 }, { 'bag', 5, 2 } },
+    { { 'tires', 0, 1 }, { 'tires', 1, 1 }, { 'tires', 0, 2 }, { 'tires', 3, 1, 0, 0, 0.6 }, { 'bag', 4, 2, 0, 1 },
+        { 'bag', 5, 2 } },
     { { 'body', 0, 3 }, { 'body', 1, 3 }, { 'body', 2, 3, 0, 0, 0.7 }, { 'bodies', 4, 2 }, { 'body', 6, 3, 0, 0, 0.5 } },
-    { { 'bag', 0, 3 }, { 'bag', 1, 3 }, { 'bag', 2, 3 }, { 'bag', 3, 3 }, { 'bag', 0, 2, 0, 1 }, { 'bag', 3, 2, 0, 1 }, { 'light', 1, 1 }, { 'loot', 2, 1, 0, 0, 0.5 } },
+    { { 'bag', 0, 3 }, { 'bag', 1, 3 }, { 'bag', 2, 3 }, { 'bag', 3, 3 }, { 'bag', 0, 2, 0, 1 }, { 'bag', 3, 2, 0, 1 },
+        { 'light', 1, 1 }, { 'loot', 2, 1, 0, 0, 0.5 } },
     { { '*wreck', 0, 1 } },
     { { '*pallet', 0, 2 }, { '*pallet', 2, 1 }, { 'loot', 4, 1, 0, 0, 0.3 } },
 }
 local BEHIND = {
     { { 'barrel', 1, 2 }, { 'seat', 0, 1 }, { 'seat', 2, 1, 0, 1 }, { 'loot', 4, 1, 0, 0, 0.6 }, { 'bag', 3, 2 } },
     { { 'body', 0, 1 }, { 'body', 1, 1 }, { 'body', 2, 1, 0, 0, 0.7 }, { 'bodies', 4, 1 } },
-    { { 'bag', 0, 2 }, { 'bag', 1, 2 }, { 'bag', 2, 2 }, { 'bag', 3, 2 }, { 'loot', 1, 1, 0, 0, 0.6 }, { 'light', 3, 1, 0, 0, 0.6 } },
+    { { 'bag', 0, 2 }, { 'bag', 1, 2 }, { 'bag', 2, 2 }, { 'bag', 3, 2 }, { 'loot', 1, 1, 0, 0, 0.6 },
+        { 'light', 3, 1, 0, 0, 0.6 } },
     { { 'tires', 0, 1 }, { 'tires', 1, 1 }, { 'tires', 0, 2, 0, 0, 0.6 }, { 'body', 3, 1 } },
-    { { 'cube', 0, 1 }, { 'cube', 1, 1 }, { 'cube', 2, 1 }, { 'tape', 0, 2, 0, 2 }, { 'tape', 2, 2, 0, 2 }, { 'sign', 1, 2, 0, 2 } },
+    { { 'cube', 0, 1 }, { 'cube', 1, 1 }, { 'cube', 2, 1 }, { 'tape', 0, 2, 0, 2 }, { 'tape', 2, 2, 0, 2 },
+        { 'sign', 1, 2, 0, 2 } },
     { { '*wreck', 0, 1 } },
     { { '*pallet', 0, 1 }, { '*pallet', 2, 1, 0, 0, 0.6 }, { 'loot', 1, 2, 0, 0, 0.5 } },
 }
 
---- Builds all walls of the world. Set, Free, Take: as in world/furniture.lua, which calls this before it puts down anything itself. all: the streets. Gives how many blocks.
+--- Builds all walls of the world. Set, Free, Take: as in world/furniture.lua, which calls this before it puts down
+-- anything itself. all: the streets. Gives how many blocks.
 function Wall.Build(w, all, Set, Free, Take)
     local W = Wall.Rules()
     if not W or not walls[1] then return 0 end
     local B, random = W.blocks, Random(w.seed * 11 + 31)
-    local cells, columns, lanes, count, missed, flat = {}, {}, {}, 0, {}, false      -- flat: this Day8Core cannot lay a block on its back, so nothing gets a roof
+    -- flat: this Day8Core cannot lay a block on its back, so nothing gets a roof
+    local cells, columns, lanes, count, missed, flat = {}, {}, {}, 0, {}, false
     local why                       -- what stood where the last block had no room: a 1 is the way of a train
 
     -- ---- one block ----
 
     local function Key(x, z, h) return (x + 8192) * 16777216 + (z + 8192) * 256 + h + 8 end
     local function Took(x, z) local c = x * 65536 + z if not columns[c] then columns[c] = true Take(x, z) end end
-    --- A block with its own metre at i, k, h; t: quarters it is turned (0: it looks out); lies: the number the game has for how it lies. loose: metres it keeps from buildings, for
-    --- what need not stand just there; it does not come on the lanes of a gate either. The game leaves out a block of which one metre is taken: so it is asked here, and false says that
+    --- A block with its own metre at i, k, h; t: quarters it is turned (0: it looks out); lies: the number the game has
+    -- for how it lies. loose: metres it keeps from buildings, for
+    --- what need not stand just there; it does not come on the lanes of a gate either. The game leaves out a block of
+    -- which one metre is taken: so it is asked here, and false says that
     --- something stands there.
     local function Block(name, size, s, y, i, k, h, t, lies, lit, loose)
         if not name then return false end
@@ -414,9 +436,11 @@ function Wall.Build(w, all, Set, Free, Take)
             xs[#xs + 1], zs[#zs + 1] = x, z
         end end
         local x, z = At(s, i + 0.5, k + 0.5)
-        local b = { name = name, x = floor(x), z = floor(z), y = y + h, yaw = (s.d * 90 + 180 + t * 90) % 360, turn = lies, lit = lit }
+        local b = { name = name, x = floor(x), z = floor(z), y = y + h, yaw = (s.d * 90 + 180 + t * 90) % 360, turn = lies,
+            lit = lit }
         if lies then
-            if flat or not pcall(w.block, w, b) then flat = true return false end          -- from Day8Core 0.7.259
+            -- a Day8Core from before 0.7.259 lays nothing down
+            if flat or not pcall(w.block, w, b) then flat = true return false end
         else w:block(b) end
         for q = 1, n do cells[keys[q]] = true end
         for q = 1, #xs do Took(xs[q], zs[q]) end
@@ -443,7 +467,8 @@ function Wall.Build(w, all, Set, Free, Take)
             return Block(Name(role, o.colour), size, s, y, i, k, h or 0, t, o.lies, o.lit, o.loose)
         end
         local function Miss(what) if why ~= 1 then missed[what] = (missed[what] or 0) + 1 end end
-        --- A vehicle with its middle at x, z that looks that way (radians), square to the world; false when it has no room. None of them takes more than 3 by 7 metres.
+        --- A vehicle with its middle at x, z that looks that way (radians), square to the world; false when it has no
+        -- room. None of them takes more than 3 by 7 metres.
         local function Car(what, x, z, way)
             local q = floor(way / (pi / 2) + 0.5) % 4
             local a, b = q % 2 == 1 and 3 or 1, q % 2 == 1 and 1 or 3
@@ -461,7 +486,8 @@ function Wall.Build(w, all, Set, Free, Take)
 
         -- ---- what stands along each side: containers, and what closes the gaps between them ----
 
-        -- a railway: nothing of the wall stands in the way of a train, and where one goes through it there is an opening of its own
+        -- a railway: nothing of the wall stands in the way of a train, and where one goes through it there is an
+        -- opening of its own
         local ok, rails = pcall(w.load, w, 'rails')
         rails = ok and type(rails) == 'table' and rails.lines or {}
         local x0, z0, x1, z1 = 1e9, 1e9, -1e9, -1e9
@@ -489,7 +515,8 @@ function Wall.Build(w, all, Set, Free, Take)
                     local i, k = dx * s.uz - dz * s.ux, dx * s.ux + dz * s.uz
                     if was and (was < 0) ~= (k < 0) then
                         local at = i0 + (i - i0) * was / (was - k)
-                        if at > 25 and at < s.long - 25 then lines[#lines + 1] = at end           -- nearer to a corner only what stands in its way is left out
+                        -- nearer to a corner only what stands in its way is left out
+                        if at > 25 and at < s.long - 25 then lines[#lines + 1] = at end
                     end
                     was, i0 = k, i
                 end
@@ -497,7 +524,9 @@ function Wall.Build(w, all, Set, Free, Take)
             table.sort(lines)
             for _, at in ipairs(lines) do
                 local last = s.all[#s.all]
-                if last and at - 4 < last.b + 18 then last.b = floor(at + 4.5) else s.all[#s.all + 1] = { what = 'rail', i = floor(at + 0.5), a = floor(at - 3.5), b = floor(at + 4.5), hand = 1 } end
+                if last and at - 4 < last.b + 18 then last.b = floor(at + 4.5) else
+                    s.all[#s.all + 1] = { what = 'rail', i = floor(at + 0.5), a = floor(at - 3.5), b = floor(at + 4.5),
+                        hand = 1 } end
             end
             for _, m in ipairs(s.marks) do
                 local gate, half, room = m.what == 'gate', W.opening or 4, true
@@ -508,7 +537,8 @@ function Wall.Build(w, all, Set, Free, Take)
                         room = false
                     end
                 end
-                if room then s.all[#s.all + 1] = { what = m.what, how = m.how, i = m.i, kind = m.kind, hand = m.hand or 1, a = gate and a or nil, b = gate and b or nil } end
+                if room then s.all[#s.all + 1] = { what = m.what, how = m.how, i = m.i, kind = m.kind, hand = m.hand or 1,
+                        a = gate and a or nil, b = gate and b or nil } end
             end
             table.sort(s.all, function(a, b) return a.i < b.i end)
         end
@@ -527,7 +557,8 @@ function Wall.Build(w, all, Set, Free, Take)
         end
         --- A container from a to b along a side: layer 0 on the ground, 1 on top of another; off: metres it stands further in.
         local function Box(s, layer, a, b, off, what, mark)
-            local c = { a = a, b = b, layer = layer, off = off, what = what, mark = mark, front = {}, back = {}, colour = Colour(s, a, b, layer) }
+            local c = { a = a, b = b, layer = layer, off = off, what = what, mark = mark, front = {}, back = {},
+                colour = Colour(s, a, b, layer) }
             local n = (b - a) / 3
             for q = 1, n do c.front[q], c.back[q] = 'side', 'side' end
             if random() < 0.35 then c.front[floor((n + 1) / 2)] = 'text' end
@@ -539,7 +570,8 @@ function Wall.Build(w, all, Set, Free, Take)
         --- So many times three metres of containers from a on, with some more on top of them.
         local function Run(s, a, n)
             local off = random() < (W.askew or 0) and (random() < 0.5 and -1 or 1) or 0
-            if s.straight[a] or s.straight[a + 3 * n] then off = 0 end          -- beside one that people go through: its ends and its ceiling have to fit
+            -- beside one that people go through: its ends and its ceiling have to fit
+            if s.straight[a] or s.straight[a + 3 * n] then off = 0 end
             local at = 0
             while at < n do
                 local c = min(n - at, 2 + floor(random() * 3))
@@ -564,7 +596,8 @@ function Wall.Build(w, all, Set, Free, Take)
             local R = b - a
             if R < 1 then return end
             if R == 1 then Gap(s, a, b, 'sliver') return end
-            local few = 2 * R % 3                           -- so many gaps of two metres at least, or the rest is no whole number of containers
+            -- so many gaps of two metres at least, or the rest is no whole number of containers
+            local few = 2 * R % 3
             local many = few + 3 * max(0, floor((R / (W.gap or 30) - few) / 3 + 0.5))
             while many > few and (R - 2 * many) / 3 < 2 * (many + 1) do many = many - 3 end
             local units, between = floor((R - 2 * many) / 3 + 0.5), {}
@@ -627,7 +660,8 @@ function Wall.Build(w, all, Set, Free, Take)
             local function Order(a, b) if a.layer ~= b.layer then return (a.layer or 0) < (b.layer or 0) end return a.a < b.a end
             table.sort(s.boxes, Order)
             table.sort(s.gaps, Order)
-            -- a warning on some of those with another on top of them: their middle stands with its face a metre further in then, so there is a metre before it to hang one in
+            -- a warning on some of those with another on top of them: their middle stands with its face a metre further
+            -- in then, so there is a metre before it to hang one in
             for _, c in ipairs(s.boxes) do
                 local mid = c.b - c.a >= 9 and c.layer == 0 and c.a + 3 * floor((c.b - c.a) / 6)
                 if mid and c.what ~= 'corner' and c.what ~= 'way' and not c.climb and not c.torn and random() < (W.signs or 0) then
@@ -639,7 +673,8 @@ function Wall.Build(w, all, Set, Free, Take)
         local function Above(s, c, a)
             for _, o in ipairs(s.boxes) do if o.layer == c.layer + 1 and o.off == c.off and o.a <= a and o.b >= a + 3 then return o end end
         end
-        --- What stands on the ground beside a gap, at its left and its right; and whether another gap begins right where it ends: then it has to be shut at both sides, or one walks from
+        --- What stands on the ground beside a gap, at its left and its right; and whether another gap begins right
+        -- where it ends: then it has to be shut at both sides, or one walks from
         --- the one into the other.
         local function Beside(s, g)
             local left, right, next
@@ -655,8 +690,8 @@ function Wall.Build(w, all, Set, Free, Take)
             return left or right, right or left, next
         end
 
-        -- ---- the walls of the containers: first all fronts and backs, then what closes the gaps, then their ends and their roofs, those on the ground first, as each leaves room
-        -- for the next ----
+        -- ---- the walls of the containers: first all fronts and backs, then what closes the gaps, then their ends and
+        -- their roofs, those on the ground first, as each leaves room for the next ----
 
         for _, s in ipairs(sides) do for _, c in ipairs(s.boxes) do
             local h, colour = 3 * c.layer, { colour = c.colour }
@@ -675,7 +710,8 @@ function Wall.Build(w, all, Set, Free, Take)
             local front, back = -2 + max(l.off, r.off), 2 + min(l.off, r.off)
             local function Niche(k)             -- what lies in it, at the open side
                 local what = floor(random() * 5)
-                if what == 0 then Put('tires', s, g.a, k) Put('tires', s, g.b - 1, k) elseif what == 1 then Put('body', s, g.a, k) elseif what == 2 then Put('bag', s, g.a, k) Put('bag', s, g.b - 1, k)
+                if what == 0 then Put('tires', s, g.a, k) Put('tires', s, g.b - 1, k) elseif what == 1 then
+                    Put('body', s, g.a, k) elseif what == 2 then Put('bag', s, g.a, k) Put('bag', s, g.b - 1, k)
                 elseif what == 3 then Put('loot', s, g.a, k) end
             end
             if g.what == 'patch' then
@@ -685,7 +721,8 @@ function Wall.Build(w, all, Set, Free, Take)
                 if which >= 0.4 then done = Put('patch', s, g.a, back, 0, 2) and done end
                 if not done then Miss('gap') end
                 if which < 0.4 then Niche(0) elseif which >= 0.7 then Niche(-1) end
-                if random() < 0.5 then if which < 0.7 then Put('patch', s, g.a, front, 3, 0) else Put('patch', s, g.a, back, 3, 2) end end         -- one more on top of it
+                -- one more on top of it
+                if random() < 0.5 then if which < 0.7 then Put('patch', s, g.a, front, 3, 0) else Put('patch', s, g.a, back, 3, 2) end end
             elseif g.what == 'sliver' then
                 if not Put('sliver', s, g.a, front, 0, 0) or not Put('sliver', s, g.a, back, 0, 2) then Miss('gap') end
             elseif g.what == 'board' then
@@ -708,7 +745,8 @@ function Wall.Build(w, all, Set, Free, Take)
             local h, colour, p, n = 3 * c.layer, { colour = c.colour }, s.boxes[q - 1], s.boxes[q + 1]
             if p and p.layer ~= c.layer then p = nil end
             if n and n.layer ~= c.layer then n = nil end
-            --- The end at one side of it: outside it if there is room, for that is how it looks best, else within (one on top without a roof has nothing to hold it but its own front).
+            --- The end at one side of it: outside it if there is room, for that is how it looks best, else within (one
+            -- on top without a roof has nothing to hold it but its own front).
             local function End(right, role)
                 local at, t = right and c.b or c.a - 1, right and 3 or 1
                 local function Out() return Put(role, s, at, -1 + c.off, h, t, colour) end
@@ -727,7 +765,8 @@ function Wall.Build(w, all, Set, Free, Take)
             for a = c.a, c.b - 3, 3 do
                 local above = Above(s, c, a)
                 if c.climb and (above or a == c.b - 3) then
-                    if not above then        -- the hatch over the ladder: plates in the upper edge of the container, held by its walls
+                    -- the hatch over the ladder: plates in the upper edge of the container, held by its walls
+                    if not above then
                         for i = a, a + 2 do for k = -1, 1 do if i ~= a + 1 or k ~= 1 then
                             if not Put('plate', s, i, k, h, 0, { lies = 4 }) and not flat then Put('plate', s, i, k, h + 1) end
                         end end end
@@ -743,7 +782,8 @@ function Wall.Build(w, all, Set, Free, Take)
 
         -- ---- the gates ----
 
-        --- The street that comes to a place of the wall: a function that gives the place so many metres in from the wall along it (below 0: outside), so many to the right as you come
+        --- The street that comes to a place of the wall: a function that gives the place so many metres in from the
+        -- wall along it (below 0: outside), so many to the right as you come
         --- in, and the way in there.
         local function Road(s, m)
             local x0, z0 = At(s, m.i, 0)
@@ -777,7 +817,8 @@ function Wall.Build(w, all, Set, Free, Take)
         local LOOSE, LIT = { loose = 0.3 }, { loose = 0.3, lit = true }
         local function Gate(s, m)
             local g, on = m.i, Road(s, m)
-            -- who drives has to go left and right before it, but four metres stay free all the way, and behind it as well: a truck gets through, and nobody was at work on the road there
+            -- who drives has to go left and right before it, but four metres stay free all the way, and behind it as
+            -- well: a truck gets through, and nobody was at work on the road there
             for q, k in ipairs{ -10, -20, -30 } do Put('concrete', s, q % 2 == 1 and m.a or m.b - 3, k, 0, 0, LOOSE) end
             for deep = -42, 46, 0.5 do for aside = -1.6, 1.6, 0.8 do
                 local x, z = on(deep, aside)
@@ -803,7 +844,8 @@ function Wall.Build(w, all, Set, Free, Take)
             local kind = Street.Kind(m.kind)
             local edge = max(9, floor(max(-kind.left, kind.right) + 0.5))
             for side = -1, 1, 2 do
-                local function I(from, wide) return side > 0 and g + from or g - from - wide end        -- from so many metres beside the middle of the lanes on
+                -- from so many metres beside the middle of the lanes on
+                local function I(from, wide) return side > 0 and g + from or g - from - wide end
                 Put('blinker', s, I(5, 3), -33, 0, 0, LOOSE)
                 for j = 5, edge - 1 do
                     if Put('cube', s, I(j, 1), -6, 0, 0, LOOSE) then
@@ -821,7 +863,8 @@ function Wall.Build(w, all, Set, Free, Take)
                 Put('body', s, I(11, 1), 8, 0, 0, LOOSE) Put('body', s, I(12, 1), 8, 0, 0, LOOSE)
                 Put(random() < 0.5 and 'bodies' or 'body', s, I(11, 1), 5, 0, 0, LOOSE)
             end
-            -- a tent of the medics at one side, with what they could not help; at the other an open container beside the generator
+            -- a tent of the medics at one side, with what they could not help; at the other an open container beside
+            -- the generator
             local side = m.hand or 1
             local function I(from, wide) return side > 0 and g + from or g - from - wide end
             if W.tent then
@@ -832,7 +875,8 @@ function Wall.Build(w, all, Set, Free, Take)
                 end end
                 if room then
                     for _, t in ipairs(W.tent) do if not Block(t[1], { t[6], t[7], t[8] }, s, y, i0 + t[2], k0 + t[4], t[3], t[5]) then Miss('tent') end end
-                    for _, t in ipairs{ { 'light', 6, 5, LIT }, { 'loot', 2, 2 }, { 'loot', 6, 2 }, { 'body', 2, 4 }, { 'body', 3, 4 } } do Put(t[1], s, i0 + t[2], k0 + t[3], 0, 0, t[4] or LOOSE) end
+                    for _, t in ipairs{ { 'light', 6, 5, LIT }, { 'loot', 2, 2 }, { 'loot', 6, 2 }, { 'body', 2, 4 },
+                        { 'body', 3, 4 } } do Put(t[1], s, i0 + t[2], k0 + t[3], 0, 0, t[4] or LOOSE) end
                 end
                 for i = i0, i0 + 8 do if random() < 0.75 then Put(random() < 0.2 and 'bodies' or 'body', s, i, -5, 0, 0, LOOSE) end end
             end
@@ -875,7 +919,8 @@ function Wall.Build(w, all, Set, Free, Take)
                 end
                 turn = -turn
             end
-            for _, i in ipairs{ -6, -4, 3, 5 } do if random() < 0.7 then Put(random() < 0.3 and 'bodies' or 'body', s, g + i, 4 + floor(random() * 3), 0, 0, LOOSE) end end
+            for _, i in ipairs{ -6, -4, 3, 5 } do if random() < 0.7 then
+                    Put(random() < 0.3 and 'bodies' or 'body', s, g + i, 4 + floor(random() * 3), 0, 0, LOOSE) end end
             Put('barrel', s, g + 7, 5, 0, 0, LOOSE)
             if open then        -- in the dark of the container
                 Put('body', s, g - 1, -1) Put('body', s, g, -1) Put('loot', s, g + 1, -1) Put('loot', s, g - 5, 1)
@@ -904,7 +949,8 @@ function Wall.Build(w, all, Set, Free, Take)
             elseif t.c.what ~= 'look' and wire < (W.wire or 0) + 0.2 then
                 local r = random()
                 if r < 0.3 then for i = 0, 2 do Put('bag', t.s, t.a + i, -1 + t.off, t.h, 0) end
-                elseif r < 0.5 then Put('tires', t.s, t.a + 1, t.off, t.h) elseif r < 0.6 then Put('loot', t.s, t.a + 1, t.off, t.h) elseif r < 0.7 then Put('seat', t.s, t.a, t.off, t.h, 2) end
+                elseif r < 0.5 then Put('tires', t.s, t.a + 1, t.off, t.h) elseif r < 0.6 then
+                Put('loot', t.s, t.a + 1, t.off, t.h) elseif r < 0.7 then Put('seat', t.s, t.a, t.off, t.h, 2) end
             end
         end
         for _, s in ipairs(sides) do for _, side in ipairs{ -1, 1 } do
@@ -928,7 +974,8 @@ function Wall.Build(w, all, Set, Free, Take)
                             Car('wreck', x, z, math.atan2(s.uz, -s.ux) + (random() < 0.5 and pi or 0))
                         elseif t[1]:sub(1, 1) == '*' then
                             local x, z = At(s, i + t[2] + 0.5, k + 0.5)
-                            if not cells[Key(floor(x), floor(z), 0)] and Free(x, z, 0.3, 0) and Set(t[1]:sub(2), x, z, floor(random() * 4) * pi / 2) then cells[Key(floor(x), floor(z), 0)] = true Took(floor(x), floor(z)) end
+                            if not cells[Key(floor(x), floor(z), 0)] and Free(x, z, 0.3, 0)
+                                and Set(t[1]:sub(2), x, z, floor(random() * 4) * pi / 2) then cells[Key(floor(x), floor(z), 0)] = true Took(floor(x), floor(z)) end
                         else Put(t[1], s, i + t[2], k, t[4] or 0, t[5] or 0, t[1] == 'light' and LIT or LOOSE) end
                     end end
                 end
@@ -944,15 +991,19 @@ function Wall.Build(w, all, Set, Free, Take)
             local b = {}
             local function Add(a, e, k, high, h, colour) local c = #b b[c + 1], b[c + 2], b[c + 3], b[c + 4], b[c + 5], b[c + 6] = a, e, k, h, high, Index(colour) end
             for _, c in ipairs(s.boxes) do Add(c.a, c.b, -1 + c.off, 3, 3 * c.layer, c.colour) end
-            for _, g in ipairs(s.gaps) do if g.what == 'patch' or g.what == 'board' or g.what == 'sliver' or g.what == 'notch' then Add(g.a, g.b, -1, 3, 0, 'other') end end
+            for _, g in ipairs(s.gaps) do if g.what == 'patch' or g.what == 'board' or g.what == 'sliver'
+                or g.what == 'notch' then Add(g.a, g.b, -1, 3, 0, 'other') end end
             for _, m in ipairs(s.all) do if m.over then Add(m.over[1], m.over[2], -1, 3, 6, m.over[3]) end end
             lines[n] = { x = s.x, z = s.z, d = s.d, long = s.long, boxes = b }
-            for _, m in ipairs(s.all) do if m.what ~= 'look' then for i = m.i - 12, m.i + 12, 2 do for _, k in ipairs{ -4, 4 } do local x, z = At(s, i + 0.5, k + 0.5) Took(floor(x), floor(z)) end end end end
+            for _, m in ipairs(s.all) do if m.what ~= 'look' then for i = m.i - 12, m.i + 12,
+                    2 do for _, k in ipairs{ -4, 4 } do local x, z = At(s, i + 0.5, k + 0.5) Took(floor(x),
+                                floor(z)) end end end end
         end
         w:save(number == 1 and 'wall' or 'wall' .. number, { version = 1, y = y, colours = names, lines = lines })
         local gates, shut, looks, high = 0, 0, 0, 0
         for _, s in ipairs(sides) do
-            for _, m in ipairs(s.all) do if m.what == 'gate' then gates = gates + 1 elseif m.what == 'shut' then shut = shut + 1 elseif m.what == 'look' then looks = looks + 1 end end
+            for _, m in ipairs(s.all) do if m.what == 'gate' then gates = gates + 1 elseif m.what == 'shut' then
+                    shut = shut + 1 elseif m.what == 'look' then looks = looks + 1 end end
             for _, c in ipairs(s.boxes) do if c.layer == 1 then high = high + c.b - c.a end end
             s.all, s.boxes, s.gaps, s.straight = nil, nil, nil, nil
         end

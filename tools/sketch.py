@@ -1,4 +1,5 @@
-# Sketch of our own default map (12 x 12 km). Pillow only. python3 sketch.py <out.jpg>
+# The layout of the map greatlake (12 x 12 km): water, mountains, towns, roads and railway as lists of points, drawn as a picture to look at.
+# Needs Pillow. python3 sketch.py <out.jpg>. land.py makes the real land out of the same lists.
 import math, random, sys, struct
 from multiprocessing import get_context
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -92,8 +93,8 @@ ROADS = [([(.20,.51),(.18,.40),(.19,.29),(.28,.215),(.40,.235),(.52,.255),(.64,.
 TOWNS = [('Hoofdstad', .49, .735, 110, .054), ('Havenstad', .52, .27, 34, .026), ('Weststad', .205, .52, 34, .026), ('Ooststad', .815, .47, 30, .025), ('Spoordorp', .355, .775, 16, .016), ('Rivierdorp', .785, .745, 16, .016), ('Bergdorp', .755, .245, 13, .014), ('Meerdorp', .30, .228, 14, .015),
          ('', .64, .165, 9, .011), ('', .715, .52, 9, .012), ('', .60, .795, 9, .012), ('', .385, .635, 8, .011), ('', .235, .635, 8, .010), ('', .255, .865, 7, .010), ('', .86, .72, 7, .010), ('', .12, .53, 6, .009), ('', .15, .18, 6, .009), ('', .7507, .1394, 6, .009), ('', .84, .61, 8, .011)]
 # places at the water: name, about where (snapped to the shore), 'isle' = no road
-SHORE = [('haven met kade en loodsen', .545, .335), ('jachthaven', .285, .525), ('badplaats met boulevard', .652, .552), ('vuurtoren', .607, .385), ('vissersdorp', .275, .425), ('camping aan het meer', .255, .625), ('zwemmeer', .815, .14), ('waterzuivering', .705, .725), ('veerhuis en aanlegsteiger', .53, .565), ('smokkelaarseiland', .598, .541, 1),
-         ('meerhotel', .692, .475), ('boothuizen', .385, .345), ('visstek met steigers', .815, .775), ('watermolen', .145, .31), ('gestrand vrachtschip', .60, .615), ('legerpost bij de rivier', .905, .672), ('berghut aan het bergmeer', .178, .212), ('hengelsportwinkel', .172, .50), ('scheepswerf', .335, .515), ('blokhutten met steiger', .43, .43)]
+SHORE = [('harbour with a quay and sheds', .545, .335), ('marina', .285, .525), ('seaside town with a promenade', .652, .552), ('lighthouse', .607, .385), ('fishing village', .275, .425), ('campsite at the lake', .255, .625), ('swimming lake', .815, .14), ('waterworks', .705, .725), ('ferry house and landing', .53, .565), ("smugglers' island", .598, .541, 1),
+         ('hotel at the lake', .692, .475), ('boathouses', .385, .345), ('fishing spot with jetties', .815, .775), ('water mill', .145, .31), ('stranded freighter', .60, .615), ('army post at the river', .905, .672), ('hut at the mountain lake', .178, .212), ('tackle shop', .172, .50), ('shipyard', .335, .515), ('log cabins with a jetty', .43, .43)]
 def shore(x, y):
     return min(((i / N, j / N) for j in range(int((y - .05) * N), int((y + .05) * N)) for i in range(int((x - .05) * N), int((x + .05) * N)) if .004 < rows[j][i][0] < .009 and rows[j][i][2] < .3), key=lambda q: math.hypot(q[0] - x, q[1] - y))
 import heapq
@@ -146,15 +147,15 @@ def font(z):
 def label(t, x, y, z=26, c=(255, 255, 255)): dr.text(P((x, y)), t, font=font(z), fill=c, anchor='mm', stroke_width=4, stroke_fill=(24, 24, 22))
 for name, x, y, n, r in TOWNS:
     if name: label(name, x, y - r - .012, 28 if n > 30 else 23); q = min(rail, key=lambda p: math.hypot(p[0] - x, p[1] - y)); dr.rectangle([q[0] * W - 9, q[1] * W - 9, q[0] * W + 9, q[1] * W + 9], fill=(214, 48, 38), outline=(255, 255, 255), width=3)
-label('dodelijke rand: hier komen de zombies vandaan', .5, .017, 25, (255, 190, 170)); label('wasteland', .5, .057, 25, (240, 214, 180))
-label('sneeuw alleen op de toppen', .35, .085, 22); label('het grote water', .43, .475, 27, (214, 238, 248)); label('straling neemt af', .085, .265, 20, (214, 240, 170)); label('straling neemt af', .92, .642, 20, (214, 240, 170))
+label('deadly rim: the dead come from here', .5, .017, 25, (255, 190, 170)); label('wasteland', .5, .057, 25, (240, 214, 180))
+label('snow only on the tops', .35, .085, 22); label('the great water', .43, .475, 27, (214, 238, 248)); label('less deadly further in', .085, .265, 20, (214, 240, 170)); label('less deadly further in', .92, .642, 20, (214, 240, 170))
 lx, ly = .075, .905; dr.rectangle([P((lx - .012, ly - .018)), P((lx + .29, ly + .062))], fill=(28, 28, 26), outline=(230, 224, 200), width=2)
-for n, (col, txt) in enumerate([((40, 74, 36), 'dicht bos'), ((98, 134, 64), 'licht bos'), ((158, 172, 96), 'open grasveld'), ((222, 205, 152), 'strand'), ((112, 104, 84), 'steile rotsrand'), ((38, 98, 128), 'diep water')]):
+for n, (col, txt) in enumerate([((40, 74, 36), 'dense wood'), ((98, 134, 64), 'open wood'), ((158, 172, 96), 'open grass'), ((222, 205, 152), 'beach'), ((112, 104, 84), 'rock face'), ((38, 98, 128), 'deep water')]):
     a, b = lx + (n // 3) * .145, ly + (n % 3) * .022; dr.rectangle([P((a, b - .006)), P((a + .018, b + .006))], fill=col, outline=(255, 255, 255)); dr.text(P((a + .024, b)), txt, font=font(20), fill=(245, 242, 230), anchor='lm')
 dr.line([P((.80, .965)), P((.80 + 2 / KM, .965))], fill=(255, 255, 255), width=6); label('2 km', .80 + 1 / KM, .95, 22)
 for n, (name, x, y, isle) in enumerate(PLACES):
     a, b = P((x, y)); dr.ellipse([a - 17, b - 17, a + 17, b + 17], fill=(20, 92, 150), outline=(255, 255, 255), width=3); dr.text((a, b), str(n + 1), font=font(19), fill=(255, 255, 255), anchor='mm')
-full = Image.new('RGB', (W, W + 250), (28, 28, 26)); full.paste(img, (0, 0)); img = full; dr = ImageDraw.Draw(img); dr.text((60, W + 32), 'Plekken aan het water', font=font(27), fill=(255, 255, 255), anchor='lm')
+full = Image.new('RGB', (W, W + 250), (28, 28, 26)); full.paste(img, (0, 0)); img = full; dr = ImageDraw.Draw(img); dr.text((60, W + 32), 'Places at the water', font=font(27), fill=(255, 255, 255), anchor='lm')
 for n, q in enumerate(PLACES):
     a, b = 76 + (n // 5) * 485, W + 78 + (n % 5) * 35; dr.ellipse([a - 15, b - 15, a + 15, b + 15], fill=(20, 92, 150), outline=(255, 255, 255), width=2); dr.text((a, b), str(n + 1), font=font(17), fill=(255, 255, 255), anchor='mm'); dr.text((a + 26, b), q[0], font=font(21), fill=(245, 242, 230), anchor='lm')
 img.save(OUT, quality=90); print('water %.0f%%' % (100 * sum(1 for r in rows for q in r if q[0] < 0) / N / N))
