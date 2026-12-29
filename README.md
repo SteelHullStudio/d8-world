@@ -96,6 +96,7 @@ Once, when the world is made. Measured on a server with an Intel i7-8700 (six co
 | `green-island` | 8192 | 2¼ minutes | 4 GB |
 | `heartland` | 8192 | 2½ minutes | 4.5 GB |
 | `heartland` | 10240 | 2½ minutes | 5.5 GB |
+| `green-island` | 10240 | 3½ minutes | 5.5 GB |
 | `greatlake`, with its railway | 12288 | 4¾ minutes | 8 GB |
 
 That is the memory of the server alone. Give it 12 GB for `greatlake`, or your system may stop it halfway.

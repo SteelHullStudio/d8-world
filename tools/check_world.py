@@ -6,7 +6,7 @@ Without a world it only counts how many buildings of the game fit each kind of p
 With --land <the folder land of d8-world> it also looks at the drawing: lone buildings that do not belong where they stand, and the places at the water.
 Extra buildings of a server are read when their folder is given with --more <folder>.
 """
-import glob, os, re, sys
+import glob, json, os, re, sys
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 
@@ -140,7 +140,11 @@ def main(a):
     if len(a) < 2: plots(all_); return 0
     placed = world(a[1], all_); tiles = [t for t in placed if t[0].startswith('rwg_tile_')]; at = {}
     for n, p, x, y, z, w, d, r in tiles: at[x // 150, z // 150] = (n, x, z)
+    own, kept = [], os.path.join(a[1], 'day8_tiles.json')          # squares with streets of our own: Day8Core keeps them beside the world
+    if os.path.exists(kept): own = [(t['x'], t['z'], t['district'].replace('forest_', '')) for t in json.load(open(kept, encoding='utf-8'))['tiles']]
     def tile(x, z):
+        for tx, tz, d in own:
+            if tx <= x < tx + 150 and tz <= z < tz + 150: return d
         for n, tx, tz in (at.get((x // 150 + i, z // 150 + j), (None, 0, 0)) for i in (0, -1) for j in (0, -1)):
             if n and tx <= x < tx + 150 and tz <= z < tz + 150: return district(n)
         return None
@@ -151,7 +155,7 @@ def main(a):
     real = [(n, p, x + w // 2, z + d // 2, tile(x + w // 2, z + d // 2)) for n, p, x, y, z, w, d, r in placed if p and p.counts]
     count = Counter(r[0] for r in real); where = defaultdict(list)
     for r in real: where[r[0]].append(r)
-    print(f'{len(placed)} placed, {len(tiles)} street tiles, {len(real)} buildings, {len(count)} different; unknown: {sorted({t[0] for t in placed if not t[1]})[:8]}')
+    print(f'{len(placed)} placed, {len(tiles) + len(own)} squares of towns, {len(real)} buildings, {len(count)} different; unknown: {sorted({t[0] for t in placed if not t[1]})[:8]}')
     print('in:', dict(Counter(r[4] or 'wild' for r in real).most_common()))
     # a double is only allowed when no building that fits the same plot stayed unused
     bad = 0; lines = []
