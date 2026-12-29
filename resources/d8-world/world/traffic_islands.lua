@@ -7,7 +7,8 @@
 local C = {
     Enabled = true,
     Hill = true,            -- false: no mounds, all of it on level ground
-    -- What a word below stands for: one of these by chance, or a list for each biome.
+    -- What a word below stands for: one of these by chance, or a list for each biome. Of trees only one whose crown
+    -- stays off the lanes round it (shared/sizes.lua); when none of them does, nothing stands there.
     Words = {
         big = { forest = { 'treeOakLrg01', 'treeOakMed02' }, desert = { 'treeCactus01' }, snow = { 'treeWinterPine28m' },
             burnt_forest = { 'treeMountainPineDry21m' }, wasteland = { 'treeBurntMaple02' } },
@@ -134,14 +135,15 @@ function RoundPlan(places, seed)
     return out
 end
 
---- The blocks of a piece in the metre x, z: { name, x, z, yaw, up }. pick(list) chooses one, by biome where the list has them.
+--- The blocks of a piece in the metre x, z: { name, x, z, yaw, up }. pick(list, far) chooses one, by biome where the
+-- list has them; far: metres from the middle.
 function RoundBlocks(piece, x, z, turn, pick)
     local out = {}
     for _, b in ipairs(piece) do
         local dx, dz = b[2], b[3]
         for _ = 1, turn do dx, dz = dz, -dx end
         local word = C.Words[b[1]]
-        local name = word and pick(word) or not word and b[1]
+        local name = word and pick(word, sqrt(dx * dx + dz * dz)) or not word and b[1]
         if name then out[#out + 1] = { name, x + dx, z + dz, (b[4] or 0) + turn * 90, b[5] or 0 } end
     end
     return out
@@ -185,9 +187,12 @@ AddWorldStep('ground', function(w)
         -- no wild tree through it; the grass may grow
         if w.clear then w:clear{ line = { x - at.room, top, z, x + at.room, top, z }, width = 0, beside = at.room } end
         local biome = w:biome(x, z) or 'forest'
-        local function pick(list)
+        local function pick(list, far)
             if list[1] == nil then list = list[biome] or list.forest or {} end
-            return list[floor(random() * #list) + 1]
+            local fit = {}
+            -- its middle lies up to 0.7 m from that of the roundabout: it stands at whole metres
+            for _, name in ipairs(list) do if Sizes.Fits(name, at.room - far - 0.7, 99) then fit[#fit + 1] = name end end
+            return fit[floor(random() * #fit) + 1]
         end
         for _, b in ipairs(RoundBlocks(piece, x, z, p[2], pick)) do
             if Own.Block(w, { name = b[1], x = b[2], z = b[3], yaw = b[4], up = b[5], lit = piece.lit and true or nil }, 'Rounds') then

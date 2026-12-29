@@ -85,6 +85,8 @@ RegisterRoadKind = nil
 local loud = print
 local lines = {}
 print = function(t) lines[#lines + 1] = tostring(t) end
+dofile(folder .. '/shared/sizes.lua')
+dofile(folder .. '/shared/streets.lua')
 dofile(folder .. '/world/land.lua')
 local w = setmetatable({ size = 6144 }, { __index = function(_, k) return function(_, o) if k == 'land' then asked = o end return nil end end })
 steps.land(w)
@@ -105,7 +107,7 @@ for _, old in ipairs({ false, true }) do
     local ok, why = pcall(dofile, folder .. '/world/land.lua')
     print = loud
     for _, l in ipairs(lines) do if l:find('drawing.banks of the map is not used', 1, true) then told = told + 1 end end
-    if old then check(ok and kinds.village and kinds.village.climb == 0.08 and kinds.village.rough == nil and not kinds.highway and BankCover == nil and told == 1, 'banks that cannot be: straight slopes, told once ' .. tostring(why))
+    if old then check(ok and kinds.village and kinds.village.climb == 0.08 and kinds.village.rough == nil and kinds.highway.banks == nil and kinds.highway.beside == 7 and BankCover == nil and told == 1, 'banks that cannot be: straight slopes, told once ' .. tostring(why))
     else check(ok and kinds.highway.rough == 0.4 and kinds.provincial.rough == 0.4 and kinds.village.rough == 0.3 and kinds.highway.banks.stones and BankCover and told == 0, 'greatlake: its roads have banks like land ' .. tostring(why)) end
 end
 print(bad == 0 and 'ALL PASSED' or bad .. ' FAILED')

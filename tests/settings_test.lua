@@ -55,7 +55,7 @@ local function Capital()
     return town
 end
 
-local FILES = { 'shared/own', 'shared/buildings', 'shared/city', 'shared/options', 'shared/pause', 'shared/roadside', 'shared/signs', 'shared/streets', 'shared/strips', 'shared/wear',
+local FILES = { 'shared/own', 'shared/buildings', 'shared/city', 'shared/options', 'shared/pause', 'shared/roadside', 'shared/signs', 'shared/sizes', 'shared/streets', 'shared/strips', 'shared/wear',
     'presets/example', 'presets/greatlake', 'presets/green-island', 'presets/heartland', 'presets/vanilla' }
 local WORLD = { 'world/start', 'world/city', 'world/ends', 'world/furniture', 'world/roadworks', 'world/streets', 'world/traffic_islands', 'world/wall', 'world/wrecks' }
 local SERVER = { 'server/bridges', 'server/danger', 'server/edge', 'server/ground', 'server/rim', 'server/roads', 'server/streets', 'server/wall' }

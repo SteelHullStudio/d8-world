@@ -1045,6 +1045,10 @@ AddWorldStep('ground', function(w)
         end end
         if from ~= k.left then Clear(Street.Places(l, first, last, (k.left + k.right) / 2, st.y), 0,
                 (k.right - k.left) / 2 + 2) end
+        -- and no crown of the wild over what people drive on
+        local a, b = k.lanes[1], k.lanes[2]
+        if k.low then a, b = -k.side[-1].inner, k.side[1].inner end
+        Clear(Street.Places(l, first, last, (a + b) / 2, st.y), 0, (b - a) / 2 + rules.wild)
         -- the same height all along it, but for a way in and the end of a street without kerbs
         local e1, e2 = st.first or {}, st.last or {}
         local function high(s) return Street.Height(st, s, lower) end

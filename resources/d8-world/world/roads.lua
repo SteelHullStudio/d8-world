@@ -15,6 +15,9 @@ local LEAVE = 290           -- a slip road leaves the highway so far from the br
 -- where a guard rail stands, from the middle
 local RAIL = { highway = 13.9, provincial = 8.9, village = 6.6, main = 8.5, lane = 8.5, slip = 3.8 }
 local LANE, TAPER = 150, 40 -- the extra lane before that, and how long it takes to get its width
+-- metres from the lanes without wild trees, so no crown hangs in the road (shared/streets.lua: wild); half: from the
+-- middle of a road to where its lanes end
+local WILD, HALF = Street.Rules().wild, { highway = 10, provincial = 5.5, village = 6, main = 3.3, lane = 3.3, slip = 2.5 }
 local BESIDE = 11.75        -- the middle of the extra lane, from the middle of the highway
 local STEEP = 9             -- a junction lies at most so much higher or lower than the bridge
 local MIDDLE = { provincial = 2.5 }     -- the middle of the lanes, metres to the right of the line of a road
@@ -488,12 +491,36 @@ AddWorldStep('ground', function(w)
     -- game (RegisterRoadKind)
     if w.clear then
         local bare = { slip = 8, main = 17.4, lane = 17.4, ring = 11.4, cycle = 3.4, square = 20.6, patch = 12.4, ['end'] = 6 }
+        local out = { slip = max(2, WILD - 1.5), ring = 9, square = max(2, WILD - 1.3) }
+        --- Where the land beside a road lies lower the oldest oaks down there would hang in it: their crown begins 6
+        -- metres up and reaches 22. There they stay as far away as that.
+        local function deep(r)
+            local half = HALF[r.kind]
+            for side = -1, 1, 2 do
+                local run = {}
+                for m = 0, half and ceil(r.length / 16) or -1 do
+                    local px, py, pz, h = on(r, min(r.length, m * 16))
+                    local c, s, low = cos(h) * side, sin(h) * side, false
+                    for off = half + 10, half + 22, 6 do low = low or py - w:height(px + c * off, pz - s * off) > 1.4 end
+                    if low then push(run, px + c * (half + 12), py, pz - s * (half + 12)) end
+                    if run[1] and (not low or m * 16 >= r.length) then
+                        if not run[4] then push(run, run[1] + sin(h), run[2], run[3] + cos(h)) end
+                        w:clear{ line = run, width = 0, beside = 11.5 }
+                        run = {}
+                    end
+                end
+            end
+        end
+        if WILD > 0 then
+            for _, list in ipairs{ highways, others } do for _, r in ipairs(list) do deep(r) end end
+            for _, l in ipairs(lines) do if HALF[l.kind] then local r = measured(l.line) r.kind = l.kind deep(r) end end
+        end
         for _, r in ipairs(lines) do
             if r.kind == 'patch' then -- with the pavement round its corners
                 local l = r.line
                 local dx, dz = l[4] - l[1], l[6] - l[3]
                 w:clear{ line = { l[1] - dx, l[2], l[3] - dz, l[4] + dx, l[5], l[6] + dz }, width = 22, beside = 4 }
-            elseif bare[r.kind] then w:clear{ line = r.line, width = bare[r.kind], beside = r.kind == 'ring' and 9 or 6 } end
+            elseif bare[r.kind] then w:clear{ line = r.line, width = bare[r.kind], beside = out[r.kind] or 6 } end
         end
         for _, r in ipairs(highways) do for _, e in ipairs(r.exits or {}) do
                 w:clear{ line = lane(r, e, -8, LANE, 14.5), width = 6, beside = 6 } end end

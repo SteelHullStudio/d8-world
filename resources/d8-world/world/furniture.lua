@@ -5,8 +5,9 @@
 local P = WorldSettings(function() end)     -- world/land.lua says what is wrong with them
 if P.streets ~= 'own' then return end
 
-local sin, cos, sqrt, abs, floor, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.max, math.min, math.pi
+local sin, cos, sqrt, abs, floor, ceil, max, min, pi = math.sin, math.cos, math.sqrt, math.abs, math.floor, math.ceil, math.max, math.min, math.pi
 local DEG = 180 / pi
+local PARKED = { exact = true }
 
 local function Random(seed)
     local n = floor(abs(seed)) % 2147483646 + 1
@@ -104,27 +105,163 @@ AddWorldStep('ground', function(w)
         end end
         return false
     end
-    local shares = {}       -- of each list: name, how often, name, how often, and sum
-    local function Pick(list, x, z)
-        if list[1] == nil then list = list[w:biome(x, z) or 'forest'] or list.forest or {} end
+
+    -- ---- room for the crown of a tree ----
+
+    --- How much wider the lanes of a street are s metres along it: over the last sixteen metres in front of a
+    -- roundabout (shared/strips.lua).
+    local function Wider(st, s, side)
+        for q = 1, 2 do
+            local e = (q == 1 and st.first or q == 2 and st.last) or nil
+            local t = q == 1 and s or st.line.length - s
+            if e and (e.swell or 0) > 0 and t < e.trim + 16 then
+                return (abs(e.x[side]) - st.k.side[side].low) * min(1, (e.trim + 16 - t) / 12) end
+        end
+        return 0
+    end
+    -- what a kind of street has beside each other: { from, to, true for what people drive on }
+    local beds = {}
+    local function Beds(k)
+        if not beds[k] then
+            local list = {}
+            for _, p in ipairs(k) do
+                local drive = p[1] == 'lane' or p[1] == 'brick' or p[1] == 'apron' or p[1] == 'cycle' and p.low or false
+                if p[1] ~= 'trees' and p[1] ~= 'verge' then
+                    local last = list[#list]
+                    if last and last[3] == drive and abs(last[2] - p[2]) < 0.01 then last[2] = p[3] else list[#list + 1] = { p[2], p[3], drive } end
+                end
+            end
+            beds[k] = list
+        end
+        return beds[k]
+    end
+    -- and what is wider than its street, by squares of 16 metres: the bricks where one ends, and the round corners
+    -- where one comes out on another
+    local more = {}
+    for _, st in ipairs(all) do for _, e in ipairs{ st.first or false, st.last or false } do
+        if e then
+            local list = {}
+            if e.yard then
+                local x, z, h = Street.Beyond(st, e, 0, 0)
+                list[1] = { x = x, z = z, s = sin(h), c = cos(h), ring = Street.End(e).circle, drive = Street.End(e).drive,
+                    deep = Street.Deep(e), far = max(10, Street.Deep(e)) }
+            end
+            for q = -1, 1, 2 do local c = e.corner and e.corner[q] if c then list[#list + 1] = { x = c.x, z = c.z, far = c.r, corner = c } end end
+            for _, t in ipairs(list) do
+                for cx = floor((t.x - t.far) / 16), floor((t.x + t.far) / 16) do for cz = floor((t.z - t.far) / 16), floor((t.z + t.far) / 16) do
+                    local k = cx * 65536 + cz
+                    more[k] = more[k] or {}
+                    table.insert(more[k], t)
+                end end
+            end
+        end
+    end end
+    --- How far such a place is from the bricks or the asphalt there.
+    local function Off(t, x, z)
+        local dx, dz, c = x - t.x, z - t.z, t.corner
+        if c then       -- the kerb goes round its middle, from the one street to the other
+            local d = sqrt(dx * dx + dz * dz)
+            if dx * (c.ax - c.x) + dz * (c.az - c.z) < 0 or dx * (c.bx - c.x) + dz * (c.bz - c.z) < 0 then return 99 end
+            return max(0, c.r - d)
+        end
+        local along, aside = dx * t.s + dz * t.c, dx * t.c - dz * t.s
+        if t.ring then
+            local d = sqrt((along - t.ring[1] + 0.5) ^ 2 + aside * aside)
+            return d < t.ring[2] and t.ring[2] - d or max(0, d - t.ring[1])
+        end
+        local a, b = max(0, -along, along - 5), max(0, abs(aside) - 5)
+        local d = sqrt(a * a + b * b)
+        if t.drive and t.deep > 5 then a, b = max(0, -along, along - t.deep), max(0, abs(aside) - t.drive[1] / 2) d = min(d, sqrt(a * a + b * b)) end
+        return d
+    end
+    --- Metres from a place to the nearest lane, and to the nearest cycle path, pavement or place to park; most: further
+    -- away than that is all the same.
+    local function Room(x, z, most)
+        most = most + 0.2
+        local lane, path, r = most, most, most + 11
+        for cx = floor((x - r) / 16), floor((x + r) / 16) do for cz = floor((z - r) / 16), floor((z + r) / 16) do
+            local c = ways[cx * 65536 + cz]
+            for n = 1, c and c.n or 0, 2 do
+                local st, list = c[n], c[n + 1]
+                local l, k, bed = st.line, st.k, Beds(st.k)
+                for q = 1, list.n do
+                    local i = list[q]
+                    local dx, dz, cos, sin = x - l.x[i], z - l.z[i], l.c[i], l.d[i]
+                    local past, aside = max(0, abs(dx * sin + dz * cos) - 1.1), dx * cos - dz * sin
+                    if past < most and aside > k.left - most and aside < k.right + most then
+                        local wide = Wider(st, l.s[i], aside < 0 and -1 or 1)
+                        for b = 1, #bed do
+                            local p = bed[b]
+                            local off = max(0, p[1] - aside, aside - p[2])
+                            if p[3] then off = max(0, off - wide) end
+                            if past > 0 then off = sqrt(off * off + past * past) end
+                            if p[3] then lane = min(lane, off) else path = min(path, off) end
+                        end
+                    end
+                end
+            end
+        end end
+        for cx = floor((x - most) / 16), floor((x + most) / 16) do for cz = floor((z - most) / 16), floor((z + most) / 16) do
+            for _, t in ipairs(more[cx * 65536 + cz] or {}) do lane = min(lane, Off(t, x, z)) end
+        end end
+        return lane, path
+    end
+
+    local shares = {}       -- of each list: name, how often, name, how often, sum, and how far its widest tree reaches
+    local function Share(list)
         local share = shares[list]
         if not share then
-            share = { sum = 0, n = 2 * #list }
+            share = { sum = 0, n = 2 * #list, tree = 0 }
             for i, b in ipairs(list) do
-                local often = type(b) == 'table' and b[2] or 1
-                share[2 * i - 1] = type(b) == 'table' and b[1] or b share[2 * i] = often share.sum = share.sum + often
+                local often, name = type(b) == 'table' and b[2] or 1, type(b) == 'table' and b[1] or b
+                share[2 * i - 1] = name share[2 * i] = often share.sum = share.sum + often
+                share.tree = max(share.tree, Sizes.Tree(name) or 0)
             end
             shares[list] = share
         end
-        local r = random() * share.sum
-        for i = 1, share.n, 2 do r = r - share[i + 1] if r <= 0 then return share[i] end end
+        return share
     end
-    --- One thing with its middle in the metre (x, z); it looks that way (radians). False when there is no such thing.
-    local function Set(what, x, z, way)
+    --- One of a list. Of its trees only one whose crown has room there: nothing of it hangs over a lane, and hardly
+    -- anything over a cycle path or a pavement (shared/sizes.lua). near: metres to those, where they are known.
+    local function Pick(list, x, z, near)
+        if list[1] == nil then list = list[w:biome(x, z) or 'forest'] or list.forest or {} end
+        local share = Share(list)
+        local sum, lane, path = share.sum, 99, 99
+        if share.tree > 0 then
+            lane, path = Room(x, z, share.tree)
+            lane, path, sum = lane - 0.1, near or path, 0        -- a little to spare: a street is measured every two metres
+            for i = 1, share.n, 2 do if Sizes.Fits(share[i], lane, path) then sum = sum + share[i + 1] end end
+        end
+        local r = random() * sum
+        for i = 1, sum > 0 and share.n or 0, 2 do
+            if share.tree == 0 or Sizes.Fits(share[i], lane, path) then r = r - share[i + 1] if r <= 0 then return share[i] end end
+        end
+    end
+    --- Is it a thing that grows: are there trees among its blocks?
+    local grown = {}
+    local function Grows(what)
+        if what and grown[what] == nil then
+            local list = (things[what] or {}).blocks or {}
+            grown[what] = false
+            for _, l in pairs(list[1] ~= nil and { list } or list) do if type(l) == 'table' and Share(l).tree > 0 then grown[what] = true end end
+        end
+        return what and grown[what] or false
+    end
+    --- One thing with its middle in the metre (x, z); it looks that way (radians). False when there is no such thing, or
+    -- no room for it. o: name = the block, when that is known already; exact = its real middle comes there, not that of
+    -- its metre; near: see Pick.
+    local function Set(what, x, z, way, o)
         local t = things[what]
-        local name = t and Pick(t.blocks, x, z)
+        local name = t and (o and o.name or Pick(t.blocks, x, z, o and o.near))
         if not name then return false end
         local yaw = way * DEG - (t.front or 0)
+        if o and o.exact then
+            local dx, dz = Sizes.Middle(name, yaw)
+            x, z = floor(x - dx) + 0.5, floor(z - dz) + 0.5
+            -- nothing else stands under it
+            local a1, a2, l1, l2 = Sizes.Across(name, yaw, 0)
+            for i = 0, ceil(a2 - a1) do for k = 0, ceil(l2 - l1) do Take(floor(x + min(a2, a1 + i)), floor(z + min(l2, l1 + k))) end end
+        end
         if t.wide then      -- the game counts a block of two from its second metre, one of three from its middle
             local a = floor(yaw / 90 + 0.5) * 90 / DEG
             Take(floor(x), floor(z))
@@ -143,17 +280,52 @@ AddWorldStep('ground', function(w)
         return true
     end
     --- A thing beside the line of a street, about s metres along it, with its middle from a to b metres to the right:
-    -- the first metre that fits, at most `room` metres on.
+    -- the first metre that fits, at most `room` metres on. In a wide strip also the metres beside its middle.
     local function Beside(st, what, s, a, b, way, room, r, apart)
         for k = 0, 2 * room do
             local at = s + (k % 2 == 0 and k / 2 or -(k + 1) / 2)
             if at > 0 and at < st.line.length then
                 local x, z, h = Street.At(st.line, at)
                 local c, d = cos(h), sin(h)
-                local bx, bz = floor(x + c * (a + b) / 2) + 0.5, floor(z - d * (a + b) / 2) + 0.5
-                local off = (bx - x) * c - (bz - z) * d       -- where the middle of that metre lies, seen from the line
-                if off >= a and off <= b and Free(bx, bz, r, apart) and not OnWay(bx, bz, st) then
-                    return Set(what, bx, bz, h + way) end
+                for q = 0, b - a > 1.2 and 2 or 0 do
+                    local aside = (a + b) / 2 + (q == 2 and -1 or q)
+                    local bx, bz = floor(x + c * aside) + 0.5, floor(z - d * aside) + 0.5
+                    local off = (bx - x) * c - (bz - z) * d       -- where the middle of that metre lies, seen from the line
+                    if off >= a and off <= b and Free(bx, bz, r, apart) and not OnWay(bx, bz, st)
+                        and Set(what, bx, bz, h + way) then return true end
+                end
+            end
+        end
+        return false
+    end
+    --- A car that went off the road there: beside the lanes, so they stay free, whichever way it stands. A block turns a
+    -- quarter at a time, and its middle is not that of its metre: all of that is counted (shared/sizes.lua).
+    local function Stray(st, what, s, side)
+        local t, l, own = things[what], st.line, st.k.side[side]
+        for n = 0, 9 do
+            local at = s + (n % 2 == 0 and n or -(n + 1)) * 0.8
+            if at > 5 and at < l.length - 5 then
+                local x, z, h = Street.At(l, at)
+                local name, way = Pick(t.blocks, x, z), h + (random() < 0.5 and 0 or pi)
+                local yaw, c, d = way * DEG - (t.front or 0), cos(h), sin(h)
+                local a1, a2 = Sizes.Across(name or '', yaw, h)
+                local near, wide = side > 0 and a1 or -a2, a2 - a1          -- from the middle of its metre to its near side
+                for k = 0, name and 3 or -1 do
+                    local aside = side * (own.lanes - near + 0.1 + k * 0.4)
+                    local bx, bz = floor(x + c * aside) + 0.5, floor(z - d * aside) + 0.5
+                    local first = side * ((bx - x) * c - (bz - z) * d) + near          -- metres from the line to its near side
+                    if first >= own.lanes + 0.05 and first + wide <= own.far + 1 then
+                        local free = true
+                        local w1, w2, l1, l2 = Sizes.Across(name, yaw, 0)
+                        for i = 0, ceil(w2 - w1) do for q = 0, ceil(l2 - l1) do
+                            free = free and Free(bx + min(w2, w1 + i), bz + min(l2, l1 + q), 0.4, 0.6)
+                        end end
+                        if free and not OnWay(bx, bz, st) then
+                            local dx, dz = Sizes.Middle(name, yaw)
+                            return Set(what, bx + dx, bz + dz, way, { name = name, exact = true })
+                        end
+                    end
+                end
             end
         end
         return false
@@ -171,6 +343,11 @@ AddWorldStep('ground', function(w)
     for i, st in ipairs(all) do
         local k, l, e1, e2 = st.k, st.line, st.first or {}, st.last or {}
         local from, to = (e1.start or 0) + 1.5, l.length - (e2.start or 0) - 1.5
+        --- Are people at work there: half of the street is shut, so nobody parks at the other side.
+        local function Dug(s)
+            for _, o in ipairs(Roadworks and Roadworks.streets or {}) do if o.street == i and s > o.from - 8 and s < o.to + 8 then return true end end
+            return false
+        end
         --- No street comes out at that side (0: at both) within r metres.
         local function Clear(s, side, r)
             if s < from + r - 1.5 or s > to - r + 1.5 then return false end
@@ -180,30 +357,25 @@ AddWorldStep('ground', function(w)
             end
             return true
         end
-        --- How much wider the lanes are at that place: over the last sixteen metres in front of a roundabout (shared/strips.lua).
-        local function Wider(s, side)
-            for q = 1, 2 do
-                local e = q == 1 and e1 or e2
-                local t = q == 1 and s or l.length - s
-                if (e.swell or 0) > 0 and t < e.trim + 16 then return (abs(e.x[side]) - k.side[side].low) * min(1,
-                        (e.trim + 16 - t) / 12) end
-            end
-            return 0
-        end
-        -- where across it, for each side, s metres along it: from and to, metres to the right of the line
-        local function Where(at, side, s)
+        -- where across it, for each side, s metres along it: from and to, metres to the right of the line. what: what
+        -- comes there; a tree may stand anywhere in the strip where its crown has room
+        local function Where(at, side, s, what)
             local own = k.side[side]
             local out, pave, trees = side > 0 and k.right or -k.left, own.pavement, own.trees
-            if at == 'back' or at == 'kerb' and not pave then return out + 0.55, out + 1.35 end
+            if at == 'back' or at == 'kerb' and not pave then return out + 0.55, out + (Grows(what) and 2.35 or 1.35) end
             if at == 'kerb' then return pave[1] + 0.45, pave[1] + 1.05 end
             if at == 'trees' then
                 if not trees then return end
-                local more = Wider(s, side)
+                local more = Wider(st, s, side)
                 -- in the middle of the grass that is left
                 local middle, room = (trees[1] + more + trees[2]) / 2, more > 0.1 and 0.25 or 0.45
+                if Grows(what) then room = max(room, (trees[2] - trees[1] - more) / 2 - 0.4) end
                 return middle - room, middle + room
             end
-            if at == 'gutter' then return own.inner - 0.8, own.inner - 0.2 end
+            if at == 'gutter' then      -- behind the kerb: on the lanes it would stop a car
+                local from = own.parking and pave and pave[1] or own.inner
+                return from + 0.7, from + 1.4
+            end
             if at == 'lane' then return own.inner / 2 - 0.5, own.inner / 2 + 0.7 end
         end
         for _, a in ipairs(rules.kinds[st.kind].along or {}) do
@@ -223,13 +395,13 @@ AddWorldStep('ground', function(w)
                             local s = bay[1] + (q - 0.5) * long
                             if random() < (a.share or 0.2) then
                                 local x, z, h = Street.At(l, s)
-                                -- a block stands square to the world, or half a quarter turned
+                                -- a block stands square to the world
                                 local askew = abs((h * DEG + 45) % 90 - 45)
-                                if askew < 9 or askew > 36 then
+                                if askew < 9 and not Dug(s) then
                                     local m = (p[1] + p[2]) / 2 * side
                                     local bx, bz = x + cos(h) * m, z - sin(h) * m
                                     if Free(bx, bz, 1.2, square and 1 or 2) then
-                                        Set(what, bx, bz, h + (square and pi / 2 or 0) + (random() < 0.8 and 0 or pi)) end
+                                        Set(what, bx, bz, h + (square and pi / 2 or 0) + (random() < 0.8 and 0 or pi), PARKED) end
                                 end
                             end
                         end
@@ -244,7 +416,7 @@ AddWorldStep('ground', function(w)
                             local x, z, h = Street.At(l, s)
                             local m = (p[1] + p[2]) / 2 * side
                             local bx, bz = floor(x + cos(h) * m) + 0.5, floor(z - sin(h) * m) + 0.5
-                            if Free(bx, bz, 0.8, 1) then Set(what, bx, bz, h) end
+                            if Free(bx, bz, 0.8, 1) then Set(what, bx, bz, h, { near = room / 2 }) end
                         end
                     end
                 end
@@ -261,7 +433,7 @@ AddWorldStep('ground', function(w)
                             local n = max(1, floor((o.at - m.at + (q == #list and l.length or 0)) / a.between))
                             for k = 1, long > 3 and n or 0 do
                                 local s = (first + long * (n == 1 and 0.5 or (k - 1) / (n - 1) * 0.8 + 0.1)) % l.length
-                                local c, d = Where(at, side, s)
+                                local c, d = Where(at, side, s, what)
                                 if c then Beside(st, what, s, side < 0 and -d or c, side < 0 and -c or d, -side * pi / 2, 2, 0.8,
                                         1.6) end
                             end
@@ -274,16 +446,19 @@ AddWorldStep('ground', function(w)
                         local s, turn = from + random(0.15, 0.85) * min(a.every, to - from), a.turns
                             and (random() < 0.5 and 1 or -1) or side
                         while s < to do
-                            if Where(at, turn, s) then
+                            if a.share and random() >= a.share then -- a gap
+                            elseif at == 'aside' then
+                                if Clear(s, turn, 6) then Stray(st, what, s, turn) end
+                            elseif Where(at, turn, s, what) then
                                 local lane, r = at == 'lane', at == 'lane' and 9 or at == 'gutter' and 1.5 or 2.5
                                 -- a lamp moves on until there is room, for something else there is another place further on
                                 for more = 0, a.turns and 10 or 0, 2 do
                                     local at = s + more
                                     if Clear(at, lane and 0 or turn, r) then
-                                        local c, d = Where(a.at, turn, at)
+                                        local c, d = Where(a.at, turn, at, what)
                                         if turn < 0 then c, d = -d, -c end
-                                        local way = lane and (turn > 0 and 0 or pi) + random(-0.5, 0.5) or at == 'gutter'
-                                            and random(0, 6.28) or -turn * pi / 2
+                                        local way = lane and (turn > 0 and 0 or pi) + random(-0.5, 0.5)
+                                            or (a.at == 'gutter' or Grows(what)) and random(0, 6.28) or -turn * pi / 2
                                         if Beside(st, what, at, c, d, way, 2, lane and 3 or 0.8, lane and 4 or 1.6) then break end
                                     end
                                 end
@@ -319,8 +494,8 @@ AddWorldStep('ground', function(w)
                     local a, b = x + sin(h) * t[2] + cos(h) * t[3] * hand, z + cos(h) * t[2] - sin(h) * t[3] * hand
                     local long = (things[t[1]] or {}).long
                     local askew = abs((h * DEG + 45) % 90 - 45)
-                    if Free(a, b, long and 1.2 or 0.6, 0) and not OnWay(a, b, st)
-                        and (not long or askew < 9 or askew > 36) then Set(t[1], a, b, h + pi + (t[4] or 0) / DEG * hand) end
+                    if Free(a, b, long and 1.2 or 0.6, 0) and not OnWay(a, b, st) and (not long or askew < 9) then
+                        Set(t[1], a, b, h + pi + (t[4] or 0) / DEG * hand, long and PARKED or nil) end
                 end
             end end
             -- fences and hedges: on whole metres and square to the world, with an opening where the bricks or a path go
