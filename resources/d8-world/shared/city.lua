@@ -66,13 +66,14 @@ CityRules = {
     --   sides     { which, every = metres }: a row at both sides of the building itself
     courts = {
         hospital = {
-            parking = { 'right' }, ways = { -55 }, ground = { { 'asphalt', -64, 28, -46, 38 } }, sides = { 'tree', every = 11 },
-            things = { { 'ambulance', -62, 33, 180 }, { 'ambulance', -51, 33, 180 }, { 'ambulance', -47, 33, 180, 0.6 },
+            parking = { 'right' }, ways = { -55 }, ground = { { 'asphalt', -64, 28, -46, 38 },
+                { 'concrete', -70, 7, -56, 21 } }, sides = { 'tree', every = 11 },        -- the second is for a helicopter
+            things = { { 'blinker', -69, 7 }, { 'blinker', -58, 7 }, { 'blinker', -69, 20 }, { 'blinker', -58, 20 },
+                { 'ambulance', -62, 33, 180 }, { 'ambulance', -51, 33, 180 }, { 'ambulance', -47, 33, 180, 0.6 },
                 { 'flag', -12, 35 }, { 'flag', -15, 35 }, { 'flag', -18, 35 }, { 'bin', 26, 35 },
                 { 'lamp', -14, 14 }, { 'lamp', -42, 26 }, { 'lamp', -45, 4 } },
             parts = { { 'part_bus_stop_01', 13, 33, 9, 4, looks = 'building' },
-                { 'part_sculpture_01', -32, 15, 3, 3, looks = 'street' },
-                { 'part_helipad_01', -70, 7, 14, 14, looks = 'right' } },
+                { 'part_sculpture_01', -32, 15, 3, 3, looks = 'street' } },
             rows = { { 'hedge', -73, 1, 73, 1 }, { 'tree', -48, 6, -12, 6, every = 12 }, { 'tree', 14, 6, 68, 6, every = 9 },
                 { 'tree', -40, 30, -22, 30, every = 9 },
                 { 'bench', -38, 11, -24, 11, every = 13, turn = 180 }, { 'bench', -38, 23, -24, 23, every = 13 },
@@ -132,16 +133,17 @@ CityRules = {
                 { 'wire', -73, 49, -52, 49 }, { 'wire', 52, 49, 73, 49 }, { 'tree', 14, 6, 68, 6, every = 9 } },
         },
         army = {
-            ways = { -30, 40 }, ground = { { 'gravel', -70, 7, -12, 38 }, { 'gravel', 12, 7, 70, 38 } },
+            ways = { -30, 40 }, ground = { { 'gravel', -70, 7, -12, 38 }, { 'gravel', 12, 7, 70, 38 },
+                { 'concrete', 53, 9, 67, 23 } },                                        -- the last is for a helicopter
             things = { { 'concrete', -3, 7, street = true }, { 'concrete', 2, 15, street = true },
                 { 'concrete', -3, 23, street = true }, { 'concrete', 2, 31, street = true }, { 'blinker', 8, 4 },
-                { 'stars', 9, 34 },
+                { 'stars', 9, 34 }, { 'blinker', 54, 9 }, { 'blinker', 65, 9 }, { 'blinker', 54, 22 }, { 'blinker', 65, 22 },
                 { 'army', 34, 13, 90 }, { 'army', 34, 18, 90 }, { 'army', 34, 23, 90, 0.7 }, { 'lamp', -24, 24 },
                 { 'lamp', 26, 30 }, { 'lamp', 66, 30 } },
             parts = { { 'part_military_camp', -66, 9, 18, 21, looks = 'building', up = -1 },
                 { 'part_quonset_small', -43, 10, 7, 9, looks = 'building' },
                 { 'part_quonset_small', -33, 10, 7, 9, looks = 'building' },
-                { 'part_helipad_01', 53, 9, 14, 14, looks = 'left' }, { 'part_tower_guard_modern_01', 12, 5, 11, 9,
+                { 'part_tower_guard_modern_01', 12, 5, 11, 9,
                     looks = 'street', up = -1 }, { 'part_generator_02', -20, 14, 5, 6, looks = 'left' } },
             rows = { { 'wire', -73, 2, 73, 2 }, { 'wire', -73, 3, -73, 48, turn = 90 }, { 'wire', 73, 3, 73, 48, turn = 90 },
                 { 'wire', -73, 49, -52, 49 }, { 'wire', 52, 49, 73, 49 },

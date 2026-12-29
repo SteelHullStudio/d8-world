@@ -55,13 +55,13 @@ You now have a map with a lake, a river, a mountain with snow on top, five towns
 
 ## 2. Look at it before you play
 
-With `day8_worldPictures 1` the server writes pictures of the world into its folder `worldstage`:
+With `day8_worldPictures 1` the server writes pictures of the world into its folder `worldstage`. `<name>` is the name that the game gives the world, such as *Caxoli County*:
 
 | Picture | What you see |
 |---|---|
 | `<name> land.png` | only the land: water, hills, the deadly rim in dark red |
-| `<name> first.png` | the land with your roads and railway (red) and where you asked a town (white circles) |
-| `<name> ready.png` | everything, with streets and buildings |
+| `<name> first.png` | the land with the railway (red), the places where a road may cross it (yellow) and where you asked a town (white circles). Only with a railway |
+| `<name> ready.png` | everything: roads (white), streets and railway (red), buildings (dark) |
 
 The log of the server says the rest: how many of your towns stand where you asked them, how long the longest bridge is, and what did not fit. With `Config.Details = true` in the `config.lua` of `d8-world` it also says where everything stands: every exit, every roundabout, the ends of the streets.
 
@@ -174,7 +174,7 @@ Zip the folder `my-map`: that is your map. Whoever puts it in `resources`, write
 
 - `size` in the map says which `world_size` it is drawn for. A server with another size says so in its log.
 - Players download nothing extra for it: the server makes the world and hands it out, as with every world.
-- A server can have more than one map resource. `Preset = 'my-map'` in the `config.lua` of `d8-world` then says which one is made; without that it is the first in `day8.cfg`.
+- A server can have more than one map resource. `Preset = 'my-map'` in the `config.lua` of `d8-world` then says which one is made; without that it is the first one that is started.
 - Does your map use pictures of its own for the land (`height`, `water`, `trees` in `drawing`)? Put them in your resource and write their place in it: `height = 'land/height.png'`.
 
 ## When something is wrong
@@ -185,8 +185,8 @@ Zip the folder `my-map`: that is your map. Whoever puts it in `resources`, write
 | `land: rivers, number 1: width must be from 12 to 2000` | a number that cannot be; the text says which one and what it may be |
 | a town stands somewhere else | it was too near to water, a railway or another town. The log says how far it lies from the place you asked |
 | a road stops before a town | give it a last point in the middle of the town |
-| the map is another one than you wanted | the world was already there, or there is no `ensure my-map` in `day8.cfg` |
+| the map is another one than you wanted | the world was already there, or the line `ensure my-map` is missing |
 | `my-map: world_map 'map.lua': there is no such file` | the file has another name or lies in another folder than `resource.lua` says |
 | `the map 'my-map' is for a world of 6144 m and this one is 8192 m: the game makes its own world` | set that `world_size` in `day8.cfg` and make the world again |
 | `this world is not finished: making it was cut off` | your computer needed more time for a step than it may take. Put `day8_worldStepSeconds  600` in `day8.cfg` and make the world again |
-| there is no railway | `d8-rails.World.Enabled  true` is missing in `day8.cfg`, or `ensure d8-rails` stands below `ensure d8-world` |
+| `no railway: this map has one, and for that the resource d8-rails is needed` | `d8-rails.World.Enabled  true` is missing in `day8.cfg`, or `ensure d8-rails` is missing or stands below `ensure d8-world`. You want no railway? Then leave `rails` and `stations` out of your map |

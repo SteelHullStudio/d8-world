@@ -66,6 +66,20 @@ do
         check(not early and saved.d8world and (saved.d8world.done == true) == not stop, stop and 'a world whose last step is cut off has no note that it is finished' or 'a finished world has the note, and only at the end')
     end
 end
+-- a map with a railway in a world where nobody laid one: one line that says what it needs
+for _, laid in ipairs{ false, true } do
+    local said, steps = {}, {}
+    function AddWorldStep(step, f) steps[#steps + 1] = { step, f } end
+    GetProvided, RegisterRoadKind = function() return {} end, function() end
+    print = function(s) said[#said + 1] = tostring(s) end
+    dofile(root .. '/shared/own.lua') dofile(root .. '/config.default.lua') Config.Preset = 'example'
+    for _, f in ipairs{ 'shared/buildings', 'shared/options', 'presets/greatlake', 'presets/example', 'world/start' } do dofile(root .. '/' .. f .. '.lua') end
+    AddWorldStep('ground', function() end) AddWorldStep('ground', function() end)
+    local w = { size = 6144, seed = 5, save = function() end, load = function(_, k) return laid and k == 'rails' and {} or nil end }
+    for _, s in ipairs(steps) do s[2](w) end
+    print = real
+    check(#said == (laid and 0 or 1) and (laid or said[1]:find('d8-rails.World.Enabled true', 1, true)), (laid and 'a map with its railway says nothing about it (%s)' or 'a map without its railway says once what it needs (%s)'):format(tostring(said[1])))
+end
 NEW.all = true
 local said, asked, _, why = World(NEW, 'vanilla', 8192)
 check(#asked == 0 and #said == 1 and said[1]:find('the game makes its own world', 1, true), ('vanilla asks nothing at all, in no step (%s)'):format(tostring(why or asked[1] or said[2] or said[1])))
