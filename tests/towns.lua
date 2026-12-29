@@ -6,6 +6,7 @@ local sin, cos, sqrt, abs, floor, max, min, pi = math.sin, math.cos, math.sqrt, 
 local steps = {}
 function AddWorldStep(name, f) steps[name] = steps[name] or {} table.insert(steps[name], f) end
 dofile(root .. '/config.default.lua')
+dofile(root .. '/shared/own.lua')
 dofile(root .. '/shared/options.lua')
 for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dofile(root .. '/presets/' .. p .. '.lua') end
 Config = Config or {}

@@ -4,7 +4,7 @@ if jit then jit.off() jit.flush() end
 local root, roadsFile, crossFile = arg[1] or 'resources/d8-world', arg[2], arg[3]
 local step
 function AddWorldStep(name, f) if name == 'ground' then step = f end end
-dofile(root .. '/world/wrecks.lua')
+dofile(root .. '/shared/own.lua') dofile(root .. '/world/wrecks.lua')
 dofile(root .. '/shared/roadside.lua')
 local file = dofile(roadsFile)
 local crossings = crossFile and dofile(crossFile) or {}

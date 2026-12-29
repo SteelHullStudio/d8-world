@@ -269,7 +269,7 @@ local function exit_(w, c, highway, m, road, from, shapes)
         shapes[1][#shapes[1] + 1] = { line = { tx, fy, tz, tx + 0.5, fy, tz }, bed = 40, side = 2.5, blend = 6 }
         add('square', { tx - hx * 14, fy, tz - hz * 14, tx + hx * 14, fy, tz + hz * 14 })
         shapes[3][#shapes[3] + 1] = { highway = highway, m = m }
-        print(('road over the highway at %d, %d: deck %d m, down to %.1f m at %d, %d'):format(x, z, deck, fy, tx, tz))
+        Own.Detail(('roads: over the highway at %d, %d: deck %d m, down to %.1f m at %d, %d'):format(x, z, deck, fy, tx, tz))
         return
     end
 
@@ -351,12 +351,12 @@ local function exit_(w, c, highway, m, road, from, shapes)
                 local off_ = u * right < 0                              -- the traffic on this side comes from there: this one leaves the highway
                 add('slip', off_ and line or backwards(line), { finish = off_ and (circleHere and 'round' or 'lights') or nil, off = off_ })
                 exits[#exits + 1] = { at = round(begin), side = right, way = u, off = off_, clear = round(clear or 80) }
-                if steep > 0.085 or radius < 60 then print(('exit at %d, %d: a slip road with a climb of %.1f %% and a bend of %d m'):format(x, z, steep * 100, radius)) end
-            else print(('exit at %d, %d: no room for a slip road'):format(x, z)) end
+                if steep > 0.085 or radius < 60 then print(('exit at %d, %d: one of its slip roads climbs %.1f %% and has a bend of %d m. Move the crossing along the highway for a better one'):format(x, z, steep * 100, radius)) end
+            else print(('exit at %d, %d: no room for one of its slip roads, it is left out'):format(x, z)) end
         end
     end
     shapes[3][#shapes[3] + 1] = { highway = highway, m = m, lanes = true }
-    print(('exit at %d, %d: highway %.1f m, bridge %d m, junctions %.1f and %.1f m'):format(x, z, y, deck, ny, fy))
+    Own.Detail(('roads: exit at %d, %d: highway %.1f m, bridge %d m, junctions %.1f and %.1f m'):format(x, z, y, deck, ny, fy))
 end
 
 AddWorldStep('ground', function(w)
@@ -395,10 +395,10 @@ AddWorldStep('ground', function(w)
             local i = from == 1 and 1 or #road.line - 2
             local d, at = nearest(highway, road.line[i], road.line[i + 2], m, 400)
             local room = c.to and 60 or LEAVE + LANE
-            if d < 200 or d > 300 then print(('crossing at %d, %d: the road ends %d m from the highway, not 200 to 300'):format(c.x, c.z, d))
-            elseif at < room or at > highway.length - room then print(('crossing at %d, %d: too close to the end of the highway'):format(c.x, c.z))
+            if d < 200 or d > 300 then print(('crossing at %d, %d: no exit there. The road ends %d m from the highway and it has to be 200 to 300 (244 is best)'):format(c.x, c.z, d))
+            elseif at < room or at > highway.length - room then print(('crossing at %d, %d: no exit there. It is too close to the end of the highway: %d m is the least'):format(c.x, c.z, room))
             else exit_(w, c, highway, at, road, from, shapes) end
-        else print(('crossing at %d, %d: no %s there'):format(c.x, c.z, highway and 'road that ends' or 'highway')) end
+        else print(('crossing at %d, %d: no exit there. %s'):format(c.x, c.z, highway and 'No road ends within 300 m of it' or 'There is no highway at that place')) end
     end
 
     -- the ground: room for the extra lanes, the junctions, the ramps and slip roads, the ends of the roads, and last the highway
@@ -550,5 +550,5 @@ AddWorldStep('ground', function(w)
         elseif RAIL[l.kind] then local m = measured(l.line) m.kind = l.kind l.rails = guards(m, {}) end
     end
     w:save('roads', { version = 2, leave = LEAVE, lane = LANE, taper = TAPER, roads = lines })
-    print(('%d drawn roads and %d lines of exits for server/roads.lua'):format(#lines - count, count))
+    Own.Detail(('roads: %d drawn roads and %d lines at exits'):format(#lines - count, count))
 end)

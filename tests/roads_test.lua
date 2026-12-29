@@ -41,7 +41,7 @@ local said, tell = nil, print
 local function Lay(config)
     Config, lines, Signs, Roadside, Street, StreetRules = config, {}, nil, nil, nil, nil
     print = function(s) said = tostring(s) end
-    for _, f in ipairs{ 'shared/pause.lua', 'shared/roadside.lua', 'shared/signs.lua', 'shared/streets.lua', 'server/roads.lua' } do dofile(root .. '/' .. f) end
+    for _, f in ipairs{ 'shared/own.lua', 'shared/pause.lua', 'shared/roadside.lua', 'shared/signs.lua', 'shared/streets.lua', 'server/roads.lua' } do dofile(root .. '/' .. f) end
     print = tell
     return lines
 end

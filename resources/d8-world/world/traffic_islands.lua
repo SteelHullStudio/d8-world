@@ -49,12 +49,7 @@ local C = {
             { 'hedge', 4, -4 }, { 'hedge', 3, -4 }, { 'hedge', 2, -4 }, { 'hedge', 4, -3 }, { 'hedge', 4, -2 }, { 'hedge', -4, -4 }, { 'hedge', -3, -4 }, { 'hedge', -2, -4 }, { 'hedge', -4, -3 }, { 'hedge', -4, -2 } },
     },
 }
-if type(Config) == 'table' then
-    if Config.Rounds == false then C.Enabled = false end
-    for k, v in pairs(type(Config.Rounds) == 'table' and Config.Rounds or {}) do
-        if type(v) == 'table' and type(C[k]) == 'table' then for name, own in pairs(v) do C[k][name] = own end else C[k] = v end       -- one of the lists: beside what is in it
-    end
-end
+C = Own.Over('Rounds', C, { open = { Words = true, Pieces = true } })          -- its lists get those of the owner beside what is in them
 
 local floor, sqrt, abs, min, max = math.floor, math.sqrt, math.abs, math.min, math.max
 
@@ -136,9 +131,9 @@ AddWorldStep('ground', function(w)
         end
         for _, b in ipairs(RoundBlocks(piece, x, z, p[2], pick)) do
             local good, why = pcall(w.block, w, { name = b[1], x = b[2], z = b[3], yaw = b[4], up = b[5], lit = piece.lit and true or nil })
-            if good then count = count + 1 elseif not said[b[1]] then said[b[1]] = true print(('roundabout: %s'):format(tostring(why))) end
+            if good then count = count + 1 elseif not said[b[1]] then said[b[1]] = true print('roundabouts: one thing is left out: ' .. tostring(why)) end
         end
         said[#said + 1] = ('%s at %d, %d'):format(p[1], x, z)
     end
-    if #said > 0 then print(('%d blocks in the middle of %d roundabouts: %s'):format(count, #said, table.concat(said, '; '))) end
+    if #said > 0 then Own.Detail(('roundabouts: %d blocks in the middle of %d: %s'):format(count, #said, table.concat(said, '; '))) end
 end)

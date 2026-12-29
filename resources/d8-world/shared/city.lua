@@ -197,14 +197,19 @@ CityRules = {
 
 City = {}
 local rules
---- The rules above, those of the preset over them, and the owner's own over that; false when there is nothing of it.
+local HOW = {
+    open = { courts = { 'parking', 'ways', 'ground', 'rows', 'things', 'parts', 'sides' }, ['wall.blocks'] = 'any', ['wall.sight.look'] = 'any', ['danger.group'] = 'any' }, off = true,
+    least = { share = 1, ['wall.gates'] = 1, ['wall.gap'] = 6, ['wall.before'] = 2, ['wall.behind'] = 2, ['wall.sight.near'] = 10, ['wall.sight.far'] = 50 },
+    most = { ['wall.high'] = 1, ['wall.askew'] = 1, ['wall.wire'] = 1, ['wall.signs'] = 1, ['danger.many'] = 20 },
+}
+--- The rules above, those of the preset over them, and those of config.lua over that; false when there is nothing of it.
 function City.Rules()
     if rules == nil then
         rules = CityRules
-        local preset, own = WorldSettings(function() end).city, Config.City
-        if preset ~= nil then rules = preset and Street.Over(rules, preset) end
-        if own ~= nil then rules = own and rules and Street.Over(rules, own) end
-        rules = rules or false
+        local city, name = WorldSettings(function() end)
+        if city.city ~= nil then rules = Own.Over('city', rules, HOW, city.city, "preset '" .. tostring(name) .. "': ") end
+        if rules.Enabled ~= false then rules = Own.Over('City', rules, HOW) end
+        rules = rules.Enabled and rules or false
     end
     return rules
 end

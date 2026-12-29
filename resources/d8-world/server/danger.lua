@@ -5,7 +5,7 @@ local danger = rules and rules.danger
 local file = danger and GetWorldFile('streets')
 local walls = file and file.walls
 if not walls or not walls[1] then return end
-if not AddDangerZone then return print('danger: behind the wall it is as it is elsewhere; Day8Core makes it harder from 0.7.259 on') end
+if not AddDangerZone then return end
 
 local SQUARE = 150
 for n, wall in ipairs(walls) do
@@ -14,7 +14,7 @@ for n, wall in ipairs(walls) do
     for _, name in ipairs{ 'stage', 'many', 'run', 'most', 'group' } do if danger[name] then options[name] = danger[name] end end
     if type(options.group) == 'table' then options.group = options.group[GetBiomeAt(s[1] + SQUARE / 2, s[2] + SQUARE / 2)] or nil end
     local made, why = pcall(AddDangerZone, 'behind the wall ' .. n, parts, options)
-    if not made then return print('danger: ' .. tostring(why)) end
-    print(('danger: %d squares behind the wall, game stage +%s, %s times as many dead in the street%s%s'):format(#parts, options.stage or 0, options.many or 1,
-        options.group and ' from ' .. options.group or '', options.run and ', and they run by day' or ''))
+    if not made then return print('^1behind the wall of the capital it is as it is elsewhere: ' .. tostring(why)) end
+    print(('behind the wall of the capital: game stage +%s, %s times as many dead in the street%s'):format(options.stage or 0, options.many or 1, options.run and ', and they run by day' or ''))
+    Own.Detail(('danger: %d squares%s'):format(#parts, options.group and ', the dead come from ' .. options.group or ''))
 end

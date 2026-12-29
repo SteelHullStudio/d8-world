@@ -59,6 +59,7 @@ add('edge.roads', 'yes', nil, nil, 'Highways and towns may lie in the strip too.
 add('edge.buildings', 'number', 0, 300, 'How many single buildings are tried in the strip (and in all other wasteland). Not given: as the game has it at the coast, 8 beyond the water')
 add('edge.oil', 'yes', nil, nil, 'Oil shale in the ground of the strip (and of all other wasteland there is)')
 add('rim.on', 'yes', nil, nil, 'The outermost chunks of the world are deadly, all the way round')
+add('rim.anywhere', 'yes', nil, nil, 'Also in a world that was not made by d8-world. Left out: only in its own worlds')
 add('rim.chunks', 'number', 5, 60, 'How many chunks of 16 m are deadly. The game itself stops vehicles 66 m and walkers about 54 m from the edge, so less than 5 would never be reached')
 add('rim.warning', 'number', 1, 60, 'How many chunks before that the warning comes. No building or small island lies in these or in the deadly ones')
 add('rim.warn', 'yes', nil, nil, 'Players get the warning and see the seconds that are left')
@@ -83,8 +84,7 @@ add('buildings', 'choice', { 'by place', 'game' }, nil, 'by place = farms in the
 add('streets', 'choice', { 'own', 'game' }, nil, 'own = streets of ours: they bend, with cycle paths, pavements, greens and roundabouts, laid as models; what they look like is in shared/streets.lua, or your own in Config.Streets. game = the street tiles of the game')
 add('traders', 'choice', { 'everywhere', 'own biome' }, nil, 'everywhere = all five traders in every biome. own biome = as the game has it, one kind of trader for each biome')
 
-local function sorted(t) local keys = {} for k in pairs(t) do keys[#keys + 1] = k end table.sort(keys, function(a, b) return tostring(a) < tostring(b) end) return keys end
-local function show(v) return type(v) == 'table' and 'a table' or type(v) == 'string' and "'" .. v .. "'" or tostring(v) end
+local sorted, show = Own.Sorted, Own.Show
 
 -- nil when the value fits, else what it should have been
 local function wrong(o, v)
@@ -129,20 +129,21 @@ for _, o in ipairs(Options) do
     while at do groups[o.path:sub(1, at - 1)] = true; at = o.path:find('.', at + 1, true) end
 end
 
--- Lays changes over a preset. What does not fit is told and left out: the value that was there stays.
-function LayOver(under, over, from, say, path)
-    if type(over) ~= 'table' then say(from .. ': ' .. (path or 'the changes') .. ' must be a table, not ' .. show(over) .. ': left as it was') return under end
+-- Lays changes over a preset. What does not fit is told and left out: the value that was there stays. from: where they come from, at: what comes before their names there.
+function LayOver(under, over, from, say, at, path)
+    at = at or ''
+    if type(over) ~= 'table' then say(from .. (path and at .. path or at ~= '' and at:gsub('%.$', '') or 'it') .. ' must be a table, not ' .. show(over) .. ': left as it was') return under end
     local t = {}
     for k, v in pairs(under or {}) do t[k] = v end
     for _, k in ipairs(sorted(over)) do
         local v, p = over[k], (path and path .. '.' or '') .. tostring(k)
         if known[p] then
             local why = wrong(known[p], v)
-            if why then say(from .. ': ' .. p .. ' must be ' .. why .. ', not ' .. show(v) .. ': left as it was') else t[k] = v end
+            if why then say(from .. at .. p .. ' must be ' .. why .. ', not ' .. show(v) .. ': it stays ' .. (type(t[k]) == 'table' and 'as it was' or show(t[k]))) else t[k] = v end
         elseif groups[p] then
-            t[k] = LayOver(t[k], v, from, say, p)
+            t[k] = LayOver(t[k], v, from, say, at, p)
         else
-            say(from .. ': there is no setting ' .. p .. ': left out')
+            say(from .. 'there is no setting ' .. at .. p .. ' (all there are: SETTINGS.md)')
         end
     end
     return t
@@ -216,7 +217,7 @@ local function whole(name, say, seen)
     local under, own = {}, {}
     for k, v in pairs(whole(p.base, say, seen)) do under[k] = v end
     for k, v in pairs(p) do if known[k] or groups[k] then own[k] = v elseif k ~= 'base' then under[k] = v end end
-    return LayOver(under, own, "preset '" .. name .. "'", say)
+    return LayOver(under, own, "preset '" .. name .. "': ", say)
 end
 
 -- The settings that count: the preset, then Config.Change, then the line from day8.cfg.
@@ -225,11 +226,11 @@ function WorldSettings(say)
     local own = bring(say)
     local text = Config.Settings or ''
     if text ~= '' then
-        local from = 'd8-world.Settings'
+        local from = 'day8.cfg, d8-world.Settings'
         if text:sub(1, 1) ~= '{' then text = base64(text) end
         local good, got = pcall(function() return json.decode(text) end)
         if not text or not good or type(got) ~= 'table' then
-            say(from .. ' in day8.cfg cannot be read (it is JSON in base64): the preset ' .. show(name) .. ' is used as it is')
+            say(from .. ' cannot be read (it is JSON in base64): the preset ' .. show(name) .. ' is used as it is')
         else
             for _, k in ipairs(sorted(got)) do if k ~= 'preset' and k ~= 'change' then say(from .. ': there is no ' .. tostring(k) .. ' (only preset and change): left out') end end
             if got.preset ~= nil then
@@ -244,10 +245,10 @@ function WorldSettings(say)
         name = own[1]
         if own[2] then say('there are ' .. #own .. ' maps (' .. table.concat(own, ', ') .. ') and Preset names none of them: ' .. show(name) .. ' is used') end
     end
-    if not Presets[name] then say('config.lua: there is no preset ' .. show(name) .. ": 'green-island' is used"); name = 'green-island' end
+    if not Presets[name] then say('config.lua: there is no Preset ' .. show(name) .. ": 'heartland' is used. There are: " .. table.concat(sorted(Presets), ', ')); name = 'heartland' end
     local preset = whole(name, say)
-    local settings = LayOver(preset, Config.Change or {}, 'config.lua, Change', say)
-    if over ~= nil then settings = LayOver(settings, over, 'd8-world.Settings', say) end
+    local settings = LayOver(preset, Config.Change or {}, 'config.lua: ', say, 'Change.')
+    if over ~= nil then settings = LayOver(settings, over, 'day8.cfg, d8-world.Settings: ', say) end
     for _, group in ipairs{ 'biomes', 'land' } do
         local any, all = false, settings[group]
         for _, o in ipairs(Options) do
@@ -259,6 +260,18 @@ function WorldSettings(say)
     for kind, t in pairs(settings.towns and settings.towns.tiles or {}) do
         if (t.least or 1) > (t.most or 100) then say('towns.tiles.' .. kind .. ': least is more than most: both are ' .. t.most) t.least = t.most end
     end
-    if settings.edge and settings.edge.on and settings.edge.place ~= 'border' and not (settings.island and settings.island.on) then say('edge: it needs an island (island.on): there is no edge') settings.edge = LayOver(settings.edge, { on = false }, '', say, 'edge') end
+    if settings.edge and settings.edge.on and settings.edge.place ~= 'border' and not (settings.island and settings.island.on) then say('edge: it needs an island (island.on): there is no edge') settings.edge = LayOver(settings.edge, { on = false }, '', say, '', 'edge') end
     return settings, name
+end
+
+--- What d8-world noted in a world it made: { version, preset, size, towns = { { name, x, z } } }. A world from before 0.15.0 has no such note: then a table with nothing in it.
+--- nil in a world that was made without it. Only for scripts of the server.
+local made
+function MadeHere()
+    if made == nil then
+        made = GetWorldFile('d8world')
+        local asked = not made and GetWorldFile('world')
+        made = made or asked and type(asked.settings) == 'table' and asked.settings.rim and {} or false
+    end
+    return made or nil
 end

@@ -283,6 +283,6 @@ function Street.Decide(w, all, greens)
     local words = {}
     for name, n in pairs(counts) do words[#words + 1] = n .. ' ' .. name end
     table.sort(words, function(a, b) local p, q = tonumber(a:match('%d+')), tonumber(b:match('%d+')) if p ~= q then return p > q end return a < b end)
-    print(('streets: %d ends that go nowhere: %s'):format(#list, table.concat(words, ', ')))
+    Own.Detail(('streets: %d ends that go nowhere: %s'):format(#list, table.concat(words, ', ')))
     return true
 end

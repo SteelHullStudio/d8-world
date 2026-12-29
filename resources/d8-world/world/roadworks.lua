@@ -44,12 +44,7 @@ local C = {
             { 'barrier', 1.6, 22 }, { 'barrier', 5, 22 } },
     },
 }
-if type(Config) == 'table' then
-    if Config.Roadworks == false then C.Enabled = false end
-    for k, v in pairs(type(Config.Roadworks) == 'table' and Config.Roadworks or {}) do
-        if type(v) == 'table' and type(C[k]) == 'table' then for name, own in pairs(v) do C[k][name] = own end else C[k] = v end       -- one of the lists: beside what is in it
-    end
-end
+C = Own.Over('Roadworks', C, { none = { Town = true, Land = true }, least = { Town = 200, Land = 500 }, open = { Words = true, Pieces = true } })          -- its lists get those of the owner beside what is in them
 
 local floor, abs, max, min, sqrt, pi = math.floor, math.abs, math.max, math.min, math.sqrt, math.pi
 local DEG = 180 / pi
@@ -110,7 +105,7 @@ local function Put(w, blocks)
     local n = 0
     for _, b in ipairs(blocks) do
         local good, why = pcall(w.block, w, { name = b[1], x = b[2], z = b[3], yaw = floor(b[4] + 0.5), lit = (b[1]:find('Light') ~= nil) or nil })
-        if good then n = n + 1 elseif not said[b[1]] then said[b[1]] = true print('roadworks: ' .. tostring(why)) end
+        if good then n = n + 1 elseif not said[b[1]] then said[b[1]] = true print('roadworks: one thing is left out: ' .. tostring(why)) end
     end
     return n
 end
@@ -266,5 +261,5 @@ AddWorldStep('ground', function(w)
     end
     for _, list in ipairs{ Roadworks.streets, Roadworks.roads } do for _, o in ipairs(list) do where[#where + 1] = ('%s at %d, %d'):format(o.piece, o.x, o.z) end end
     if #where > 0 then w:save('roadworks', { streets = Roadworks.streets, roads = Roadworks.roads }) end
-    print(('roadworks: %d in towns, %d on roads: %s'):format(#Roadworks.streets, #Roadworks.roads, table.concat(where, '; ')))
+    Own.Detail(('roadworks: %d in towns, %d on roads: %s'):format(#Roadworks.streets, #Roadworks.roads, table.concat(where, '; ')))
 end)

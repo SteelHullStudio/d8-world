@@ -10,6 +10,7 @@ local function check(ok, what) if ok then print('ok   ' .. what) else fails = fa
 
 if streetfile == 'names' then
     Config = {} function WorldSettings() return { streets = 'own' } end function AddWorldStep() end
+    dofile(root .. '/shared/own.lua')
     dofile(root .. '/world/roadworks.lua')
     local seen, list = {}, {}
     for _, p in pairs(Roadworks.Settings.Pieces) do for _, b in ipairs(p) do for _, n in ipairs(Roadworks.Settings.Words[b[1]] or { b[1] }) do if not seen[n] then seen[n] = true list[#list + 1] = n end end end end
@@ -24,7 +25,7 @@ function AddWorldStep(name, f) steps[name] = steps[name] or {} table.insert(step
 local quiet = print
 local function Load(names, config)
     steps = {}
-    dofile(root .. '/config.default.lua') dofile(root .. '/shared/options.lua')
+    dofile(root .. '/config.default.lua') dofile(root .. '/shared/own.lua') dofile(root .. '/shared/options.lua')
     for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dofile(root .. '/presets/' .. p .. '.lua') end
     Config.Preset = 'greatlake'
     if config ~= nil then Config.Roadworks = config end

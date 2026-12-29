@@ -355,5 +355,6 @@ AddWorldStep('ground', function(w)
     local list = {}
     for name, n in pairs(counts) do list[#list + 1] = n .. ' ' .. name end
     table.sort(list, function(a, b) return tonumber(a:match('%d+')) > tonumber(b:match('%d+')) end)
-    print(('streets: %d things along them: %s'):format(total, table.concat(list, ', ')))
+    print(('streets: %d things along them, such as trees, lamps, benches and cars'):format(total))
+    Own.Detail('streets: ' .. table.concat(list, ', '))
 end)

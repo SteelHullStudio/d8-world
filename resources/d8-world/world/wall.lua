@@ -958,8 +958,9 @@ function Wall.Build(w, all, Set, Free, Take)
         end
         local long = 0
         for _, s in ipairs(sides) do long = long + s.long end
-        print(('wall: %d m round %d squares, %d m of it two high; %d gates, %d streets shut, %d places to look out from; %d blocks'):format(long, #wall.squares / 2, high, gates, shut, looks, count))
-        for what, n in pairs(missed) do print(('wall: %d times no room for %s'):format(n, what)) end
+        print(('capital: a wall of %d m round its middle, with %d gates and %d places to look out from'):format(long, gates, looks))
+        Own.Detail(('wall: round %d squares, %d m of it two high; %d streets shut; %d blocks'):format(#wall.squares / 2, high, shut, count))
+        for what, n in pairs(missed) do Own.Detail(('wall: %d times no room for %s'):format(n, what)) end
     end
     return count
 end

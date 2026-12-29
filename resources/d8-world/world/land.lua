@@ -4,6 +4,7 @@ local island = not drawing and P.island and P.island.on and P.island
 local edge = P.edge and P.edge.on and P.edge
 local rim = P.rim and P.rim.on and P.rim
 local lakes = not island and not drawing and P.lakes and P.lakes.count > 0 and P.lakes
+local asked = false  -- nothing asked: the game makes its own world
 local kept = 0       -- metres at the edge of the world where nothing is: the deadly rim and its warning, set in 'land'
 
 -- Which of the small islands are green, and which have a building: the largest first, every other one green.
@@ -44,13 +45,14 @@ AddWorldStep('setup', function(w)
         ask.towns.wild = { wasteland = buildings }
     end
     if P.traders == 'everywhere' then ask.prefabs = { { match = 'trader_*', biomes = 'any', min = 2 } } end
-    w:set(ask)
-    if P.repeats == 'last' and not pcall(w.set, w, { repeats = 'last' }) then print('buildings may stand there twice: that needs Day8Core 0.7.255') end
+    asked = next(ask) ~= nil or P.repeats == 'last' or P.buildings == 'by place' or P.streets == 'own'
+    if next(ask) then w:set(ask) end
+    if P.repeats == 'last' then w:set{ repeats = 'last' } end
     if P.buildings == 'by place' then
         local done, why = pcall(w.set, w, { buildings = Config.Buildings or BuildingRules })
-        if not done then print('the rules for buildings are not used: ' .. tostring(why)) end
+        if not done then print('config.lua: Buildings is not used, the game chooses which building stands where: ' .. tostring(why)) end
         done, why = pcall(w.set, w, { quarters = Config.Quarters or QuarterRules })
-        if not done then print('the quarters of the towns are left to the game: ' .. tostring(why)) end
+        if not done then print('config.lua: Quarters is not used, the game chooses the quarters of the towns: ' .. tostring(why)) end
     end
 end)
 
@@ -69,14 +71,18 @@ local function drawn(w)
 end
 
 AddWorldStep('land', function(w)
-    print('this world is made as ' .. name)
-    if P.size and P.size ~= w.size then print(('WRONG SIZE: the map %s is made for world_size %d and this world is %d. Set world_size %d in day8.cfg and make the world again'):format(name, P.size, w.size, P.size)) end
+    if not (asked or drawing or island or lakes or edge or rim or P.mountains and P.mountains[1]) then print("nothing asked: the game makes its own world (Preset '" .. name .. "')") return end
+    print(("this world is made with '%s'"):format(name))
+    local towns = {}
+    for i, t in ipairs(drawing and drawing.towns or {}) do towns[i] = { name = t.name, x = t.x, z = t.z } end
+    w:save('d8world', { version = 1, preset = name, size = w.size, towns = towns })
+    Own.CheckNames(name, towns, drawing and drawing.stations)
     if drawing then drawn(w) end
     for _, p in ipairs(drawing and drawing.places or {}) do
         local how = { name = p.name, x = p.x, z = p.z, reach = p.reach or 350, at = 'shore' }
         for k, v in pairs(p.shape and Docks[p.shape] or {}) do how[k] = v end
         local done, why = pcall(w.poi, w, how)
-        if not done then print(p.place .. ' is left out: ' .. tostring(why)) end
+        if not done then print(('%s (%s) is left out: %s'):format(tostring(p.place), tostring(p.name), tostring(why))) end
     end
     if drawing and drawing.rails and w.mark then
         for _, r in ipairs(drawing.rails) do
@@ -86,7 +92,7 @@ AddWorldStep('land', function(w)
             w:mark{ name = 'rail', line = line }
         end
     end
-    if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = drawing.stations, roads = drawing.roads, over = drawing.over }) end     -- d8-rails lays them, when it is there
+    if drawing and drawing.rails then w:save('raillines', { lines = drawing.rails, stations = Own.Named(drawing.stations), roads = drawing.roads, over = drawing.over }) end     -- d8-rails lays them, when it is there
     for _, m in ipairs(P.mountains or {}) do w:mountain(m) end
     local avoid = {}
     local strip, deadly = StripWidth(P, w.size), rim and DeadlyWidth(P, w.size) or 0
@@ -98,7 +104,7 @@ AddWorldStep('land', function(w)
     end
     if island then
         local most = math.floor(w.size / 4)                  -- more sea than this leaves no island
-        if island.margin > most then print(('island.margin %d is too much for a world of %d m: %d'):format(island.margin, w.size, most)) end
+        if island.margin > most then print(('island.margin %d is too much for a world of %d m: it is made %d'):format(island.margin, w.size, most)) end
         local margin = math.min(most, math.max(island.margin, kept + 100))
         local shape = { margin = margin, rough = island.rough, bays = island.bays, capes = island.capes, islets = island.islets,
             isletSize = { math.min(island.least, island.most), island.most }, free = math.min(margin, kept + 30) }
@@ -112,7 +118,7 @@ AddWorldStep('land', function(w)
             local needs = water * 1.25 + width + more        -- the water is a quarter wider or narrower here and there
             if needs > most then
                 local less = (most - more) / (needs - more); water, width = math.floor(water * less), math.floor(width * less)
-                print(('edge: %d m of water and %d m of strip are too much for a world of %d m: %d and %d'):format(edge.water, edge.width, w.size, water, width))
+                print(('edge.water %d and edge.width %d are too much for a world of %d m: they are made %d and %d'):format(edge.water, edge.width, w.size, water, width))
             end
             shape.margin, shape.beyond = math.min(most, math.max(shape.margin, math.ceil(water * 1.25 + width + more))), water
             shape.free = nil

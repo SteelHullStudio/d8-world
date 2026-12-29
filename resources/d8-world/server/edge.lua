@@ -3,8 +3,13 @@
 --   near:   the last chunks before the rim: a warning, nothing else.
 --   deadly: the time runs. late: it is up, and every second does harm.
 --   safe:   the time comes back, near the rim as well.
-local rim = WorldSettings(print).rim
-if not (rim and rim.on) then return end
+local P, name = WorldSettings(print)
+local rim, made = P.rim, MadeHere()
+if made then Own.CheckNames(made.preset or name, made.towns or P.drawing and P.drawing.towns, P.drawing and P.drawing.stations)
+elseif P.biomes or P.drawing then print('this world was made without d8-world' .. (rim and rim.on and rim.anywhere and ': only the deadly rim is added to it (rim.anywhere)' or ' and stays as it is. For a new one: README.md')) end
+if not (rim and rim.on and (made or rim.anywhere)) then return end
+
+local TEXTS = Own.Over('Texts', { title = 'TURN BACK', near = 'The air gets deadly just ahead.', deadly = 'Deadly air. You have {seconds} seconds to get out.', late = 'This air is killing you. Get out now.' })
 
 local used = {}         -- seconds in the rim, by Steam id: leaving the server does not give them back
 local over = {}         -- seconds since the time was up
@@ -16,8 +21,8 @@ local function tell(source, state, left)
     local before = shown[source]
     shown[source] = state
     if not rim.warn or (state == 'safe' and not before) then return end
-    if page[source] then TriggerClientEvent('d8-world:edge', source, state, left, rim.seconds) return end
-    if state ~= 'safe' then Notify(source, (Config.Texts[state]:gsub('{seconds}', tostring(math.ceil(left)))), { type = 'error', seconds = 8 }) end
+    if page[source] then TriggerClientEvent('d8-world:edge', source, state, left, rim.seconds, TEXTS[state], TEXTS.title) return end
+    if state ~= 'safe' then Notify(source, (TEXTS[state]:gsub('{seconds}', tostring(math.ceil(left)))), { type = 'error', seconds = 8 }) end
 end
 
 local function look(source)

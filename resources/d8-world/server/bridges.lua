@@ -21,13 +21,8 @@ local BANDS = {
     lane = { 'asphalt', 0 }, shoulder = { 'asphalt', 0 }, cycle = { 'red', 0.02 }, pavement = { 'concrete', 0.12 }, verge = { 'concrete', 0.14 },
 }
 
-local own = Config and Config.Bridges
-if own == false then return end
-local set = {}
-for key, value in pairs(STANDARD) do
-    local v = type(own) == 'table' and own[key]
-    if type(v) == 'number' then set[key] = v else set[key] = value end
-end
+local set = Own.Over('Bridges', STANDARD, { none = { Step = true, Lamps = true }, least = { Step = 0.01, Lamps = 5, Posts = 0.5, Dash = 1, Pier = 0.2, LampHeight = 1 } })
+if not set.Enabled then return end
 
 --- The places of the deck (x, y, z, yaw, ...), a little past both ends, and how long the bridge itself is.
 function BridgePlaces(line, top, over)
@@ -204,9 +199,9 @@ CreateThread(function()
             local places, length = BridgePlaces(bridge.line, bridge.top, set.Over)
             local boxes = BridgeBoxes(bridge, kind, length, function(m) return BridgeAt(places, m) end, function(x, z) return tonumber((GetTerrainHeight(x, z))) end)
             local pieces, wrong = PlaceTrackLine(places, { track = false, tolerance = 0.03, build = boxes })
-            if pieces then laid, metres = laid + 1, metres + length else print(('bridge %d is not there: %s'):format(i, tostring(wrong))) end
+            if pieces then laid, metres = laid + 1, metres + length else print(('^1bridges: number %d is not there: %s'):format(i, tostring(wrong))) end
             Wait(0)
         end
     end
-    if laid > 0 then print(('%d bridges, %d m'):format(laid, metres)) end
+    if laid > 0 then print(('bridges: %d laid, %d m together'):format(laid, metres)) end
 end)

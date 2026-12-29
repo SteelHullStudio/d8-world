@@ -1,6 +1,7 @@
 -- Where the deadly rim of the world is. Only the place: what it does to a player is in edge.lua.
 local P = WorldSettings(function() end)
 local rim = P.rim           -- what is wrong in the settings is told by edge.lua
+if rim and not (MadeHere() or rim.anywhere) then rim = nil end         -- a world that was made without d8-world stays as it is
 local HELD = 54         -- metres from the edge of the world where the game itself pushes a walker back
 local map, wide
 

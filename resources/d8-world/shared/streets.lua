@@ -173,9 +173,18 @@ local function Over(under, over)
 end
 Street.Over = Over         -- a table of settings with another one over it, field by field; a list is replaced as a whole
 local rules
---- The rules above with the owner's own over them.
+-- What one of each may have in it: a new one in config.lua gets a name of its own beside those above.
+local PARTS = {
+    kinds = { 'rank', 'corner', 'humps', 'flat', 'bands', 'along', 'bays', 'radius' },
+    towns = { 'through', 'side', 'farm', 'bend', 'radius', 'green', 'courts', 'shut', 'rounds' },
+    plots = { 'sizes', 'back', 'apart' },
+    things = { 'blocks', 'front', 'wide', 'long', 'pole', 'lit', 'over' },
+    ends = { 'behind', 'often', 'districts', 'circle', 'parking', 'drive', 'path', 'track', 'rows', 'things', 'goal', 'beside' },
+    bare = 'any', look = 'any', paint = 'any', range = 'any', ['green.main'] = 'any', ['green.court'] = 'any',
+}
+--- The rules above with those of config.lua over them.
 function Street.Rules()
-    rules = rules or Over(StreetRules, Config and Config.Streets or {})
+    rules = rules or Own.Over('Streets', StreetRules, { open = PARTS, off = true, least = { gap = 1, ['range.lane'] = 50 }, most = { askew = 45, slant = 80 } })
     return rules
 end
 --- The option lean of a kerb that high whose left (way -1) or right side (1) looks to the lanes: an upright side of 9 cm lies in its own shadow, a black line along

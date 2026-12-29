@@ -6,7 +6,7 @@
 -- is worked out the way the ground was painted.
 local file = GetWorldFile('roads')
 if not file or (Config and Config.Roads == false) then return end
-if (file.version or 1) < 2 then print('the roads of this world were made by an older version of d8-world: they stay as they are painted') return end
+if (file.version or 1) < 2 then print('roads: this world is from an older version of d8-world, its roads stay as they are painted') return end
 
 local sin, cos, rad, deg, sqrt, atan2 = math.sin, math.cos, math.rad, math.deg, math.sqrt, math.atan2 or math.atan
 local max, min, abs, ceil, floor, pi = math.max, math.min, math.abs, math.ceil, math.floor, math.pi
@@ -32,8 +32,8 @@ local LIGHT = {
     Rails = true,                   -- one at both sides of a level crossing
     High = 7, Away = 260,           -- metres to the lamp, and from how far players see it
 }
-if type(Config) == 'table' and type(Config.Lamps) == 'table' then for k, v in pairs(Config.Lamps) do LIGHT[k] = v end end
-local dark = type(Config) == 'table' and Config.Lamps == false
+LIGHT = Own.Over('Lamps', LIGHT, { none = { Village = true, Exits = true }, least = { Village = 5, Exits = 5, Apart = 5, High = 1, Away = 50 }, most = { Gate = 20, Arms = 20, Ring = 40 } })
+local dark = not LIGHT.Enabled
 
 -- Metres of asphalt beyond the shoulders of a highway. The ground is level for a metre beyond them and rises or falls from there, and the game draws it slanting from the
 -- middle of one metre to the middle of the next: wider than this the soil would lie on the road where it runs through a hill.
@@ -518,7 +518,7 @@ local function drawn(r)
         if s.from == 0 and ends(r.first) > 0 then arrival(b, r.first, 0, -1, x1, i1 == i2 and x2 or mid, x1, x2) end
         if s.to > total - 0.1 and ends(r.last) > 0 then arrival(b, r.last, M(total), 1, i1 == i2 and x1 or mid, x2, x1, x2) end
         local ok, wrong = lay(s.places, b)
-        if not ok then print(('%s of %d m is not there: %s'):format(r.kind, total, tostring(wrong))) end
+        if not ok then print(('^1roads: a %s road of %d m is not there: %s'):format(r.kind, total, tostring(wrong))) end
         breathe()
     end
     metres = metres + total
@@ -583,8 +583,9 @@ CreateThread(function()
             end
             if r.kind == 'patch' then corners(r.line, r.arms, fourth(r.line)) end
         end
-        if not ok then print(('road %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
+        if not ok then print(('^1roads: number %d (%s) is not there: %s'):format(i, r.kind, tostring(wrong))) end
         breathe()
     end
-    print(('%.1f km of road with a model: %d pieces of road, %d parts, %d signs, %d lamps'):format(metres / 1000, laid, count, signs, lamped))
+    print(('roads: %.1f km laid, with %d signs and %d lamps'):format(metres / 1000, signs, lamped))
+    Own.Detail(('roads: %d pieces with %d parts'):format(laid, count))
 end)

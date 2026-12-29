@@ -25,13 +25,8 @@ local C = {
     Weeds = 9, Near = 45,
     Plants = { pine_forest = { 'plantCottonSprout', 'blueberry_plant_sprout', 'plantCottonSprout' } },
 }
-Wear.Config = C
-if type(Config) == 'table' and type(Config.Wear) == 'table' then
-    for k, v in pairs(Config.Wear) do
-        if type(v) == 'table' and type(C[k]) == 'table' and v[1] == nil then for n, x in pairs(v) do C[k][n] = x end else C[k] = v end
-    end
-end
-Wear.On = not (type(Config) == 'table' and Config.Wear == false)
+C = Own.Over('Wear', C, { off = { main = true, village = true, residential = true, lane = true, round = true, highway = true, provincial = true }, none = { Weeds = true }, least = { Weeds = 1, Litter = 1, Near = 10, Away = 20 }, open = { Edge = true, Plants = true } })
+Wear.Config, Wear.On = C, C.Enabled
 
 local floor, abs, max, min, sqrt = math.floor, math.abs, math.max, math.min, math.sqrt
 -- Metres: how thick it is (so thin that only its upper side is made), and how far over the asphalt mended places, bare dirt and what grows lie: under the white lines, and 1.5 mm apart, for

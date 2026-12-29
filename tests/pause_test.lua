@@ -68,7 +68,7 @@ for _, script in ipairs{ 'roads', 'streets' } do
     function CreateThread(f) thread = coroutine.create(f) end
     function Wait() since = 0 coroutine.yield() end
     lines = 0
-    for _, f in ipairs{ 'pause', 'streets', 'strips', 'wear', 'roadside', 'signs' } do dofile(root .. '/shared/' .. f .. '.lua') end
+    for _, f in ipairs{ 'own', 'pause', 'streets', 'strips', 'wear', 'roadside', 'signs' } do dofile(root .. '/shared/' .. f .. '.lua') end
     dofile(root .. '/server/' .. script .. '.lua')
     print = function() end
     debug.sethook(function()

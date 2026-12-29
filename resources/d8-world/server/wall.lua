@@ -33,9 +33,9 @@ CreateThread(function()
             end
             local places = { side.x, file.y, side.z, yaw, side.x - dz * side.long, file.y, side.z + dx * side.long, yaw }
             local made, why = PlaceTrackLine(places, { track = false, near = sight.near or 30, range = sight.far or 1200, piece = 24, build = build })
-            if made then lines, boxes = lines + 1, boxes + #build else print('wall: it cannot be shown from afar: ' .. tostring(why)) end
+            if made then lines, boxes = lines + 1, boxes + #build else print('^1wall: a piece of it is only seen from close by: ' .. tostring(why)) end
             rest(6)
         end
     end
-    if lines > 0 then print(('wall: seen from afar by %d lines with %d boxes'):format(lines, boxes)) end
+    if lines > 0 then Own.Detail(('wall: seen from afar by %d lines with %d boxes'):format(lines, boxes)) end
 end)

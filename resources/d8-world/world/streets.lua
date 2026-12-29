@@ -744,7 +744,7 @@ local function Plots(plan, streets)
                 if far < least and not InTheWay(x, z, x + 60, z + 60, r.across, home) then best, least = { home, x, z, 60, r.front, nil, o.name }, far end
             end
         end end end
-        if best then Build(best[1], best[2], best[3], best[4], best[5], best[6], best[7]) else print(('wall: no place for %s before a gate'):format(o.name)) end
+        if best then Build(best[1], best[2], best[3], best[4], best[5], best[6], best[7]) else Own.Detail(('wall: no place for %s before a gate'):format(o.name)) end
     end
     local smallest = 1e9
     for _, D in pairs(rules.plots) do for _, p in ipairs(D.sizes or {}) do smallest = min(smallest, p[1]) end end
@@ -886,7 +886,8 @@ local good, why = pcall(AddWorldStep, 'towns', function(w)
     Save(w)
     local long = 0
     for _, st in ipairs(all) do long = long + st.line.length end
-    print(('streets: %d in %d squares, %.1f km, %d plots'):format(#all, squares, long / 1000, plots))
+    print(('streets: %.1f km in the towns, with room for %d buildings'):format(long / 1000, plots))
+    Own.Detail(('streets: %d of them in %d squares'):format(#all, squares))
 end)
 if not good then print('streets: this Day8Core has no step for them, the towns get the streets of the game (' .. tostring(why) .. ')') return end
 

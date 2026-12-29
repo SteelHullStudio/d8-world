@@ -6,6 +6,7 @@ json = { decode = function() error('not here') end }
 local function fresh()
     Presets, Options, Docks, Config = nil, nil, {}, nil
     dofile(folder .. '/config.default.lua')
+    dofile(folder .. '/shared/own.lua')
     dofile(folder .. '/shared/options.lua')
     for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla', 'example' } do dofile(folder .. '/presets/' .. p .. '.lua') end
 end
@@ -87,11 +88,8 @@ print = function(t) lines[#lines + 1] = tostring(t) end
 dofile(folder .. '/world/land.lua')
 local w = setmetatable({ size = 6144 }, { __index = function(_, k) return function(_, o) if k == 'land' then asked = o end return nil end end })
 steps.land(w)
-local quiet = not table.concat(lines, '\n'):find('WRONG SIZE', 1, true)
-rawset(w, 'size', 8192)
-steps.land(w)
 print = loud
-check(quiet and table.concat(lines, '\n'):find('WRONG SIZE: the map example is made for world_size 6144 and this world is 8192', 1, true), 'a world of another size than the map is drawn for is told')
+check(#lines == 1 and lines[1] == "this world is made with 'example'", 'one line says what is made: ' .. tostring(lines[1]))
 rawset(w, 'size', 6144)
 check(asked and #asked.flat == 5 and asked.flat[1][3] == 460 and #asked.rivers == 2 and asked.height == nil, 'example: the land is asked in numbers, level under its five towns')
 -- the banks of the roads: a Day8Core that knows the words gets them, an older one refuses them and gets the roads as they were

@@ -8,7 +8,7 @@ local function check(ok, what) if ok then print('ok   ' .. what) else fails = fa
 
 local steps = {}
 function AddWorldStep(name, f) steps[name] = f end
-local function Load(config, streets) Config, Street, steps = config, streets, {} dofile(root .. '/world/traffic_islands.lua') return RoundRules() end
+local function Load(config, streets) Config, Street, steps = config, streets, {} dofile(root .. '/shared/own.lua') dofile(root .. '/world/traffic_islands.lua') return RoundRules() end
 local C = Load({})
 
 local function Names(word) -- all the blocks a word can become

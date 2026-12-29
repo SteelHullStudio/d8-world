@@ -33,7 +33,7 @@ local function Lay(places, b, part, closed)
     for _, range in ipairs(ranges) do
         local rows = range == along and b.things or nil
         local made, why = PlaceTrackLine(places, { track = false, tolerance = 0.02, closed = closed or nil, range = range, build = by[range], props = rows })
-        if made then lines, boxes, things = lines + 1, boxes + #by[range], things + (rows and #rows or 0) else print('streets: a line cannot be laid: ' .. tostring(why)) end
+        if made then lines, boxes, things = lines + 1, boxes + #by[range], things + (rows and #rows or 0) else print('^1streets: a piece of street is not there: ' .. tostring(why)) end
         Street.Rest(6 + #by[range] * 0.1)
     end
 end
@@ -46,5 +46,6 @@ CreateThread(function()
         if st then st.works = st.works or {} st.works[#st.works + 1] = o end
     end
     Street.Boxes(all, file.lower or 0.08, Lay, Wear and Wear.On and Wear or nil)
-    print(('streets: %d streets, %d lines, %d boxes, %d rows of things'):format(#all, lines, boxes, things))
+    print(('streets: %d laid'):format(#all))
+    Own.Detail(('streets: %d lines, %d boxes, %d rows of things'):format(lines, boxes, things))
 end)

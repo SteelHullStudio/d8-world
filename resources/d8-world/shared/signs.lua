@@ -14,7 +14,7 @@ local C = {
     SpeedEvery = 3000,                  -- and again after so many metres of open road
     PlaceBefore = 85,                   -- metres before the end in a town: the place name (the road narrows over the 70 m after it)
     PlaceAtGate = 16,                   -- the same where the road goes on as it is in the town's own streets: at the way in, where the houses begin
-    Drawn = false,                      -- true: a town with a name in the drawing of the map (preset: drawing.towns, which the stations of a railway have too) gets that one
+    Drawn = true,                       -- a town has the name of the drawing (drawing.towns in the preset), as the stations of a railway do. false: every town gets one of Names below
     Bend = 32, BendOver = 70,           -- degrees of turn within so many metres is a bend with a sign
     BendBefore = 110,                   -- metres before it
     AheadBefore = 160,                  -- a crossing with lights or a roundabout: metres before the end
@@ -26,7 +26,7 @@ local C = {
     Edge = { highway = 13.6, village = 6.1 },                    -- metres from the line to where the road with its pavement and guard rail ends: a wide board stands beyond it
     Cycle = -9.0,                       -- provincial: beside the cycle path, outside it
     Front = 180,                        -- the yaw at which a game's sign looks at who comes along the line
-    Names = {                           -- places of our own; every town of a world gets one, the same each time the server starts
+    Names = {                           -- for towns without a name of their own: each gets one of these, the same at every start
         'Hogerveld', 'Westermond', 'Oudewaard', 'Ravensloot', 'Noordermond', 'Zandrade', 'Beekdal', 'Lindenhorst', 'Steenwerf',
         'Grasholt', 'Holtenrade', 'Vosseveld', 'Duinhof', 'Kranswoude', 'Ellerveld', 'Brakkenburg', 'Wilgenoord', 'Haverbeek',
         'Rietmond', 'Eikenrode', 'Valkenhoeve', 'Mosterdam', 'Heidekamp', 'Klaverwijk', 'Bergenstal', 'Ossenveld', 'Wolvenkuil',
@@ -38,8 +38,8 @@ local C = {
         back = { 'metal' }, pole = { 'metal' },
     },
 }
+C = Own.Over('Signs', C, { none = { SpeedEvery = true }, least = { SpeedEvery = 200, Bend = 5, BendOver = 10, Away = 50 }, any = { ExitBefore = true }, open = { Paint = true } })
 Signs.Config = C
-if type(Config) == 'table' and type(Config.Signs) == 'table' then for k, v in pairs(Config.Signs) do C[k] = v end end
 
 local sqrt, atan2, deg, abs, floor, min, max = math.sqrt, math.atan2 or math.atan, math.deg, math.abs, math.floor, math.min, math.max
 local MODEL = 'game:Entities/StreetSigns/%s.prefab'
@@ -61,14 +61,30 @@ local GLYPHS = {
     ['3'] = '11111000100010000010000011000101110', ['4'] = '00010001100101010010111110001000010', ['5'] = '11111100001111000001000011000101110',
     ['6'] = '00110010001000011110100011000101110', ['7'] = '11111000010001000100010000100001000', ['8'] = '01110100011000101110100011000101110',
     ['9'] = '01110100011000101111000010001001100', ['-'] = '00000000000000011111000000000000000', [' '] = '00000000000000000000000000000000000',
+    ["'"] = '00100001000100000000000000000000000', ['.'] = '00000000000000000000000000110001100', ['&'] = '01100100101010001000101011001001101',
 }
+-- letters with something on them: the plain one stands there
+local PLAIN = { A = 'ÀÁÂÃÄÅĀĂĄàáâãäåāăą', AE = 'Ææ', C = 'ÇĆČçćč', D = 'ĎĐďđ', E = 'ÈÉÊËĒĖĘĚèéêëēėęě', G = 'Ğğ', I = 'ÌÍÎÏĪĮİìíîïīįı', L = 'Łł', N = 'ÑŃŇñńň', O = 'ÒÓÔÕÖØŌŐòóôõöøōő', OE = 'Œœ',
+    R = 'Řř', S = 'ŚŠŞȘśšşș', SS = 'ß', T = 'ŤŢȚťţț', U = 'ÙÚÛÜŪŮŰùúûüūůű', Y = 'ÝŸýÿ', Z = 'ŹŻŽźżž' }
+local fold
+--- A name in the letters the boards have. The second value is false when some of it cannot be shown.
+function Signs.Letters(name)
+    if not fold then
+        fold = {}
+        for plain, list in pairs(PLAIN) do for c in list:gmatch(#'é' == 1 and '.' or '[\194-\244][\128-\191]*') do fold[#fold + 1] = { c, plain } end end
+    end
+    name = tostring(name)
+    if name:find("[^A-Za-z0-9 %-%.'&]") then for _, f in ipairs(fold) do name = name:gsub(f[1], f[2]) end end
+    name = name:upper()
+    return name, not name:find("[^A-Z0-9 %-%.'&]")
+end
 
 --- A text as rows of cells: k = the paint of the letters, . = none. Small letters are written as capitals.
 local letters = {}          -- each letter in a paint is worked out once
 local function text(t, k)
     local rows, known = {}, letters[k] or {}
     letters[k] = known
-    t = tostring(t):upper()
+    t = Signs.Letters(t)
     for i = 1, #t do
         local c = t:sub(i, i)
         if not known[c] then
@@ -280,18 +296,21 @@ local function towns(file, rest)
         else list[#list + 1] = { x = e[1], z = e[2], n = 1, town = e.town } end
     end
     table.sort(list, function(p, q) if p.x ~= q.x then return p.x < q.x end return p.z < q.z end)
-    local used, names = {}, C.Names
-    for _, t in ipairs(list) do
-        local k = floor(abs(t.x * 7.31 + t.z * 3.17)) % #names
-        for _ = 1, #names do if not used[k] then break end k = (k + 1) % #names end
-        used[k] = true
-        t.name = names[k + 1]
-    end
-    local drawing = C.Drawn and WorldSettings and (WorldSettings(function() end) or {}).drawing
-    for _, t in ipairs(drawing and drawing.towns or {}) do
+    -- the names of the map: as the world was drawn, or as the preset has it for a world from before it kept them
+    local used, taken, names = {}, {}, C.Names
+    local map = C.Drawn and (MadeHere and (MadeHere() or {}).towns or WorldSettings and ((WorldSettings(function() end) or {}).drawing or {}).towns)
+    for _, t in ipairs(Own.Named(map or {})) do
         local best, d = nil, 900 * 900
         for _, o in ipairs(t.name and list or {}) do local e = (o.x - t.x) ^ 2 + (o.z - t.z) ^ 2 if e < d then best, d = o, e end end
-        if best then best.name = t.name end
+        if best then best.name = t.name taken[t.name] = true end
+    end
+    for _, t in ipairs(list) do
+        if not t.name and names[1] then
+            local k = floor(abs(t.x * 7.31 + t.z * 3.17)) % #names
+            for _ = 1, #names do if not used[k] and not taken[names[k + 1]] then break end k = (k + 1) % #names end
+            used[k] = true
+            t.name = names[k + 1]
+        end
     end
     plan = { towns = list, gates = own }
     return plan

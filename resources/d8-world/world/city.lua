@@ -192,7 +192,7 @@ function City.Seats(town, green, wanted, can, Free, Put)
             seats[#seats + 1] = { best.x + size / 2, best.z + size / 2 }
         else left[#left + 1] = b[1] end
     end
-    if left[1] then print('city: no place in the middle for ' .. table.concat(left, ', ')) end
+    if left[1] then Own.Detail('capital: no place in its middle for ' .. table.concat(left, ', ')) end
     return #seats
 end
 
@@ -237,6 +237,6 @@ function City.Furnish(Set, Free, OnStreet, random)
         local beside = court.sides
         for s = DEEP + 6, beside and DEEP + PLOT - 6 or 0, beside and beside.every or 1 do for side = -1, 1, 2 do One(beside[1], side * 62, s) end end
     end
-    if missed > 0 then print(('city: %d things before large buildings have no room'):format(missed)) end
+    if missed > 0 then Own.Detail(('towns: %d things before large buildings are left out, there is no room for them'):format(missed)) end
     return n
 end

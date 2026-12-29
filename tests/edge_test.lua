@@ -3,7 +3,8 @@ local root = arg[1] or 'resources/d8-world'
 local rim = { on = true, warn = true, seconds = 3, recover = 1, harm = 10, rise = 0, warning = 2 }
 local said, hurt, handlers, thread = {}, 0, {}, nil
 local depth, to, place = 0, 500, { x = 0, y = 50, z = 0 }
-function WorldSettings() return { rim = rim } end
+local biomes
+function WorldSettings() return { rim = rim, biomes = biomes }, 'heartland' end
 function HowDeadly() return depth end
 function ToRim() return to end
 Config = { Texts = { near = 'near', deadly = 'deadly {seconds}', late = 'late' } }
@@ -17,7 +18,18 @@ function TriggerClientEvent() end function RegisterNetEvent() end
 function AddEventHandler(n, f) handlers[n] = f end
 function CreateThread(f) thread = coroutine.create(f) end
 function Wait() coroutine.yield() end
-dofile(root .. '/server/edge.lua')
+local real, told = print, {}
+local function Start() told, thread, print = {}, nil, function(s) told[#told + 1] = s end dofile(root .. '/shared/own.lua') dofile(root .. '/server/edge.lua') print = real end
+local made
+function MadeHere() return made end
+Start() assert(not thread and #told == 0, 'FAIL a world of somebody else: ' .. tostring(told[1]))
+biomes, rim.anywhere = {}, true
+Start() assert(thread and #told == 1 and told[1]:find('only the deadly rim', 1, true), 'FAIL the rim in a world of somebody else, when it is asked: ' .. tostring(told[1]))
+rim.anywhere = nil
+Start() assert(not thread and #told == 1 and told[1]:find('stays as it is', 1, true), 'FAIL a world of somebody else says so: ' .. tostring(told[1]))
+print('ok a world that was made without d8-world stays as it is')
+made = {}
+Start() assert(thread and #told == 0)
 local function seconds(n) for _ = 1, n do assert(coroutine.resume(thread)) assert(coroutine.status(thread) == 'suspended', 'the rim stopped') end end
 local function check(ok, what) if not ok then error('FAIL ' .. what, 0) end print('ok ' .. what) end
 seconds(3) check(#said == 0 and hurt == 0, 'nothing is said or done far from the rim')

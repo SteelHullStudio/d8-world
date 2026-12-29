@@ -1,7 +1,7 @@
 -- luajit tests/signs_test.lua <folder of d8-world>: the road signs of shared/signs.lua on a few roads of a stand-in world.
 local root = arg[1] or 'resources/d8-world'
 function GetGameSurfaces() return { { name = 'Concrete_blue' }, { name = 'Concrete_green' }, { name = 'Concrete_white' }, { name = 'Concrete_red' }, { name = 'Rust_black' }, { name = 'Concrete_yellow' } } end
-dofile(root .. '/shared/signs.lua')
+dofile(root .. '/shared/own.lua') dofile(root .. '/shared/signs.lua')
 local fails = 0
 local function check(ok, what) if not ok then fails = fails + 1 print('FAIL ' .. what) else print('ok   ' .. what) end end
 
@@ -91,7 +91,7 @@ function GetWorldFile(name) return name == 'streets' and { streets = {
     { kind = 'main', curve = { 0, -900, 0, 0 }, mouths = { { at = 100, side = 1, street = 3 } }, first = { gate = true } }, { kind = 'main', curve = { 0.01, 0, 0, 900 }, mouths = {}, last = { gate = true } },
     { kind = 'lane', curve = { 0, -800, 60, -800 }, mouths = {} }, { kind = 'main', curve = { 300, 900, 300, 500 }, mouths = {}, first = { gate = true } },
 } } or nil end
-dofile(root .. '/shared/signs.lua')
+dofile(root .. '/shared/own.lua') dofile(root .. '/shared/signs.lua')
 local two, at = Signs.Towns(wide), {}
 for i, r in ipairs(wide.roads) do for _, s in ipairs(Signs.Of(wide, r)) do if s.kind == 'place' then at[i] = s.name end end end
 check(#two == 2 and at[1] and at[1] == at[2] and at[3] and at[3] ~= at[1], ('%d towns; the same name 1800 m apart in one town (%s, %s), another one 300 m further (%s)'):format(#two, tostring(at[1]), tostring(at[2]), tostring(at[3])))
@@ -99,7 +99,7 @@ GetWorldFile = nil
 -- the names of the drawing, when the owner wants the stations and the signs to say the same
 function WorldSettings() return { drawing = { towns = { { name = 'Weststad', x = 100, z = 40 }, { x = 1200, z = 3000 } } } } end
 Config = { Signs = { Drawn = true } }
-dofile(root .. '/shared/signs.lua')
+dofile(root .. '/shared/own.lua') dofile(root .. '/shared/signs.lua')
 local drawn = {} for _, v in ipairs(Signs.Towns(file)) do drawn[v.name] = true end
 check(drawn.Weststad and #Signs.Towns(file) == 4, 'Drawn = true: a town with a name in the drawing has that one, the others one of the list')
 print(fails == 0 and 'ALL PASSED' or (fails .. ' FAILED'))

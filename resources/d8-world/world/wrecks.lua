@@ -16,8 +16,7 @@ local C = {
                             -- it moves out as far as it gets wider, so its inner edge stays where it was; more askew and it is left out
     KeepFree = 30,          -- metres past a bridge, a junction, a level crossing and the extra lane of an exit without wrecks
 }
-if type(Config) == 'table' and type(Config.Wrecks) == 'table' then for k, v in pairs(Config.Wrecks) do C[k] = v end end
-if type(Config) == 'table' and Config.Wrecks == false then C.Enabled = false end
+C = Own.Over('Wrecks', C, { least = { Wild = 15, Town = 15, ['Jam.Every'] = 6 }, most = { InLane = 1, Bits = 20, ['Jam.Fill'] = 1, ['Jam.Lane'] = 1, ['Jam.Long'] = 1000 } })
 
 -- the game's own: a helper lets the game pick one of its list when the chunk is made
 local CAR, WIDE, LORRY = 'carsRandomHelper', 'cars3WideRandomHelper', 'cntSemiTruck01RandomHelper'
@@ -220,5 +219,6 @@ AddWorldStep('ground', function(w)
     end
     local cars = (kinds[CAR] or 0) + (kinds[WIDE] or 0) + (kinds[LORRY] or 0)
     for _, n in ipairs(BURNT) do cars = cars + (kinds[n] or 0) end
-    print(('%d blocks along the drawn roads: %d wrecks and lorries, %d tyres and boxes'):format(put, cars, put - cars))
+    print(('roads: %d wrecks and lorries along them'):format(cars))
+    Own.Detail(('roads: %d tyres and boxes beside the wrecks'):format(put - cars))
 end)

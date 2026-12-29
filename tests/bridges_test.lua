@@ -5,6 +5,7 @@ local function check(ok, what) if not ok then error('FAIL ' .. what, 0) end good
 local function Load(config)
     Config = { Bridges = config }
     CreateThread, GetWorldFile = function(f) f() end, function() end
+    dofile(root .. '/shared/own.lua')
     dofile(root .. '/server/bridges.lua')
 end
 local HIGHWAY = { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 }, { 'shoulder', 3 } }

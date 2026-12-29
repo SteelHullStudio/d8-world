@@ -40,7 +40,7 @@ local function Lay(streets, roads, wear, works)
     dofile(root .. '/config.default.lua')
     if wear ~= nil then Config.Wear = wear end
     Street, StreetRules, Signs, Roadside, Wear = nil, nil, nil, nil, nil
-    for _, f in ipairs{ 'pause', 'streets', 'strips', 'wear', 'roadside', 'signs' } do dofile(root .. '/shared/' .. f .. '.lua') end
+    for _, f in ipairs{ 'own', 'pause', 'streets', 'strips', 'wear', 'roadside', 'signs' } do dofile(root .. '/shared/' .. f .. '.lua') end
     local lines, who = {}, nil
     local town, land = streets and streets() or nil, roads and roads() or nil
     for _, st in ipairs(town and town.streets or {}) do st.works = nil end          -- the made-up town is the same table every time
@@ -64,7 +64,7 @@ end
 local steps = {}
 local function Small()
     function AddWorldStep(name, f) steps[name] = steps[name] or {} table.insert(steps[name], f) end
-    dofile(root .. '/config.default.lua') dofile(root .. '/shared/options.lua')
+    dofile(root .. '/config.default.lua') dofile(root .. '/shared/own.lua') dofile(root .. '/shared/options.lua')
     for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dofile(root .. '/presets/' .. p .. '.lua') end
     Config.Preset = 'greatlake'
     for _, f in ipairs{ 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/streets' } do dofile(root .. '/' .. f .. '.lua') end
@@ -254,7 +254,7 @@ for _, l in ipairs(Lay(streets, nil)) do for _, t in ipairs(l[2].props or {}) do
 check(snow > 0 and dirt == 0 and green == 0, ('in the snow it is snow that lies along the kerbs: %d strips, %d of dirt, %d rows of plants'):format(snow, dirt, green))
 biome = 'pine_forest'
 local some = { mended = 0, dirt = 0 }
-for _, l in ipairs(Lay(streets, roads, { main = { 0, 0, 0 }, village = { 0, 0, 0 }, residential = { 0, 0, 0 }, round = false, highway = { 0, 0 }, provincial = { 0, 0 }, Mended = { 'Asphalt', '#808080' } })) do
+for _, l in ipairs(Lay(streets, roads, { main = { 0, 0, 0 }, village = { 0, 0, 0 }, residential = { 0, 0, 0 }, round = false, highway = { 0, 0, 0 }, provincial = { 0, 0, 0 }, Mended = { 'Asphalt', '#808080' } })) do
     for _, b in ipairs(l[2].build or {}) do if Worn(b) then some[b.material == 'Asphalt' and 'mended' or 'dirt'] = some[b.material == 'Asphalt' and 'mended' or 'dirt'] + 1 end end
 end
 check(some.mended == 0 and some.dirt > 0, ('with everything at 0 but the lanes: %d mended places, %d strips of moss'):format(some.mended, some.dirt))

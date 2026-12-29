@@ -24,9 +24,8 @@ local C = {
     Ends = 40,                                      -- metres before a junction or roundabout without litter (the zebras, the corners)
     Away = 110,
 }
+C = Own.Over('Roadside', C, { least = { ['Town.Every'] = 4, ['Wild.Every'] = 4, ['Parts.Every'] = 4, Away = 20 }, most = { ['Town.Gaps'] = 50, ['Wild.Gaps'] = 50, ['Parts.Gaps'] = 50 } })
 Roadside.Config = C
-if type(Config) == 'table' and type(Config.Roadside) == 'table' then for k, v in pairs(Config.Roadside) do C[k] = v end end
-if type(Config) == 'table' and Config.Roadside == false then C.Enabled = false end
 
 local max, min, sqrt = math.max, math.min, math.sqrt
 
