@@ -15,7 +15,21 @@ if not knows then
     return
 end
 
-function AddWorldStep(step, work) add(step, function(w) if not off then work(w) end end) end
+-- When the last piece of work of the last step is done, the world gets a note that it is finished. A step that fails or
+-- takes too long is cut off by Day8Core and everything it did is taken back: then that note is not there, and the server
+-- says so at every start (server/edge.lua).
+local last = 0
+function AddWorldStep(step, work)
+    if step == 'ground' then last = last + 1 end
+    add(step, function(w)
+        if off then return end
+        work(w)
+        if step ~= 'ground' then return end
+        last = last - 1
+        local made = last == 0 and w:load('d8world')
+        if made then made.done = true w:save('d8world', made) end
+    end)
+end
 
 -- A drawn map only fits a world of its own size.
 local P, name = WorldSettings(function() end)

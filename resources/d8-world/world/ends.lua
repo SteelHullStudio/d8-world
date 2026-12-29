@@ -91,7 +91,7 @@ function Street.Decide(w, all, greens)
     for _, st in ipairs(all) do         -- the box each street lies in
         local l, x0, z0, x1, z1 = st.line, 1e9, 1e9, -1e9, -1e9
         for i = 1, l.n, 3 do local x, z = l.x[i], l.z[i] x0, z0, x1, z1 = min(x0, x), min(z0, z), max(x1, x), max(z1, z) end
-        st.box = { x0 - AROUND, z0 - AROUND, x1 + AROUND, z1 + AROUND }
+        st.box, st.apart = { x0 - AROUND, z0 - AROUND, x1 + AROUND, z1 + AROUND }, Street.Apart(l)
     end
     local squares = {}
     for _, town in ipairs(w:towns()) do for _, q in ipairs(town.squares or {}) do squares[#squares + 1] = q end end
@@ -99,53 +99,68 @@ function Street.Decide(w, all, greens)
     --- What lies behind an end, and all kinds that fit there: o.can.
     local function Look(o)
         local st, e, x, z = o.st, o.e, o.x, o.z
-        local function At(t, a) return Street.Beyond(st, e, t, a) end
+        -- t metres straight on from the end and a metres to the right
+        local ox, oz = sin(o.h), cos(o.h)
+        local function At(t, a) return x + ox * t + oz * a, z + oz * t - ox * a end
         local askew = abs((o.h * 180 / pi + 45) % 90 - 45)
+        local inx, inz = Street.Beyond(st, e, -5, 0)
         for _, q in ipairs(squares) do
-            local a, b = At(-5, 0)
-            if a >= q.x and a < q.x + 150 and b >= q.z and b < q.z + 150 then o.district = q.district break end
+            if inx >= q.x and inx < q.x + 150 and inz >= q.z and inz < q.z + 150 then o.district = q.district break end
         end
         local houses = {}
         Houses(x, z, 2, function(b) if b[1] < x + AROUND and b[3] > x - AROUND and b[2] < z + AROUND and b[4] > z - AROUND then houses[#houses + 1] = b end end)
-        --- Metres to the first house on a strip that wide, if it is not further than `most`.
+        --- A line that is from + step * t after t metres: from where to where it lies between low and high.
+        local function Between(from, step, low, high)
+            if abs(step) < 1e-9 then if from > low and from < high then return -1e9, 1e9 end return 1e9, -1e9 end
+            local a, b = (low - from) / step, (high - from) / step
+            return min(a, b), max(a, b)
+        end
+        --- The first tenth of a metre from 4.6 on that lies past t.
+        local function Tenth(t) return t < 4.6 and 4.6 or 4.6 + (floor((t - 4.6) * 10 + 1e-6) + 1) / 10 end
+        --- Metres to the first house on a strip that wide, if it is not further than `most`: on three lines along it.
         local function House(half, most)
-            local function In(t) for a = -half, half, half do
-                local px, pz = At(t, a)
-                for i = 1, #houses do local b = houses[i] if px > b[1] and px < b[3] and pz > b[2] and pz < b[4] then return true end end
-            end end
-            for t = 4.6, most, 0.5 do if In(t) then
-                for less = 0.4, 0.1, -0.1 do if In(t - less) then return t - less end end
-                return t
-            end end
+            local first
+            for i = 1, #houses do
+                local b = houses[i]
+                for a = -half, half, half do
+                    local t1, t2 = Between(x + oz * a, ox, b[1], b[3])
+                    local t3, t4 = Between(z - ox * a, oz, b[2], b[4])
+                    local t = Tenth(max(t1, t3))
+                    if t < min(t2, t4) and t <= most and (not first or t < first) then first = t end
+                end
+            end
+            return first
         end
         -- the places of the other streets around, and of its own: street, number
         local ways, m = {}, 0
         for _, s in ipairs(all) do
             local box, l = s.box, s.line
             if x > box[1] and x < box[3] and z > box[2] and z < box[4] then
-                for i = 1, l.n do
+                local i, apart = 1, s.apart
+                while i <= l.n do
                     local dx, dz = l.x[i] - x, l.z[i] - z
-                    if dx * dx + dz * dz < AROUND * AROUND then ways[m + 1], ways[m + 2] = s, i m = m + 2 end
+                    local far = sqrt(dx * dx + dz * dz)
+                    -- one that is too far away is followed by others that are, so many metres long
+                    if far < AROUND then ways[m + 1], ways[m + 2] = s, i m, i = m + 2, i + 1 else i = i + max(1, floor((far - AROUND) / apart)) end
                 end
             end
         end
         --- Metres to the first other street straight on.
         local function Across()
-            local close = {}
+            local first
             for n = 1, m, 2 do
-                local s, i = ways[n], ways[n + 1]
-                if s ~= st and abs(s.line.x[i] - x) < BEHIND + 12 and abs(s.line.z[i] - z) < BEHIND + 12 then close[#close + 1] = n end
-            end
-            for t = 4.6, close[1] and BEHIND or 0, 0.1 do
-                local px, pz = At(t, 0)
-                for c = 1, #close do
-                    local n = close[c]
-                    local s, l, i = ways[n], ways[n].line, ways[n + 1]
-                    local dx, dz = px - l.x[i], pz - l.z[i]
-                    local along, aside = dx * l.d[i] + dz * l.c[i], dx * l.c[i] - dz * l.d[i]
-                    if along < 1.2 and along > -1.2 and aside > s.k.left and aside < s.k.right then return t end
+                local s, l, i = ways[n], ways[n].line, ways[n + 1]
+                local dx, dz = x - l.x[i], z - l.z[i]
+                if s ~= st and abs(dx) < BEHIND + 12 and abs(dz) < BEHIND + 12 then
+                    -- where straight on lies beside this place of it, and where on it
+                    local c, d = l.c[i], l.d[i]
+                    local t1, t2 = Between(dx * d + dz * c, ox * d + oz * c, -1.2, 1.2)
+                    local t3, t4 = Between(dx * c - dz * d, ox * c - oz * d, s.k.left, s.k.right)
+                    local t = Tenth(max(t1, t3))
+                    if t < min(t2, t4) and t <= BEHIND and (not first or t < first) then first = t end
                 end
             end
+            return first
         end
         o.far = House(2, HOUSE)
         o.straight = o.far ~= nil
@@ -160,15 +175,26 @@ function Street.Decide(w, all, greens)
         local function Key(px, pz) return floor(px / 2) * 65536 + floor(pz / 2) end
         if o.behind == 'field' or o.behind == 'house' and o.far > 12 then
             if not Others then Outside() end
+            -- only what lies ahead counts, for no path goes back past the end: the box round that
+            local ax, az, bx, bz = x - AROUND, z - AROUND, x + AROUND, z + AROUND
+            local besideX, besideZ = min(AROUND, abs(oz) * AROUND + 8), min(AROUND, abs(ox) * AROUND + 8)
+            if ox > 0 then ax = x - besideX else bx = x + besideX end
+            if oz > 0 then az = z - besideZ else bz = z + besideZ end
             local function Mark(x0, z0, x1, z1)
-                x0, z0, x1, z1 = max(x0, x - AROUND), max(z0, z - AROUND), min(x1, x + AROUND), min(z1, z + AROUND)
-                for i = floor(x0 / 2), floor(x1 / 2) do for j = floor(z0 / 2), floor(z1 / 2) do taken[i * 65536 + j] = true end end
+                x0, z0, x1, z1 = max(x0, ax), max(z0, az), min(x1, bx), min(z1, bz)
+                if (x0 + x1 - 2 * x) * ox + (z0 + z1 - 2 * z) * oz + (x1 - x0) * abs(ox) + (z1 - z0) * abs(oz) < 0 then return end
+                local from, to = floor(z0 / 2), floor(z1 / 2)
+                for i = floor(x0 / 2) * 65536, floor(x1 / 2) * 65536, 65536 do for j = i + from, i + to do taken[j] = true end end
             end
             for _, b in ipairs(houses) do Mark(b[1] - 1, b[2] - 1, b[3] + 1, b[4] + 1) end
             Others(x, z, 1, function(b) Mark(b[1], b[2], b[3], b[4]) end)
             for n = 1, m, 2 do
                 local s, l, i = ways[n], ways[n].line, ways[n + 1]
-                for a = s.k.left - 1.2, s.k.right + 1.2, 1.5 do taken[Key(l.x[i] + l.c[i] * a, l.z[i] - l.d[i] * a)] = true end
+                local px, pz, c, d = l.x[i], l.z[i], l.c[i], l.d[i]
+                if (px - x) * ox + (pz - z) * oz > -16 then
+                    for a = s.k.left - 1.2, s.k.right + 1.2, 1.5 do
+                        taken[floor((px + c * a) / 2) * 65536 + floor((pz - d * a) / 2)] = true end
+                end
             end
         end
         local function High(px, pz) return w.height and w:height(px, pz) or y end
@@ -196,8 +222,7 @@ function Street.Decide(w, all, greens)
         local through
         local function Through()
             if through ~= nil then return through end
-            local found, px, pz, h = {}, At(5.2, 0)
-            local ox, oz = sin(h), cos(h)
+            local found, px, pz = {}, At(5.2, 0)
             for n = 1, m, 6 do
                 local s, l, i = ways[n], ways[n].line, ways[n + 1]
                 if s ~= st and l.s[i] > 4 and l.s[i] < l.length - 4 then for q = -1, 1, 2 do
@@ -219,6 +244,7 @@ function Street.Decide(w, all, greens)
         end
         --- A path or a track into the field, between `least` and `most` metres long: no two with the same length and
         -- bend. Shorter where there is no room.
+        local random = Random(floor(x) * 73856093 + floor(z) * 19349663 + w.seed)     -- its own: another end changes nothing here
         local hand = random() < 0.5 and 1 or -1
         local function Into(from, least, most)
             local wide = (0.14 + 0.22 * random()) * hand
@@ -227,11 +253,9 @@ function Street.Decide(w, all, greens)
                 local x1, z1 = At(from + long * 0.4, 0)
                 local x2, z2 = At(from + long * 0.7, bend * long * 0.5)
                 local x3, z3 = At(from + long, bend * long)
-                if Good({ x0, z0, x1, z1, x2, z2, x3, z3 }, 0) then
-                    local room = true
-                    for a = -3, 3, 3 do for b = -3, 3, 3 do if taken[Key(x3 + a, z3 + b)] then room = false end end end
-                    if room then return { x0, z0, x1, z1, x2, z2, x3, z3 } end
-                end
+                local room = true          -- round the end of it
+                for a = -3, 3, 3 do for b = -3, 3, 3 do if taken[Key(x3 + a, z3 + b)] then room = false end end end
+                if room and Good({ x0, z0, x1, z1, x2, z2, x3, z3 }, 0) then return { x0, z0, x1, z1, x2, z2, x3, z3 } end
             end end
         end
 

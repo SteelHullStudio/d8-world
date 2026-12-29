@@ -5,6 +5,11 @@
 --   safe:   the time comes back, near the rim as well.
 local P, name = WorldSettings(print)
 local rim, made = P.rim, MadeHere()
+if made and made.version and not made.done then
+    print('this world is not finished: making it was cut off, so roads, streets and signs of ours are missing. The log of the '
+        .. "start that made it says why ('takes no further part'). Did it take too long? Put  day8_worldStepSeconds 600  in "
+        .. 'day8.cfg and make the world again')
+end
 if made then Own.CheckNames(made.preset or name, made.towns or P.drawing and P.drawing.towns, P.drawing and P.drawing.stations)
 elseif P.biomes or P.drawing then print('this world was made without d8-world' .. (rim and rim.on and rim.anywhere
         and ': only the deadly rim is added to it (rim.anywhere)' or ' and stays as it is. For a new one: README.md')) end

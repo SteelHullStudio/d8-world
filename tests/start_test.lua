@@ -47,6 +47,25 @@ for _, map in ipairs{ { 'greatlake', 12288 }, { 'example', 6144 }, { 'heartland'
     local said, asked, _, why = World(NEW, map[1], map[2])
     check(#said == 1 and said[1] == "this world is made with '" .. map[1] .. "'" and #asked > 3, ('%s in a world of %d m is made, with one line (%s)'):format(map[1], map[2], tostring(why or said[2] or said[1])))
 end
+-- the note that a world is finished comes with the last piece of work, and only then
+do
+    local saved, steps = {}, {}
+    for _, stop in ipairs{ false, 2 } do
+        saved, steps = {}, {}
+        function AddWorldStep(step, f) steps[#steps + 1] = { step, f } end
+        GetProvided, RegisterRoadKind = function() return {} end, function() end
+        print = function() end
+        dofile(root .. '/shared/own.lua') dofile(root .. '/config.default.lua') Config.Preset = 'heartland'
+        for _, f in ipairs{ 'shared/buildings', 'shared/options', 'presets/heartland', 'world/start' } do dofile(root .. '/' .. f .. '.lua') end
+        AddWorldStep('land', function(w) w:save('d8world', { version = 1 }) end)
+        for n = 1, 3 do AddWorldStep('ground', function() if n == stop then error('it took longer than 120 seconds') end end) end
+        local w = { size = 8192, seed = 5, save = function(_, name, t) saved[name] = t end, load = function(_, name) return saved[name] end }
+        local early = false
+        for i, s in ipairs(steps) do if not pcall(s[2], w) then break end early = early or i < #steps and saved.d8world and saved.d8world.done or false end
+        print = real
+        check(not early and saved.d8world and (saved.d8world.done == true) == not stop, stop and 'a world whose last step is cut off has no note that it is finished' or 'a finished world has the note, and only at the end')
+    end
+end
 NEW.all = true
 local said, asked, _, why = World(NEW, 'vanilla', 8192)
 check(#asked == 0 and #said == 1 and said[1]:find('the game makes its own world', 1, true), ('vanilla asks nothing at all, in no step (%s)'):format(tostring(why or asked[1] or said[2] or said[1])))

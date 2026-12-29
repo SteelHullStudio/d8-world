@@ -790,9 +790,11 @@ function Wall.Build(w, all, Set, Free, Take)
             local roads = {}
             for _, st in ipairs(all) do
                 local l, best, far = st.line, nil, 3
-                for i = 1, l.n do
-                    local d = abs(l.x[i] - x0) + abs(l.z[i] - z0)
-                    if d < far then best, far = l.s[i], d end
+                local i, apart = 1, Street.Apart(l)
+                while i <= l.n do
+                    local dx, dz = abs(l.x[i] - x0), abs(l.z[i] - z0)
+                    if dx + dz < far then best, far = l.s[i], dx + dz end
+                    i = i + max(1, floor((max(dx, dz) - 3) / apart))        -- so many metres of it are too far away as well
                 end
                 for way = -1, best and 1 or -2, 2 do
                     local on = best + way * 9

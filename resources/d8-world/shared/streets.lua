@@ -418,6 +418,15 @@ function Street.Line(curve, step)
     end
     return { x = X, z = Z, h = H, c = C, d = D, s = L, n = n, length = s }
 end
+--- The longest piece between two places of a line. From a place too far away one can go on so many of them at once.
+function Street.Apart(line)
+    if not line.apart then
+        local L, most = line.s, 0.01
+        for i = 2, line.n do if L[i] - L[i - 1] > most then most = L[i] - L[i - 1] end end
+        line.apart = most
+    end
+    return line.apart
+end
 --- The place `s` metres along a line: x, z and heading.
 function Street.At(line, s)
     local X, Z, H, L, n, long = line.x, line.z, line.h, line.s, line.n, line.length
@@ -630,7 +639,7 @@ end
 --- Where the humps of a street lie, metres from its begin: away from its ends and from other streets.
 function Street.Humps(st)
     local every, out = Street.Rules().kinds[st.kind].humps, {}
-    if not every or st.closed then return out end
+    if not every or every <= 0 or st.closed then return out end      -- 0: none
     local a, b = (st.first and st.first.start or 0) + 18, st.line.length - (st.last and st.last.start or 0) - 18
     local n = floor((b - a) / every)
     if b - a > 12 and n < 1 then n = 1 end

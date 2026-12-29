@@ -28,6 +28,11 @@ Start() assert(thread and #told == 1 and told[1]:find('only the deadly rim', 1, 
 rim.anywhere = nil
 Start() assert(not thread and #told == 1 and told[1]:find('stays as it is', 1, true), 'FAIL a world of somebody else says so: ' .. tostring(told[1]))
 print('ok a world that was made without d8-world stays as it is')
+made = { version = 1, preset = 'heartland', towns = {} }
+Start() assert(thread and #told == 1 and told[1]:find('not finished', 1, true) and told[1]:find('day8_worldStepSeconds 600', 1, true), 'FAIL a world whose making was cut off says so: ' .. tostring(told[1]))
+made.done = true
+Start() assert(thread and #told == 0, 'FAIL a finished world says nothing: ' .. tostring(told[1]))
+print('ok a world whose making was cut off says so at every start, a finished one says nothing')
 made = {}
 Start() assert(thread and #told == 0)
 local function seconds(n) for _ = 1, n do assert(coroutine.resume(thread)) assert(coroutine.status(thread) == 'suspended', 'the rim stopped') end end

@@ -25,39 +25,59 @@ RegisterBridgeKind('overpass', { cover = true, clear = 4, thick = 1, span = 24, 
 
 -- ---- lines ----
 
---- A line as { x, y, z, ... } with the metres to every point.
+--- A line as { x, y, z, ... } with the metres to every point; most = the longest piece between two of them.
 local function measured(line)
     local n = floor(#line / 3)
-    local at = { 0 }
-    for i = 2, n do at[i] = at[i - 1] + sqrt((line[i * 3 - 2] - line[i * 3 - 5]) ^ 2 + (line[i * 3] - line[i * 3 - 3]) ^ 2) end
-    return { line = line, at = at, n = n, length = at[n] }
+    local at, most = { 0 }, 0.01
+    for i = 2, n do
+        local d = sqrt((line[i * 3 - 2] - line[i * 3 - 5]) ^ 2 + (line[i * 3] - line[i * 3 - 3]) ^ 2)
+        at[i] = at[i - 1] + d
+        if d > most then most = d end
+    end
+    return { line = line, at = at, n = n, length = at[n], most = most }
 end
 --- Place, height and direction (radians, 0 = north) so many metres along it.
 local function on(r, m)
-    local a, b = 1, r.n
-    while b - a > 1 do local c = floor((a + b) / 2) if r.at[c] <= m then a = c else b = c end end
+    local at, n = r.at, r.n
+    -- the last point before it: mostly the next one or the one after that, seen from the last time
+    local a = r.was or 1
+    if a >= n or at[a] > m then a = 1 end
+    local b, more = a + 1, 1
+    while b < n and at[b] <= m do a, b, more = b, min(n, b + more), more * 2 end
+    while b - a > 1 do local c = floor((a + b) / 2) if at[c] <= m then a = c else b = c end end
+    b, r.was = min(n, b), a
     local l, i, j = r.line, a * 3 - 2, b * 3 - 2
-    local t = r.at[b] > r.at[a] and max(0, min(1, (m - r.at[a]) / (r.at[b] - r.at[a]))) or 0
+    local t = at[b] > at[a] and max(0, min(1, (m - at[a]) / (at[b] - at[a]))) or 0
     local p, q = max(1, a - 2) * 3 - 2, min(r.n, b + 2) * 3 - 2
     return l[i] + (l[j] - l[i]) * t, l[i + 1] + (l[j + 1] - l[i + 1]) * t, l[i + 2] + (l[j + 2] - l[i + 2]) * t, atan2(l[q] - l[p], l[q + 2] - l[p + 2])
 end
+--- How far x, z is from the piece of a line after point i, where on that piece (0 to 1), and how far from point i; both
+-- distances squared.
+local function apart(l, i, x, z)
+    local ax, az = l[i * 3 - 2], l[i * 3]
+    local dx, dz, px, pz = l[i * 3 + 1] - ax, l[i * 3 + 3] - az, x - ax, z - az
+    local q = dx * dx + dz * dz
+    local t = q > 0 and max(0, min(1, (px * dx + pz * dz) / q)) or 0
+    return (ax + dx * t - x) ^ 2 + (az + dz * t - z) ^ 2, t, px * px + pz * pz
+end
 --- The place on it nearest to x, z: how far, and the metre there. around, within: look only there.
 local function nearest(r, x, z, around, within)
-    local best, where = 1e18, 0
+    local best, far, where = 1e18, 1e9, 0
     local l, at, first, last = r.line, r.at, 1, r.n - 1
     if around then          -- a highway has thousands of points: halve it until the first of these
         local a, b = 0, r.n
         while b - a > 1 do local c = floor((a + b) / 2) if at[c] > around - within then b = c else a = c end end
         first = b
     end
-    for i = first, last do
-        if around and at[i] >= around + within then break end
-        local ax, az = l[i * 3 - 2], l[i * 3]
-        local dx, dz = l[i * 3 + 1] - ax, l[i * 3 + 3] - az
-        local q = dx * dx + dz * dz
-        local t = q > 0 and max(0, min(1, ((x - ax) * dx + (z - az) * dz) / q)) or 0
-        local d = (ax + dx * t - x) ^ 2 + (az + dz * t - z) ^ 2
-        if d < best then best, where = d, at[i] + (at[i + 1] - at[i]) * t end
+    -- What was nearest the last time is mostly near this time too: the rest only counts where it can be nearer than
+    -- that. And a point so many metres away has nothing within them, so those metres of the line are left out.
+    local i = r.found
+    if i and i >= first and not (around and at[i] >= around + within) then best = apart(l, i, x, z) * 1.000001 + 1e-6 far = sqrt(best) end
+    i = first
+    while i <= last and not (around and at[i] >= around + within) do
+        local d, t, from = apart(l, i, x, z)
+        if d < best then best, far, where, r.found = d, sqrt(d), at[i] + (at[i + 1] - at[i]) * t, i end
+        i = i + max(1, floor((sqrt(from) - far) / r.most - 1e-6))
     end
     return sqrt(best), where
 end
@@ -106,12 +126,16 @@ local function swing(x0, z0, h0, x1, z1, h1, turn)
                     end
                 end
                 -- no bend begins at once
+                local X, Z, last = {}, {}, #p
+                for i = 1, last do X[i], Z[i] = p[i][1], p[i][2] end
                 for _ = 1, 24 do
-                    local q = {}
-                    for i = 1, #p do q[i] = (i < 3 or i > #p - 2) and p[i]
-                        or { (p[i - 1][1] + 2 * p[i][1] + p[i + 1][1]) / 4, (p[i - 1][2] + 2 * p[i][2] + p[i + 1][2]) / 4 } end
-                    p = q
+                    local x, z = X[2], Z[2]         -- the point before, as it was
+                    for i = 3, last - 2 do
+                        local a, b = X[i], Z[i]
+                        X[i], Z[i], x, z = (x + 2 * a + X[i + 1]) / 4, (z + 2 * b + Z[i + 1]) / 4, a, b
+                    end
                 end
+                for i = 1, last do p[i] = { X[i], Z[i] } end
                 return p, radius
             end
         end

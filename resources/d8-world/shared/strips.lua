@@ -505,9 +505,11 @@ local function Path(st, knots, on, high, level)
     local first, last = knots[1][1], knots[#knots][1]
     if st.closed then first, last = 0, st.line.length end
     if last - first < 0.6 then return end
+    local was, most = 1, #knots - 1
     local function Shape(s)
-        local i = 1
-        while i < #knots - 1 and knots[i + 1][1] <= s do i = i + 1 end
+        local i = was < most and knots[was][1] <= s and was or 1          -- from where it was the last time
+        while i < most and knots[i + 1][1] <= s do i = i + 1 end
+        was = i
         local a, c = knots[i], knots[i + 1]
         local t = max(0, min(1, (s - a[1]) / max(1e-6, c[1] - a[1])))
         return a[2] + (c[2] - a[2]) * t * t * (3 - 2 * t), a[3] + (c[3] - a[3]) * t

@@ -293,9 +293,9 @@ function WorldSettings(say)
     return settings, name
 end
 
---- What d8-world noted in a world it made: { version, preset, size, towns = { { name, x, z } } }. A world from before
--- 0.15.0 has no such note: then a table with nothing in it.
---- nil in a world that was made without it. Only for scripts of the server.
+--- What d8-world noted in a world it made: { version, preset, size, towns = { { name, x, z } }, done }. Without done the
+-- making of it was cut off. A world from before 0.15.0 has no such note: then a table with nothing in it. nil in a world
+-- that was made without d8-world. Only for scripts of the server.
 local made
 function MadeHere()
     if made == nil then
