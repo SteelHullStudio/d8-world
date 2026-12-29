@@ -22,7 +22,10 @@
     "docs/images/example-city.jpg",
     "docs/images/example-highway.jpg",
     "docs/images/example-village.jpg",
-    "docs/images/example-town.jpg"
+    "docs/images/example-town.jpg",
+    "docs/images/map-greatlake.jpg",
+    "docs/images/map-heartland.jpg",
+    "docs/images/map-green-island.jpg"
   ],
   "links": {
     "nexus": "https://www.nexusmods.com/7daystodie/mods/3123",
