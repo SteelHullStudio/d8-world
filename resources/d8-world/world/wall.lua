@@ -817,7 +817,7 @@ function Wall.Build(w, all, Set, Free, Take)
             -- who drives has to go left and right before it, but four metres stay free all the way, and behind it as
             -- well: a truck gets through, and nobody was at work on the road there
             for q, k in ipairs{ -10, -20, -30 } do Put('concrete', s, q % 2 == 1 and m.a or m.b - 3, k, 0, 0, LOOSE) end
-            for deep = -42, 46, 0.5 do for aside = -1.6, 1.6, 0.8 do
+            for deep = -42, 46, 0.5 do for aside = -2, 2, 0.8 do
                 local x, z = on(deep, aside)
                 x, z = floor(x), floor(z)
                 lanes[x * 65536 + z] = true

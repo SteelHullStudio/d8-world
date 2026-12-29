@@ -301,6 +301,14 @@ AddWorldStep('ground', function(w)
         end
         return false
     end
+    --- Is there room for a block with its own metre there: no house and nothing else in any of the metres it takes.
+    local function Open(name, yaw, bx, bz, apart)
+        local a1, a2, l1, l2 = Sizes.Across(name, yaw, 0)
+        for i = 0, ceil(a2 - a1) do for q = 0, ceil(l2 - l1) do
+            if not Free(bx + min(a2, a1 + i), bz + min(l2, l1 + q), 0.4, apart) then return false end
+        end end
+        return true
+    end
     --- A car that went off the road there: beside the lanes, so they stay free, whichever way it stands. A block turns a
     -- quarter at a time, and its middle is not that of its metre: all of that is counted (shared/sizes.lua).
     local function Stray(st, what, s, side)
@@ -318,12 +326,7 @@ AddWorldStep('ground', function(w)
                     local bx, bz = floor(x + c * aside) + 0.5, floor(z - d * aside) + 0.5
                     local first = side * ((bx - x) * c - (bz - z) * d) + near          -- metres from the line to its near side
                     if first >= own.lanes + 0.05 and first + wide <= own.far + 1 then
-                        local free = true
-                        local w1, w2, l1, l2 = Sizes.Across(name, yaw, 0)
-                        for i = 0, ceil(w2 - w1) do for q = 0, ceil(l2 - l1) do
-                            free = free and Free(bx + min(w2, w1 + i), bz + min(l2, l1 + q), 0.4, 0.6)
-                        end end
-                        if free and not OnWay(bx, bz, st) then
+                        if Open(name, yaw, bx, bz, 0.6) and not OnWay(bx, bz, st) then
                             local dx, dz = Sizes.Middle(name, yaw)
                             return Set(what, bx + dx, bz + dz, way, { name = name, exact = true })
                         end
@@ -413,8 +416,10 @@ AddWorldStep('ground', function(w)
                                         if not name then break end
                                         local dx, dz = Sizes.Middle(name, yaw)
                                         local a1, a2 = Sizes.Across(name, yaw, h)
-                                        local off = (floor(bx - dx) + 0.5 - x) * cos(h) - (floor(bz - dz) + 0.5 - z) * sin(h)
-                                        if k.side[side].inner - (side > 0 and off + a1 or -off - a2) < spare then
+                                        local mx, mz = floor(bx - dx) + 0.5, floor(bz - dz) + 0.5
+                                        local off = (mx - x) * cos(h) - (mz - z) * sin(h)
+                                        if k.side[side].inner - (side > 0 and off + a1 or -off - a2) < spare
+                                            and Open(name, yaw, mx, mz, 0) then
                                             Set(what, bx, bz, way, { name = name, exact = true })
                                             break
                                         end

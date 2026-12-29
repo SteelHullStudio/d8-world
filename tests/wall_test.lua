@@ -1,6 +1,6 @@
 -- luajit tests/wall_test.lua resources/d8-world: the wall round the middle of the capital (shared/city.lua: wall, world/wall.lua), in made-up cities with a middle of all kinds of
 -- shapes. No two of its blocks want the same metre (the game leaves one of them out then, and there is a hole); nobody gets in but through a gate or one of the hidden ways, and
--- through each of those one does get in; a car fits through every gate; every square of the town can still be reached; nothing of it stands in a building; what it costs; and all of
+-- through each of those one does get in; a truck fits through every gate; every square of the town can still be reached; nothing of it stands in a building; what it costs; and all of
 -- it can be taken out or changed.
 local root = arg[1] or 'resources/d8-world'
 local abs, floor, ceil, max, min, sqrt, pi = math.abs, math.floor, math.ceil, math.max, math.min, math.sqrt, math.pi
@@ -65,7 +65,7 @@ for n, t in ipairs(TOWNS) do for seed = 1, 3 do
 end end
 local bad, told, list = L.Bad(), {}, {}
 for _, why in ipairs(bad) do if not told[why] then told[why] = true list[#list + 1] = why end end
-check(#bad == 0, ('%d cities: no two blocks in one metre, no way in but the gates and the hidden ones, a car through every gate, every square within reach'):format(#TOWNS * 3)
+check(#bad == 0, ('%d cities: no two blocks in one metre, no way in but the gates and the hidden ones, a truck through every gate, every square within reach'):format(#TOWNS * 3)
     .. (bad[1] and (', but %d times not: '):format(#bad) .. table.concat(list, '; ', 1, min(#list, tonumber(os.getenv('MORE') or 6))) or ''))
 check(all.gate >= #TOWNS * 3 * 3 and all.doors > 5 and all.hole > 5 and all.bus > 5 and all.tall > 5, ('%d gates, %d streets shut (%d with doors, %d with a hole, %d with a bus, %d with a tall row)'):format(all.gate, all.shut, all.doors, all.hole, all.bus, all.tall))
 check(all.look > 60 and all.scaffold > 5 and all.inside > 5, ('%d places to look out from (%d up from inside, %d from outside, %d by a scaffold)'):format(all.look, all.inside, all.outside, all.scaffold))
