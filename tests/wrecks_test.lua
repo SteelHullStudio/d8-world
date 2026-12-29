@@ -2,6 +2,7 @@
 -- shared/roadside.lua on the roads of a real world (day8_roads.json as a Lua table), with a stand-in for the world step.
 if jit then jit.off() jit.flush() end
 local root, roadsFile, crossFile = arg[1] or 'resources/d8-world', arg[2], arg[3]
+if not roadsFile then print('This one needs a world: the day8_roads.json of a finished world, written as a Lua table. Nothing was tested.') return end
 local step
 function AddWorldStep(name, f) if name == 'ground' then step = f end end
 dofile(root .. '/shared/own.lua') dofile(root .. '/world/wrecks.lua')

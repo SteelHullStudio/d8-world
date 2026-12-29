@@ -181,6 +181,7 @@ Ask on the [Day8 forum](https://day8.steelhullstudio.nl/forum/), or open an [iss
 - [CHANGELOG.md](CHANGELOG.md): what is new.
 - `tools/check_world.py`: reads a finished world and tells which buildings stand where, and which ones twice. For who makes a map.
 - `tools/sketch.py` and `tools/land.py`: how the land of `greatlake` was drawn. A map of your own does not need them.
-- `tests`: `luajit tests/<name>_test.lua resources/d8-world` runs one without a game.
+- `tests`: `luajit tests/<name>_test.lua resources/d8-world` runs one without a game (`wrecks_test.lua` also asks for the roads of a finished world).
+- `tools/release_zips.py`: makes the download of a release from what is committed.
 
 Open source under the [MIT licence](LICENSE). Made by Steel Hull Studio.
