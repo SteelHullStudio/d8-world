@@ -2,7 +2,7 @@
 
 A map is one Lua file: where the lake is, where the river runs, which towns there are, how the roads and the railway go. No pictures, no editor, no C#. Day8 makes the world out of it when the server starts: hills, woods, beaches, bridges, streets, buildings, level crossings and road signs come by themselves.
 
-You need a server with Day8Core 0.7.260 or newer and the resource `d8-world` ([how to install it](../README.md#install-it-on-a-server)). For the railway also `d8-rails`; without it the map simply has none.
+You need the resource `d8-world` and Day8Core 0.7.260 or newer: on a server ([how to install it](../README.md#install-it-on-a-server)), or in singleplayer the Day8 Launcher ([below](#in-singleplayer-with-the-day8-launcher)). For the railway also `d8-rails`; without it the map simply has none.
 
 ## 1. Copy the example
 
@@ -52,6 +52,31 @@ You now have a map with a lake, a river, a mountain with snow on top, five towns
 |---|---|
 | ![The lake with its island and the harbour building on the beach](images/example-lake.jpg) | ![Lakewood, the city](images/example-city.jpg) |
 | ![The highway between two towns, with old wrecks](images/example-highway.jpg) | ![A village street with cycle lanes and pavements](images/example-village.jpg) |
+
+### In singleplayer, with the Day8 Launcher
+
+The **World generator** of the [Day8 Launcher](https://day8.steelhullstudio.nl/launcher/) shows your map as a start of its own when its `resource.lua` signs it up. Put these lines below `world_map 'map.lua'`:
+
+```lua
+dependency 'd8-world'
+world_generator {
+    kind = 'map',
+    title = 'My map',
+    about = 'A lake, five towns and a railway, drawn for a world of 6 km.',
+    presets = {
+        { id = 'my-map', name = 'My map (size 6144)',
+          about = 'Switch d8-world on too, and choose 6 km (6144) as the size: the map is drawn for that. In another size the game makes its own world.' },
+    },
+}
+```
+
+1. In the launcher, choose **World generator**, press **Open the resources folder** and put the folder `my-map` in it, beside `d8-world`. Press **Check again**.
+2. Choose the start **My map (size 6144)**, and switch **d8-world** on as well, on its card. Choose the size **6 km (6144)** and a seed, press **Make world**, and **Play** when it is ready.
+
+- The launcher switches on only the resource of the start you choose, and the map is made by `d8-world`: so that one has to be on too. Without `d8-world` in the folder the card of your map says *Needs d8-world first*: that is what `dependency 'd8-world'` is for. On a server it changes nothing.
+- `kind = 'map'`: of the resources with that kind one at a time is on, so two maps never stand in each other's way. Choosing a start switches its resource on, but Classic switches nothing off: for the game's own world, first switch your map off on its card.
+- The launcher does not know which size a map is drawn for, so say it in the name and in `about`. In another size the game makes its own world, and only the log says why.
+- The launcher shows at most 40 letters of a name and 200 of its `about`; of `title` 60, and 300 of the `about` beside it, on the card of your resource.
 
 ## 2. Look at it before you play
 
@@ -171,7 +196,7 @@ Change one thing at a time, and look at the pictures.
 
 ## 9. Share it
 
-Zip the folder `my-map`: that is your map. Whoever puts it in `resources`, writes `ensure my-map` and uses the same `world_seed` and `world_size`, with the same versions of the game, Day8, `d8-world` and `d8-rails`, gets the very same world.
+Zip the folder `my-map`: that is your map. Whoever puts it in `resources`, writes `ensure my-map` (or chooses it in the launcher) and uses the same `world_seed` and `world_size`, with the same versions of the game, Day8, `d8-world` and `d8-rails`, gets the very same world.
 
 - `size` in the map says which `world_size` it is drawn for. A server with another size says so in its log.
 - Players download nothing extra for it: the server makes the world and hands it out, as with every world.
@@ -186,8 +211,8 @@ Zip the folder `my-map`: that is your map. Whoever puts it in `resources`, write
 | `land: rivers, number 1: width must be from 12 to 2000` | a number that cannot be; the text says which one and what it may be |
 | a town stands somewhere else | it was too near to water, a railway or another town. The log says how far it lies from the place you asked |
 | a road stops before a town | give it a last point in the middle of the town |
-| the map is another one than you wanted | the world was already there, or the line `ensure my-map` is missing |
+| the map is another one than you wanted | the world was already there, or the line `ensure my-map` is missing (in the launcher: the card of your map is off, or another map is on) |
 | `my-map: world_map 'map.lua': there is no such file` | the file has another name or lies in another folder than `resource.lua` says |
-| `the map 'my-map' is for a world of 6144 m and this one is 8192 m: the game makes its own world` | set that `world_size` in `day8.cfg` and make the world again |
+| `the map 'my-map' is for a world of 6144 m and this one is 8192 m: the game makes its own world` | set that `world_size` in `day8.cfg` (in the launcher: choose that size) and make the world again |
 | `this world is not finished: making it was cut off` | your computer needed more time for a step than it may take. Put `day8_worldStepSeconds  600` in `day8.cfg` and make the world again |
 | `no railway: this map has one, and for that the resource d8-rails is needed` | `d8-rails.World.Enabled  true` is missing in `day8.cfg`, or `ensure d8-rails` is missing or stands below `ensure d8-world`. You want no railway? Then leave `rails` and `stations` out of your map |
