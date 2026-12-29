@@ -190,10 +190,8 @@ AddWorldStep('ground', function(w)
             return list[floor(random() * #list) + 1]
         end
         for _, b in ipairs(RoundBlocks(piece, x, z, p[2], pick)) do
-            local good, why = pcall(w.block, w, { name = b[1], x = b[2], z = b[3], yaw = b[4], up = b[5], lit = piece.lit
-                    and true or nil })
-            if good then count = count + 1 elseif not said[b[1]] then
-                said[b[1]] = true print('roundabouts: one thing is left out: ' .. tostring(why)) end
+            if Own.Block(w, { name = b[1], x = b[2], z = b[3], yaw = b[4], up = b[5], lit = piece.lit and true or nil }, 'Rounds') then
+                count = count + 1 end
         end
         said[#said + 1] = ('%s at %d, %d'):format(p[1], x, z)
     end

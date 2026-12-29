@@ -1,0 +1,31 @@
+{
+  "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "name": "d8-world (Worlds and maps)",
+  "summary": "Better worlds: mountains, lakes, rivers and a deadly rim, and drawn maps with towns, highways, bridges and a railway that you can make yourself in one Lua file.",
+  "category": "world",
+  "kind": "resource",
+  "tags": [
+    "world",
+    "map",
+    "rwg",
+    "terrain",
+    "roads",
+    "towns",
+    "island"
+  ],
+  "version": "release",
+  "game_version": "3.5",
+  "day8_version": "0.7.260",
+  "description": "README.md",
+  "pictures": [
+    "docs/images/example-lake.jpg",
+    "docs/images/example-city.jpg",
+    "docs/images/example-highway.jpg",
+    "docs/images/example-village.jpg",
+    "docs/images/example-town.jpg"
+  ],
+  "links": {
+    "nexus": "https://www.nexusmods.com/7daystodie/mods/3123",
+    "github": "https://github.com/SteelHullStudio/d8-world"
+  }
+}

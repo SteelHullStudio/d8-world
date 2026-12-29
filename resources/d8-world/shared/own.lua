@@ -204,6 +204,19 @@ function Own.Over(name, C, how, over, from)
     return C
 end
 
+--- Puts a block of the game down in the step 'ground'. One that cannot stand, such as a name the game does not have, is
+-- told once and left out: it never stops a world. at: the setting it comes from.
+local told = {}
+function Own.Block(w, o, at)
+    local good, why = pcall(w.block, w, o)
+    if good then return true end
+    if not told[o.name] then
+        told[o.name], why = true, tostring(why)
+        Own.Say(at .. ': ' .. (why:match('block: (.*)$') or why) .. '. It is left out')
+    end
+    return false
+end
+
 --- Is there something of that name in the list? When not, it is told: at is where the name was found ('City.way'), what
 -- is what it should be the name of.
 function Own.Known(list, name, at, what)
@@ -228,12 +241,17 @@ function Own.Named(list)
     return out
 end
 
---- Tells what is wrong in Names for a map with these towns and stations.
+--- Tells what is wrong in Names for a map with these towns and stations, and which names the signs cannot show.
 function Own.CheckNames(map, towns, stations)
     local names, there, all = type(Config) == 'table' and Config.Names or {}, {}, {}
-    if next(names) == nil then return end
     for _, list in ipairs{ towns or {}, stations or {} } do for _, p in ipairs(list) do
             if p.name and not there[p.name] then there[p.name] = true all[#all + 1] = p.name end end end
+    for _, k in ipairs(Signs and Signs.Letters and all or {}) do
+        local name = type(names[k]) == 'string' and names[k] or k
+        if not select(2, Signs.Letters(name)) then
+            Own.Say('the signs cannot show all of ' .. Own.Show(name) .. ": they have A to Z, digits, a space and - . ' &") end
+    end
+    if next(names) == nil then return end
     if not all[1] then return Own.Say("config.lua: Names: the towns of '" .. tostring(map) .. "' have no names. Only a drawn map has them") end
     for _, k in ipairs(Own.Sorted(names)) do
         if not there[k] then Own.Say('config.lua: Names: there is no ' .. Own.Show(k) .. " on the map '" .. tostring(map) .. "'. It has: " .. table.concat(all, ', '))

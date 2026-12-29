@@ -190,7 +190,7 @@ local touched, what = 0, ''
 for at = 60, 460, 25 do local n, t = Rail(at) if n > 0 then touched, what = touched + n, what .. (' at %d: %s;'):format(at, t) end end
 check(touched == 0, 'a railway through it, at 17 places: a train never touches the wall' .. (touched > 0 and ', but ' .. what:sub(1, 600) or ''))
 
--- the same city twice, with none, with other settings, with an older Day8Core, and out of the file of a world
+-- the same city twice, with none, with other settings, with a block that the game does not have, and out of the file of a world
 local function One() local middle, columns, rows = Rows(TOWNS[3][2]) return Capital(columns, rows, TOWNS[3][3], middle, 12) end
 local a, b = Quiet(Make, One()), Quiet(Make, One())
 local same = #a.blocks == #b.blocks and #a.plots == #b.plots
@@ -219,9 +219,14 @@ for _, l in ipairs(Quiet(Make, six).files.wall.lines) do for q = 1, #l.boxes, 6 
 bad = L.Bad()
 check(#bad == 0 and all.gate - gates > few and all.gate - gates <= 6 + 2 and two > 0.93 * long, ('gates = 6, high = 1: %d gates instead of %d, %d of %d m of containers two high%s'):format(all.gate - gates, few, two, long, bad[1] and ', but ' .. bad[1] or ''))
 Again(nil)
-local before = all.turned
-Look('older', One(), true)
-bad = L.Bad()
-check(#bad == 0 and all.turned == before, 'an older Day8Core, that cannot lay a block down, gets one without roofs' .. (bad[1] and ', but ' .. bad[1] or ''))
+local world, lines, real = One(), {}, print
+world.lacks = City.Rules().wall.blocks.bag
+print = function(s) lines[#lines + 1] = tostring(s) end
+local less = Make(world)
+print = real
+local told = {}
+for _, s in ipairs(lines) do if s:find('left out', 1, true) then told[#told + 1] = s end end
+check(type(world.lacks) == 'string' and #less.blocks > 1000 and #told == 1 and told[1] == "City.wall: the game has no block '" .. world.lacks .. "'. It is left out",
+    'a block the game does not have is told once and stops nothing: ' .. tostring(told[1]))
 print(fails == 0 and 'ALL PASSED' or fails .. ' FAILED')
 os.exit(fails == 0 and 0 or 1)

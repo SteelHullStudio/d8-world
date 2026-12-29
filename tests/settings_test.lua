@@ -83,7 +83,14 @@ local function Run(change, what)
         function w:save(name, t) files[name] = t end
         function w:load(name) return files[name] end
         function w:buildings() return plots end
-        function w:block() blocks = blocks + 1 end
+        -- as strict as Day8Core
+        function w:block(o)
+            if type(o.name) ~= 'string' or #o.name < 3 then error("block: the game has no block '" .. tostring(o.name) .. "'") end
+            for _, k in ipairs{ 'x', 'z', 'y', 'up' } do local v = o[k] if v ~= nil and (type(v) ~= 'number' or v ~= floor(v) or math.abs(v) > 6100) or v == nil and (k == 'x' or k == 'z') then
+                    error('block: ' .. k .. ' of ' .. o.name .. ' is ' .. tostring(v)) end end
+            if o.yaw and not (math.abs(o.yaw) <= 1e6) then error('block: yaw is ' .. tostring(o.yaw)) end
+            blocks = blocks + 1
+        end
         function w:biome() return 'forest' end
         function w:height() return 60 end function w:water() end
         function w:shape() end function w:paint() end function w:clear() end
@@ -162,7 +169,7 @@ for i = tonumber(part), #trials, tonumber(parts) do
         c[name] = t
     end)
     local mention = false
-    for _, s in ipairs(said) do if s:find('config.lua: ', 1, true) then mention = true end end
+    for _, s in ipairs(said) do if s:find('config.lua: ', 1, true) or s:find('It is left out', 1, true) then mention = true end end
     if not stopped and (os.clock() - from > 6 or b > 60000 or l > 6000) then stopped = ('too much work: %.0f s, %d blocks, %d lines'):format(os.clock() - from, b, l) end
     if stopped then
         fails = fails + 1

@@ -2,7 +2,7 @@
 
 A map is one Lua file: where the lake is, where the river runs, which towns there are, how the roads and the railway go. No pictures, no editor, no C#. Day8 makes the world out of it when the server starts: hills, woods, beaches, bridges, streets, buildings, level crossings and road signs come by themselves.
 
-You need a server with Day8 0.7.255 or newer and the resource `d8-world`. For the railway also `d8-rails`; without it the map simply has none.
+You need a server with Day8Core 0.7.260 or newer and the resource `d8-world` ([how to install it](../README.md#install-it-on-a-server)). For the railway also `d8-rails`; without it the map simply has none.
 
 ## 1. Copy the example
 
@@ -24,22 +24,29 @@ world_map 'map.lua'
 4. In `day8.cfg`:
 
 ```
-world RWG
-world_size 6144
-world_seed anything
-game_name MyMap1
-day8_worldPictures 1
+world       RWG
+world_size  6144
+world_seed  anything
+game_name   MyMap
+day8_worldPictures  1
+d8-rails.World.Enabled  true
+```
 
+5. In `resources/resources.cfg`, in this order:
+
+```
 ensure d8-rails
 ensure d8-world
 ensure my-map
 ```
 
-5. Start the server. A world of this size takes one to three minutes.
+   No `d8-rails`? Then leave out its two lines, the one in `day8.cfg` and the one here.
+
+6. Start the server. A world of this size takes one to three minutes.
 
 That is all: `d8-world` sees that your resource brings a map and makes the world with it. There is nothing to set in its `config.lua`.
 
-You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it. This is what the example looks like in the game, exactly as the file is:
+You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it. This is what the example looks like in the game:
 
 | | |
 |---|---|
@@ -56,7 +63,7 @@ With `day8_worldPictures 1` the server writes pictures of the world into its fol
 | `<name> first.png` | the land with your roads and railway (red) and where you asked a town (white circles) |
 | `<name> ready.png` | everything, with streets and buildings |
 
-The log of the server says the rest: how many of your towns stand where you asked them, how long the longest bridge is, and what did not fit.
+The log of the server says the rest: how many of your towns stand where you asked them, how long the longest bridge is, and what did not fit. With `Config.Details = true` in the `config.lua` of `d8-world` it also says where everything stands: every exit, every roundabout, the ends of the streets.
 
 ## 3. How places are written
 
@@ -137,7 +144,7 @@ roads = {
 - Let a road begin and end in the middle of a town: it goes in at the edge, at the street that suits it best. It may run through towns on its way.
 - Give a point every 500 to 1000 m. The core makes one flowing line through them; a highway needs wide bends.
 - Bridges come by themselves where a road crosses water. Cross a river straight, not along its length.
-- **An exit of a highway**: `crossings = { { x = , z = , near = 'round', far = 'lights' } }`, with a place on the highway. `near` is the side a road comes from: let that road end 244 m beside the highway. `'round'` is a roundabout, `'lights'` a crossing with traffic lights. `presets/greatlake.lua` has four of them.
+- **An exit of a highway**: `crossings = { { x = , z = , near = 'round', far = 'lights' } }`, with a place on the highway. `near` is the side a road comes from: let that road end 244 m beside the highway. `'round'` is a roundabout, `'lights'` a crossing with traffic lights. `resources/d8-world/presets/greatlake.lua` has four of them.
 
 ## 7. The railway
 
@@ -152,7 +159,12 @@ stations = { { name = 'Lakewood', x = -300, z = -1500 } },
 
 ## 8. Again and again
 
-A world that exists is never changed. To see what you changed, make a new one: give another `game_name`, or stop the server and throw away the folder of the world in `GeneratedWorlds` and its save game. Do that before players build on it.
+A world that exists is never changed, and the game knows a world by its seed and its size. So to see what you changed, make a new one. There are two ways:
+
+- Give another `world_seed`. That is the quickest, but the hills and woods between your lakes and towns are other ones too.
+- Keep the seed, stop the server, and throw away two folders: that of the world in `GeneratedWorlds`, and that of its save game in `Saves`. The log says where they are; mostly in `~/.local/share/7DaysToDie` on Linux and in `%APPDATA%\7DaysToDie` on Windows.
+
+Do it before players build on the map: what they built goes with it.
 
 Change one thing at a time, and look at the pictures.
 
@@ -171,8 +183,10 @@ Zip the folder `my-map`: that is your map. Whoever puts it in `resources`, write
 |---|---|
 | `my-map: world_map: @my-map/map.lua:23: ...` in the log | a mistake in the file, in that line or the one before it. Often a comma or a `}` that is missing. The server makes its usual world instead: repair the file and make the world again |
 | `land: rivers, number 1: width must be from 12 to 2000` | a number that cannot be; the text says which one and what it may be |
-| a town stands somewhere else | it was too near to water, a railway or another town. The log says how far it moved |
+| a town stands somewhere else | it was too near to water, a railway or another town. The log says how far it lies from the place you asked |
 | a road stops before a town | give it a last point in the middle of the town |
 | the map is another one than you wanted | the world was already there, or there is no `ensure my-map` in `day8.cfg` |
 | `my-map: world_map 'map.lua': there is no such file` | the file has another name or lies in another folder than `resource.lua` says |
-| `WRONG SIZE: the map my-map is made for world_size 6144 and this world is 8192` | set that `world_size` in `day8.cfg` and make the world again |
+| `the map 'my-map' is for a world of 6144 m and this one is 8192 m: the game makes its own world` | set that `world_size` in `day8.cfg` and make the world again |
+| `this world is not finished: making it was cut off` | your computer needed more time for a step than it may take. Put `day8_worldStepSeconds  600` in `day8.cfg` and make the world again |
+| there is no railway | `d8-rails.World.Enabled  true` is missing in `day8.cfg`, or `ensure d8-rails` stands below `ensure d8-world` |

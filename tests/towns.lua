@@ -68,7 +68,7 @@ local function Make(world, older)
         return list
     end
     function w:block(b)
-        if older and b.turn then error('block: has no field turn') end
+        if world.lacks and b.name == world.lacks then error("world/x.lua:(1,2): block: the game has no block '" .. b.name .. "'") end
         out.blocks[#out.blocks + 1] = b
     end
     function w:biome() return 'forest' end

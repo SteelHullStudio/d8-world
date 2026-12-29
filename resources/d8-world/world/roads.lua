@@ -390,7 +390,7 @@ local function exit_(w, c, highway, m, road, from, shapes)
                 add('slip', off_ and line or backwards(line), { finish = off_ and (circleHere and 'round' or 'lights') or nil, off = off_ })
                 exits[#exits + 1] = { at = round(begin), side = right, way = u, off = off_, clear = round(clear or 80) }
                 if steep > 0.085 or radius < 60 then
-                    print(('exit at %d, %d: one of its slip roads climbs %.1f %% and has a bend of %d m. '
+                    Own.Detail(('exit at %d, %d: one of its slip roads climbs %.1f %% and has a bend of %d m. '
                         .. 'Move the crossing along the highway for a better one'):format(x, z, steep * 100, radius))
                 end
             else print(('exit at %d, %d: no room for one of its slip roads, it is left out'):format(x, z)) end

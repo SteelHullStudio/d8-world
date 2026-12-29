@@ -66,6 +66,10 @@ check(named[1].name == 'Kingsport' and named[1].x == 1 and list[1].name == 'Hoof
 check(#said == 2 and Told("there is no 'Nergens' on the map 'greatlake'. It has: Hoofdstad, Meerdorp") and Told('Names.Meerdorp must be a text'), 'Names: a name that is not on the map is told, with those that are')
 Quiet(function() Own.CheckNames('heartland', {}) end)
 check(#said == 1 and Told('Only a drawn map has them'), 'Names: a map without names says so')
+-- a name with letters that the signs do not have
+Config = { Names = { Hoofdstad = 'Größe', Meerdorp = 'Жуковка' } }
+Quiet(function() dofile(root .. '/shared/own.lua') dofile(root .. '/shared/signs.lua') Own.CheckNames('greatlake', list) end)
+check(#said == 1 and Told("the signs cannot show all of 'Жуковка'"), 'a name with letters that the signs do not have is told')
 -- a name in the place of a list, and what a preset has switched off
 Config = { City = { danger = { group = 'ZombiesDowntown', many = 11 } } }
 Quiet(function() dofile(root .. '/shared/own.lua') dofile(root .. '/shared/city.lua') C = City.Rules() end)

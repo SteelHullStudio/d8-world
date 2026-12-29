@@ -127,12 +127,11 @@ local function Strips(piece, at, way, edge)
     end
     return out
 end
-local said = {}
 local function Put(w, blocks)
     local n = 0
     for _, b in ipairs(blocks) do
-        local good, why = pcall(w.block, w, { name = b[1], x = b[2], z = b[3], yaw = floor(b[4] + 0.5), lit = (b[1]:find('Light') ~= nil) or nil })
-        if good then n = n + 1 elseif not said[b[1]] then said[b[1]] = true print('roadworks: one thing is left out: ' .. tostring(why)) end
+        local o = { name = b[1], x = b[2], z = b[3], yaw = floor(b[4] + 0.5), lit = (b[1]:find('Light') ~= nil) or nil }
+        if Own.Block(w, o, 'Roadworks') then n = n + 1 end
     end
     return n
 end

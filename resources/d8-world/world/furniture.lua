@@ -133,10 +133,11 @@ AddWorldStep('ground', function(w)
         end
         x, z = floor(x), floor(z)
         local up = 0
-        if t.pole then for _ = 1, t.pole[2] do w:block{ name = t.pole[1], x = x, z = z, up = up } up = up + 1 end end
-        w:block{ name = name, x = x, z = z, up = up, yaw = yaw, lit = t.lit and random() < t.lit or nil }
+        local function Put(o) return Own.Block(w, o, 'Streets.things.' .. what) end
+        if t.pole then for _ = 1, t.pole[2] do Put{ name = t.pole[1], x = x, z = z, up = up } up = up + 1 end end
+        if not Put{ name = name, x = x, z = z, up = up, yaw = yaw, lit = t.lit and random() < t.lit or nil } then return false end
         -- and what stands on top of it
-        for i, more in ipairs(t.over or {}) do w:block{ name = more, x = x, z = z, up = up + i, yaw = yaw } end
+        for i, more in ipairs(t.over or {}) do Put{ name = more, x = x, z = z, up = up + i, yaw = yaw } end
         Take(x, z)
         counts[what], total = (counts[what] or 0) + 1, total + 1
         return true

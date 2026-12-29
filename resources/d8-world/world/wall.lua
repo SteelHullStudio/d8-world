@@ -402,8 +402,7 @@ function Wall.Build(w, all, Set, Free, Take)
     local W = Wall.Rules()
     if not W or not walls[1] then return 0 end
     local B, random = W.blocks, Random(w.seed * 11 + 31)
-    -- flat: this Day8Core cannot lay a block on its back, so nothing gets a roof
-    local cells, columns, lanes, count, missed, flat = {}, {}, {}, 0, {}, false
+    local cells, columns, lanes, count, missed = {}, {}, {}, 0, {}
     local why                       -- what stood where the last block had no room: a 1 is the way of a train
 
     -- ---- one block ----
@@ -438,10 +437,7 @@ function Wall.Build(w, all, Set, Free, Take)
         local x, z = At(s, i + 0.5, k + 0.5)
         local b = { name = name, x = floor(x), z = floor(z), y = y + h, yaw = (s.d * 90 + 180 + t * 90) % 360, turn = lies,
             lit = lit }
-        if lies then
-            -- a Day8Core from before 0.7.259 lays nothing down
-            if flat or not pcall(w.block, w, b) then flat = true return false end
-        else w:block(b) end
+        if not Own.Block(w, b, 'City.wall') then return false end
         for q = 1, n do cells[keys[q]] = true end
         for q = 1, #xs do Took(xs[q], zs[q]) end
         count = count + 1
@@ -751,8 +747,7 @@ function Wall.Build(w, all, Set, Free, Take)
                 local at, t = right and c.b or c.a - 1, right and 3 or 1
                 local function Out() return Put(role, s, at, -1 + c.off, h, t, colour) end
                 local function In() return Put('side', s, right and c.b - 1 or c.a, -1 + c.off, h, right and 1 or 3, colour) end
-                if flat and layer > 0 then Out, In = In, Out end
-                if not Out() and not In() and not (flat and layer > 0) then Miss('end') end
+                if not Out() and not In() then Miss('end') end
             end
             local doors = random() < 0.5
             if c.first == 'out' then End(false, 'side')
@@ -768,13 +763,13 @@ function Wall.Build(w, all, Set, Free, Take)
                     -- the hatch over the ladder: plates in the upper edge of the container, held by its walls
                     if not above then
                         for i = a, a + 2 do for k = -1, 1 do if i ~= a + 1 or k ~= 1 then
-                            if not Put('plate', s, i, k, h, 0, { lies = 4 }) and not flat then Put('plate', s, i, k, h + 1) end
+                            if not Put('plate', s, i, k, h, 0, { lies = 4 }) then Put('plate', s, i, k, h + 1) end
                         end end end
                     end
                 elseif not above or c.enter then
                     if Put('side', s, a, -1 + c.off, h, 0, { colour = c.colour, lies = 8 }) then
                         if not above then tops[#tops + 1] = { s = s, a = a, h = h + 1, off = c.off, c = c } end
-                    elseif not flat and not Put('side', s, a, -1 + c.off, h + 1, 0, { colour = c.colour, lies = 10 }) and not flat then Miss('roof') end
+                    elseif not Put('side', s, a, -1 + c.off, h + 1, 0, { colour = c.colour, lies = 10 }) then Miss('roof') end
                 end
             end
         end end end
@@ -828,7 +823,7 @@ function Wall.Build(w, all, Set, Free, Take)
                 lanes[x * 65536 + z] = true
                 Took(x, z)
             end end
-            if m.b - m.a <= 11 and not flat then        -- a container across it, with lights on it
+            if m.b - m.a <= 11 then        -- a container across it, with lights on it
                 local long = 3 * math.ceil((m.b - m.a + 2) / 3)
                 local a = m.a - floor((long - (m.b - m.a)) / 2)
                 local colour = { colour = Colour(s, a, a + long, 2) }
@@ -933,7 +928,6 @@ function Wall.Build(w, all, Set, Free, Take)
             if m.how == 'scaffold' then
                 for i = m.i - 1, m.i + 1 do Put('plate', s, i, -2, 6, 0) end
             else for h = 0, 6 do if not Put('ladder', s, a + 7, 1, h, 2) then Miss('ladder') end end end
-            if flat then return end
             for i = a, a + 8 do if m.how ~= 'scaffold' and i < a + 6 or m.how == 'scaffold' and abs(i - m.i) > 1 then Put('bag', s, i, -1, 6, 0) end end
             Put('light', s, a, 1, 6, 0, { lit = true })
             Put('seat', s, a + 2, 0, 6, 2) Put('loot', s, a + 4, 1, 6, 0)
