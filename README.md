@@ -179,6 +179,7 @@ Every setting, with what it may be: [SETTINGS.md](SETTINGS.md).
 This is the first public version. What we know:
 
 - The drawn maps are young. Here and there a street ends a few centimetres too high, or a kerb runs a metre too far.
+- The large bridges of the roads can't be destroyed yet. The next version makes them break and fall like everything else in the game.
 - How many frames per second the capital costs is not measured yet. Slow there? Switch off `Wear` and `Roadside` first.
 - `heartland` and `green-island` have the streets of the game. Our own streets and roads are only on drawn maps.
 - The launcher offers the maps above. A map of your own shows there as a start too: [docs/MAKE_A_MAP.md](docs/MAKE_A_MAP.md#in-singleplayer-with-the-day8-launcher).
