@@ -31,7 +31,7 @@ A mistake never breaks anything: the log names it in one line, says what the set
 | `Roads` | the models of drawn roads and streets | every start |
 | `Bridges` | how bridges look | every start |
 | `Lamps` | street lamps along drawn roads | every start |
-| `Wear` | cracks, dirt, moss and leaves | every start |
+| `Wear` | dirt, moss, little plants and leaves | every start |
 | `Roadside` | litter along drawn roads | every start |
 | `Beach` | the colour of the beaches | every start |
 | `Texts` | what players read at the deadly rim | every start |

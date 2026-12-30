@@ -1,7 +1,7 @@
 -- luajit tests/wear_test.lua resources/d8-world [<streets.lua> <roads.lua>]: the wear of streets and roads, on a small made-up town and road, or on the files of a real world written as Lua.
--- Mended places stay on their lanes and under the white lines; dirt lies along kerbs and not across the mouth of a street; nothing that looks different lies at one height (less
--- than 1.5 mm apart); leaves lie on the asphalt and not in it; an alley has moss and no asphalt; a quiet road is worn in stretches only, away from its ends and from exits; the same at
--- every start; and Config.Wear = false leaves nothing. Measured with arithmetic of its own.
+-- The asphalt itself has nothing on it; dirt lies along kerbs and not across the mouth of a street; nothing that looks different lies at one height (less than 1.5 mm apart); leaves lie on
+-- the asphalt and not in it; an alley has moss; a quiet road has it in stretches only, away from its ends and from exits; the same at every start; and Config.Wear = false leaves nothing.
+-- Measured with arithmetic of its own.
 local root, streetfile, roadfile = arg[1] or 'resources/d8-world', arg[2], arg[3]
 local abs, max, min, sqrt, floor = math.abs, math.max, math.min, math.sqrt, math.floor
 local fails = 0
@@ -95,12 +95,13 @@ if streetfile then streets, roads = function() return dofile(streetfile) end, ro
 
 local lines, bare = Lay(streets, roads), Lay(streets, roads, false)
 local function Worn(b) return b.height <= 0.0051 and b.material ~= 'white' and b.material ~= 'yellow' end
-local n = { mended = 0, dirt = 0, rows = 0, streets = 0, roads = 0 }
+local n = { asphalt = 0, dirt = 0, rows = 0, streets = 0, roads = 0 }
 for _, l in ipairs(lines) do
-    for _, b in ipairs(l[2].build or {}) do if Worn(b) then n[b.material == 'Asphalt' and 'mended' or 'dirt'] = n[b.material == 'Asphalt' and 'mended' or 'dirt'] + 1 n[l[3]] = n[l[3]] + 1 end end
+    for _, b in ipairs(l[2].build or {}) do if Worn(b) then n[b.material == 'Asphalt' and 'asphalt' or 'dirt'] = n[b.material == 'Asphalt' and 'asphalt' or 'dirt'] + 1 n[l[3]] = n[l[3]] + 1 end end
     if l[3] == 'streets' then for _, t in ipairs(l[2].props or {}) do n.rows = n.rows + 1 end end
 end
-check(n.mended > 0 and n.dirt > 0 and n.rows > 0 and n.streets > 0 and (n.roads > 0 or not roads), ('%d mended places and %d strips of dirt or moss, %d of them in towns and %d on roads; %d rows of leaves and paper'):format(n.mended, n.dirt, n.streets, n.roads, n.rows))
+check(n.dirt > 0 and n.rows > 0 and n.streets > 0 and (n.roads > 0 or not roads), ('%d strips of dirt or moss, %d of them in towns and %d on roads; %d rows of leaves, paper and plants'):format(n.dirt, n.streets, n.roads, n.rows))
+check(n.asphalt == 0, ('%d cracks or spots drawn on the asphalt'):format(n.asphalt))
 check(#lines == #bare, ('no line more than without wear: %d'):format(#lines))
 local left, same = 0, 0
 for i, l in ipairs(bare) do
@@ -158,24 +159,17 @@ check(over == 0, ('%d hang in the air; first: %s'):format(over, first.over or '-
 check(flicker == 0, ('%d lie less than 1.5 mm over or under what looks different; first: %s'):format(flicker, first.flicker or '-'))
 check(short == 0, ('%d shorter than 5 cm; first: %s'):format(short, first.short or '-'))
 
--- what grows is narrow and keeps to the edges, its straight side against them, the green 1.5 mm over the bare dirt; two of one look never lie over each other, nor a mended place over another
-local broad, loose, whole, crossed, layers, strips, shares, metres, clean, along = 0, 0, 0, 0, 0, 0, {}, 0, 0, 0
+-- what grows is narrow and keeps to the edges, its straight side against them, the green 1.5 mm over the bare dirt; two of one look never lie over each other
+local broad, loose, whole, crossed, layers, strips, shares, metres = 0, 0, 0, 0, 0, 0, {}, 0
 for _, l in ipairs(lines) do
-    local list, at = {}, {}         -- at: every single one: { mended, its left and right at a place, from, to, box }
+    local list, at = {}, {}         -- at: every single one: { its left and right at a place, from, to, box }
     for _, b in ipairs(l[2].build or {}) do if Worn(b) and b.top < 0.0655 and not (b.top > 0.063) then list[#list + 1] = b end end
     for _, b in ipairs(list) do
-        local mended = b.material == 'Asphalt'
-        if mended then
-            -- a clean edge, or one for long along the lines of the road, looks painted
-            if not b.grown or b.every then clean = clean + 1 Note('clean', l, b, b.from) end
-            if b.width > 0.1 and b.to - b.from > 5 or b.to - b.from > 45 then along = along + 1 Note('along', l, b, b.from) end
-        else
-            strips, broad, metres = strips + 1, max(broad, b.width, b.width2 or 0), metres + b.to - b.from
-            if not b.grown or b.every or not (b.grown[1] >= 0.05 and b.grown[1] <= 1) then whole = whole + 1 Note('whole', l, b, b.from) else shares[floor(b.grown[1] * 20 + 0.5)] = true end
-            -- the side it grows against is straight
-            local q = b.grown and b.grown[2] and (b.grown[2] == 'left' and -1 or 1)
-            if q and abs((b.x + q * b.width / 2) - ((b.x2 or b.x) + q * (b.width2 or b.width) / 2)) > 0.0021 then loose = loose + 1 Note('loose', l, b, b.from) end
-        end
+        strips, broad, metres = strips + 1, max(broad, b.width, b.width2 or 0), metres + b.to - b.from
+        if not b.grown or b.every or not (b.grown[1] >= 0.05 and b.grown[1] <= 1) then whole = whole + 1 Note('whole', l, b, b.from) else shares[floor(b.grown[1] * 20 + 0.5)] = true end
+        -- the side it grows against is straight
+        local q = b.grown and b.grown[2] and (b.grown[2] == 'left' and -1 or 1)
+        if q and abs((b.x + q * b.width / 2) - ((b.x2 or b.x) + q * (b.width2 or b.width) / 2)) > 0.0021 then loose = loose + 1 Note('loose', l, b, b.from) end
         Each(b, function(m1, m2)
             local function Sides(m)
                 if b.every then m = (m1 + m2) / 2 end
@@ -183,22 +177,20 @@ for _, l in ipairs(lines) do
                 local x, w = b.x + ((b.x2 or b.x) - b.x) * t, b.width + ((b.width2 or b.width) - b.width) * t
                 return x - w / 2, x + w / 2
             end
-            at[#at + 1] = { mended, Sides, m1, m2, b }
+            at[#at + 1] = { Sides, m1, m2, b }
         end)
     end
-    table.sort(at, function(p, q) return p[3] < q[3] end)
+    table.sort(at, function(p, q) return p[2] < q[2] end)
     for i, p in ipairs(at) do
         local k = i + 1
-        while at[k] and at[k][3] < p[4] - 0.001 do
+        while at[k] and at[k][2] < p[3] - 0.001 do
             local q, meet = at[k], false
-            local a, c = q[3], min(p[4], q[4])
+            local a, c = q[2], min(p[3], q[3])
             for t = 0, 1, 0.125 do                              -- each of them goes evenly from its begin to its end
-                local p1, p2 = p[2](a + (c - a) * t) local q1, q2 = q[2](a + (c - a) * t)
+                local p1, p2 = p[1](a + (c - a) * t) local q1, q2 = q[1](a + (c - a) * t)
                 if p1 < q2 - 0.0021 and p2 > q1 + 0.0021 then meet = true break end
             end
-            if meet then
-                if abs(p[5].top - q[5].top) > 0.00149 and not (p[1] or q[1]) then layers = layers + 1 else crossed = crossed + 1 Note('crossed', l, p[5], p[3]) end
-            end
+            if meet then if abs(p[4].top - q[4].top) > 0.00149 then layers = layers + 1 else crossed = crossed + 1 Note('crossed', l, p[4], p[2]) end end
             k = k + 1
         end
     end
@@ -207,7 +199,6 @@ local kinds = 0 for _ in pairs(shares) do kinds = kinds + 1 end
 check(broad > 0.05 and broad <= 0.25 and whole == 0 and kinds >= 5, ('%d strips of moss and dirt along %.1f km, none wider than %.0f cm, each of them grown and %d times as full as another; first that is not: %s'):format(strips, metres / 1000, broad * 100, kinds, first.whole or '-'))
 check(loose == 0 and layers > 0, ('%d of them not straight along their edge, %d places with green over bare dirt; first: %s'):format(loose, layers, first.loose or '-'))
 check(crossed == 0, ('%d lie across another one; first: %s'):format(crossed, first.crossed or '-'))
-check(clean == 0 and along == 0, ('%d mended places with a clean edge, %d spots or cracks that go on for too long; first: %s'):format(clean, along, first.clean or first.along or '-'))
 
 -- leaves and paper lie on the asphalt: over it, and not over a crossing cycle path (5.8 cm)
 local low, high, most, plants, deep = 9, 0, 0, 0, 0
@@ -228,10 +219,10 @@ if roads then
         for _, s in ipairs(Wear.Worn(r, total)) do worn = worn + s[2] - s[1] if s[1] < 40 or s[2] > total - 40 or r.first == 'town' and s[1] < 80 or r.last == 'round' and s[2] > total - 45 then wrong = wrong + 1 end end
     end end
     check(wrong == 0 and worn > 0.1 * length and worn < 0.6 * length, ('%.1f of %.1f km of road is worn, none of it at an end'):format(worn / 1000, length / 1000))
-    -- no mended asphalt from 40 m before a slip road to 40 m behind its lane, at that side of the highway
+    -- nothing from 25 m before a slip road to 25 m behind its lane, at that side of the highway: there the asphalt goes on beside it
     local near, there = 0, 0
     for _, r in ipairs(file.roads) do for _, e in ipairs(r.exits or {}) do
-        local a, c, m = min(e.at, e.at + e.way * file.lane) - 40, max(e.at, e.at + e.way * file.lane) + 40, 0
+        local a, c, m = min(e.at, e.at + e.way * file.lane) - 25, max(e.at, e.at + e.way * file.lane) + 25, 0
         for _, l in ipairs(lines) do if l[3] == 'roads' then
             local x, z = l[1][1], l[1][3]                   -- how far along the road this line begins
             local begin, d = nil, 0
@@ -239,12 +230,12 @@ if roads then
                 if i > 1 then d = d + sqrt((r.line[i] - r.line[i - 3]) ^ 2 + (r.line[i + 2] - r.line[i - 1]) ^ 2) end
                 if sqrt((r.line[i] - x) ^ 2 + (r.line[i + 2] - z) ^ 2) < 4.1 then begin = d break end
             end
-            if begin then for _, b in ipairs(l[2].build or {}) do if Worn(b) and b.material == 'Asphalt' then Each(b, function(m1, m2)
+            if begin then for _, b in ipairs(l[2].build or {}) do if Worn(b) then Each(b, function(m1, m2)
                 if b.x * e.side > 0 then there = there + 1 if begin + m2 > a + 4 and begin + m1 < c - 4 then near = near + 1 Note('exit', l, b, m1) end end
             end) end end end
         end end
     end end
-    check(near == 0, ('%d of %d mended places near a slip road; first: %s'):format(near, there, first.exit or '-'))
+    check(near == 0, ('%d of %d strips of dirt near a slip road; first: %s'):format(near, there, first.exit or '-'))
 end
 
 -- where it was dug up: in the lines that are there, over all else that lies on the asphalt, and also without wear
@@ -265,11 +256,11 @@ local snow, dirt, green = 0, 0, 0
 for _, l in ipairs(Lay(streets, nil)) do for _, t in ipairs(l[2].props or {}) do if Plant(t) then green = green + 1 end end for _, b in ipairs(l[2].build or {}) do if Worn(b) then if b.material == 'Snow' then snow = snow + 1 elseif b.material == 'Dirt' then dirt = dirt + 1 end end end end
 check(snow > 0 and dirt == 0 and green == 0, ('in the snow it is snow that lies along the kerbs: %d strips, %d of dirt, %d rows of plants'):format(snow, dirt, green))
 biome = 'pine_forest'
-local some = { mended = 0, dirt = 0 }
-for _, l in ipairs(Lay(streets, roads, { main = { 0, 0, 0 }, village = { 0, 0, 0 }, residential = { 0, 0, 0 }, round = false, highway = { 0, 0, 0 }, provincial = { 0, 0, 0 }, Mended = { 'Asphalt', '#808080' } })) do
-    for _, b in ipairs(l[2].build or {}) do if Worn(b) then some[b.material == 'Asphalt' and 'mended' or 'dirt'] = some[b.material == 'Asphalt' and 'mended' or 'dirt'] + 1 end end
+local some = 0
+for _, l in ipairs(Lay(streets, roads, { main = { 0, 0 }, village = { 0, 0 }, residential = { 0, 0 }, round = false, highway = { 0, 0 }, provincial = { 0, 0 } })) do
+    for _, b in ipairs(l[2].build or {}) do if Worn(b) then some = some + 1 end end
 end
-check(some.mended == 0 and some.dirt > 0, ('with everything at 0 but the lanes: %d mended places, %d strips of moss'):format(some.mended, some.dirt))
+check(some > 0 and some < n.dirt / 2, ('with everything at 0 but the lanes: %d strips of moss in place of %d'):format(some, n.dirt))
 table.remove(SURFACES, 2)          -- a game without that surface
 local odd = 0
 for _, l in ipairs(Lay(streets, nil)) do for _, b in ipairs(l[2].build or {}) do if b.material == 'Dirt' then odd = odd + 1 end end end

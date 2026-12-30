@@ -10,7 +10,7 @@ json = { decode = function() error('not here') end }
 
 -- a file with a mistake in nearly every line
 Config = { Preset = 'heartland', Wrecs = {}, Roads = 'no', Wrecks = { Wlid = 3, Wild = 'many', Town = 3, Jam = { Long = 50, Evry = 2 }, Lorry = false }, Lamps = { Village = 0, Exits = 3 }, Rounds = false,
-    Wear = { main = { 1, 2 }, village = { 0, 0, 0 }, Plants = { desert = { 'x' } } }, Signs = { Names = { 'A', 'B' }, Speed = { highway = 45 }, ExitBefore = { 400 } },
+    Wear = { main = { 1 }, village = { 0, 0 }, Plants = { desert = { 'x' } } }, Signs = { Names = { 'A', 'B' }, Speed = { highway = 45 }, ExitBefore = { 400 } },
     Streets = { ends = { circle = false, track = false, posts = { ofen = 12, often = 9 }, mine = { behind = 'field' } }, kinds = { main = { humps = 30, corner = 'x' } }, look = { lane = { 'x' } }, yard = false, gapp = 2 },
     City = { share = 10, wall = { gates = 6, hihg = 1 }, never = { 'prison_01' }, danger = false } }
 local W, L, R
@@ -31,7 +31,7 @@ check(R.Enabled == false, 'false switches a part off')
 local S = Street.Rules()
 check(S.ends.circle == false and S.ends.posts.often == 9 and S.ends.mine.behind == 'field' and S.kinds.main.humps == 30 and S.kinds.main.corner == 8 and S.yard == false and S.look.lane[1] == 'x', 'streets: over the standard, with ends of your own')
 check(Told('Streets.ends.posts.ofen') and Told('Streets.gapp') and Told('Streets.kinds.main.corner'), 'streets: every mistake is told')
-check(Wear.Config.main[3] == 1 and Wear.Config.village[1] == 0 and Wear.Config.Plants.desert[1] == 'x' and Wear.On and Told('Wear.main must be a list of 3 numbers'), 'wear: a list is used as a whole or not at all')
+check(Wear.Config.main[2] == 1 and Wear.Config.village[1] == 0 and Wear.Config.Plants.desert[1] == 'x' and Wear.On and Told('Wear.main must be a list of 2 numbers'), 'wear: a list is used as a whole or not at all')
 check(#Signs.Config.Names == 2 and Signs.Config.Speed.highway == 45 and Signs.Config.Speed.village == 35 and #Signs.Config.ExitBefore == 1, 'signs: a list of any length')
 local C = City.Rules()
 check(C and C.share == 10 and C.wall.gates == 6 and not C.danger and Told('City.wall.hihg'), 'the city: over the standard')

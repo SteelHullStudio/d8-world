@@ -120,12 +120,12 @@ Config = {
     --   Corners, Rails   at traffic lights, at level crossings
     Lamps = { Village = 36, Exits = 46, Gate = 3, Arms = 2, Apart = 36, Ring = 4, Corners = true, Rails = true },
 
-    -- Wear of streets and roads (shared/wear.lua). false: none. For every kind three numbers from 0 (nowhere) to 1
-    -- (everywhere): mended and cracked asphalt, dirt and moss along the edges, old leaves and paper along the kerb.
+    -- Wear of streets and roads (shared/wear.lua). false: none. For every kind two numbers from 0 (nowhere) to 1
+    -- (everywhere): dirt and moss along the edges, old leaves and paper along the kerb.
     -- Weeds = metres between two little plants there (0: none).
     Wear = {
-        main = { 1, 0.7, 1 }, village = { 0.8, 0.7, 0.7 }, residential = { 0, 0.7, 0.5 }, lane = { 0, 1, 0 },
-        round = { 0.6, 0.6, 0 }, highway = { 0.3, 0.3, 0 }, provincial = { 0.35, 0.35, 0 }, Weeds = 9,
+        main = { 0.7, 1 }, village = { 0.7, 0.7 }, residential = { 0.7, 0.5 }, lane = { 1, 0 }, round = { 0.6, 0 },
+        highway = { 0.3, 0 }, provincial = { 0.35, 0 }, Weeds = 9,
     },
 
     -- Litter along drawn roads (shared/roadside.lua): a piece every so many metres near a town (nearer than Near) and
