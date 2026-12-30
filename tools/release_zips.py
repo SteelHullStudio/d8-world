@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""release_zips.py <repo> <commit> <out dir> <pack name>: the downloads of a release, from what is committed.
+"""release_zips.py <repo> <commit> <out dir> <pack name>: the download of a release, from what is committed.
 
-Makes d8-world-<version>.zip (LICENSE, README.md, SETTINGS.md, CHANGELOG.md, the guide in docs/ and the folder
-resources/d8-world) and SHA256SUMS.txt with its hash.
+Makes <pack name>.zip, for example d8-world-0.15.0.zip, with LICENSE, README.md, SETTINGS.md, CHANGELOG.md, the guide in
+docs/ and every folder in resources/: d8-world and its maps beside it, which are resources of their own. One download,
+so whoever copies the folders out of it has them all. And SHA256SUMS.txt with its hash.
 Tests, bench files and hidden files stay out; the same commit always gives the same files.
 The files in a zip carry the date of the commit. Stops with an error when a resource has no version or when two
 resources share a name. Used by .github/workflows/release-zips.yml; run it by hand to see what a release will hold."""
@@ -32,12 +33,6 @@ def committed(repo, commit):
             if any(x.startswith(".") or x in SKIP for x in p): continue
             files[m.name] = t.extractfile(m).read()
     return files
-
-
-def pick(files, only):
-    """All files, or those of one resource (and the texts beside it)."""
-    if not only: return files
-    return {n: b for n, b in files.items() if not (n.split("/")[0] == "resources" and only not in n.split("/")[1:3])}
 
 
 def write_zip(path, files, when):
@@ -70,18 +65,13 @@ def main():
     found = resources(files)
     if not found: sys.exit("error: no resource.lua found")
     os.makedirs(out, exist_ok=True)
-    made = [(f"{r}-{v}.zip", pick(files, r)) for r, v in sorted(found.items())]
-    if len(made) > 1: made.insert(0, (pack + ".zip", files))          # one resource: its own zip is the whole pack
-    sums = []
-    for name, part in made:
-        path = os.path.join(out, name)
-        write_zip(path, part, when)
-        data = open(path, "rb").read()
-        sums.append(f"{hashlib.sha256(data).hexdigest()}  {name}")
-        print(f"{name}: {len(part)} files, {len(data)} bytes")
+    name = pack + ".zip"
+    path = os.path.join(out, name)
+    write_zip(path, files, when)
+    data = open(path, "rb").read()
     with open(os.path.join(out, "SHA256SUMS.txt"), "w", newline="\n") as f:
-        f.write("\n".join(sums) + "\n")
-    print(f"SHA256SUMS.txt: {len(sums)} zips")
+        f.write(f"{hashlib.sha256(data).hexdigest()}  {name}\n")
+    print(f"{name}: {len(files)} files, {len(data)} bytes, with " + ", ".join(f"{r} {v}" for r, v in sorted(found.items())))
 
 
 if __name__ == "__main__":

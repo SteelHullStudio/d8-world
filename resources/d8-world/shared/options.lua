@@ -288,16 +288,27 @@ function WorldSettings(say)
     -- A world that is there keeps the map it was made with, whatever Preset or the launcher says now: Preset is for a new
     -- world, and the launcher writes no Settings line when it plays a world. So its rim goes by that map.
     local ok, made = pcall(function() return type(GetWorldFile) == 'function' and MadeHere() end)
+    local there = ok and made ~= false           -- a script of the server: the world is there already
     if ok and type(made) == 'table' and type(made.preset) == 'string' then
         if Presets[made.preset] then name, chosen = made.preset, true
         else say('this world was made with the map ' .. show(made.preset) .. ', which is not there now (is its resource started?): '
                 .. 'its rim goes by the map a new world would get') end
     end
     -- Who starts the resource of a map wants that map. With more than one of them Preset says which, else it is the first.
-    for _, n in ipairs(own) do if n == name then chosen = true end end
+    -- While a world is made, one line says which map is made when another one could have been. Not at Play: then launcher
+    -- 0.6.36 starts every resource in its folder, and the world note says which map it is.
+    local mine = false
+    for _, n in ipairs(own) do if n == name then chosen, mine = true, true end end
+    local started = {}
+    for i, n in ipairs(own) do started[i] = show(n) end
+    started = table.concat(started, ', ')
     if own[1] and not chosen then
         name = own[1]
-        if own[2] then say('there are ' .. #own .. ' maps (' .. table.concat(own, ', ') .. ') and Preset names none of them: ' .. show(name) .. ' is used') end
+        if own[2] and not there then say(#own .. ' maps are started (' .. started .. '): ' .. show(name) .. ' is used, the one that started first. '
+                .. 'For another one switch the others off (in the launcher: their cards), or name it in day8.cfg: d8-world.Preset') end
+    elseif own[1] and not mine and not there then
+        say((own[2] and 'the maps ' .. started .. ' are' or 'the map ' .. started .. ' is') .. ' started as well, but '
+            .. show(name) .. ' is made: the launcher chose it')
     end
     if not Presets[name] then say('config.lua: there is no Preset ' .. show(name) .. ": 'heartland' is used. There are: "
             .. table.concat(sorted(Presets), ', ')); name = 'heartland' end

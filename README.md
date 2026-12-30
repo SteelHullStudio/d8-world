@@ -18,12 +18,12 @@ The server makes the world once, and hands it out to who joins, as with every wo
 
 - 7 Days to Die 3.5.
 - On a server: Day8Core **0.7.260** or newer. With an older one the log says so in one line, and the game makes its own world.
-- For singleplayer: the [Day8 Launcher](https://day8.steelhullstudio.nl/launcher/).
+- For singleplayer: the [Day8 Launcher](https://day8.steelhullstudio.nl/launcher/) 0.6.36 or newer.
 - For the railway on a drawn map: the newest [d8-rails](https://github.com/SteelHullStudio/d8-rails). Without it there is simply no railway.
 
 ## Install it on a server
 
-1. Download d8-world from [Nexus Mods](https://www.nexusmods.com/7daystodie/mods/3123) or from the [releases](https://github.com/SteelHullStudio/d8-world/releases), and put the folder `d8-world` from it (the one with `resource.lua` in it) in the folder `resources` of your server.
+1. Download d8-world from [Nexus Mods](https://www.nexusmods.com/7daystodie/mods/3123) or from the [releases](https://github.com/SteelHullStudio/d8-world/releases), and copy all folders in `resources` from it into the folder `resources` of your server: `d8-world`, and beside it `d8-world-heartland`, `d8-world-greatlake` and `d8-world-example`, its maps as resources of their own.
 2. Add this line to `resources/resources.cfg`:
 
    ```
@@ -40,6 +40,8 @@ The server makes the world once, and hands it out to who joins, as with every wo
    d8-world.Preset  heartland   # which map: heartland, green-island, greatlake, example or vanilla
    ```
 
+   Or start the map as a resource: `ensure d8-world-greatlake` below `ensure d8-world` (or `d8-world-heartland`, `d8-world-example`). That is the same map, and a map of somebody else comes in the same way ([docs/MAKE_A_MAP.md](docs/MAKE_A_MAP.md)). A map that is started goes before `d8-world.Preset`; with two of them the first one is made, and the log says so.
+
 4. Start the server. It makes the world first, which takes a few minutes (see [below](#how-long-it-takes)). When the log says `StartGame done`, you can join.
 
 The log says what became of it: `this world is made with 'heartland'`, how many towns there are, and in one line each what did not fit or what is wrong in your settings.
@@ -55,9 +57,17 @@ d8-rails.World.Enabled  true
 ## Use it in singleplayer
 
 1. Open the Day8 Launcher and choose **World generator**.
-2. Press **Open the resources folder**, put the folder `d8-world` from the [download](https://www.nexusmods.com/7daystodie/mods/3123) in it (the one with `resource.lua`), and press **Check again**.
-3. Choose a start: Heartland, Green island, Great lake or Example map. Choose a size and a seed, and change what you like under Advanced.
+2. Press **Open the resources folder**, copy all folders in `resources` from the [download](https://www.nexusmods.com/7daystodie/mods/3123) into it (`d8-world` and its three maps, each with a `resource.lua`), and press **Check again**.
+3. Switch **d8-world** on, on its card, and choose a start with the size it says:
+   - **Heartland (size 4096 to 10240)**: from 4 km to 10 km.
+   - **Great lake (size 12288)**: 12 km.
+   - **Example map (size 6144)**: 6 km.
+   - **Green island**: from 6 km to 10 km.
+
+   Choose a seed, and change what you like under Advanced.
 4. Press **Make world**. When it is ready, press **Play**.
+
+The launcher does not check the size. Great lake and Example map are drawn for one size: in another one the game makes its own world, without d8-world and without the deadly rim, and the launcher only says that the world is made. One map is on at a time. **Classic** switches nothing off: for the game's own world, switch the card of the map off first.
 
 The game has to be closed while the launcher makes the world. A world you like can go to your server too: **Use on my server** makes a zip of it.
 
@@ -77,7 +87,9 @@ On the pictures the roads and streets are white and red, the thin red line throu
 
 A drawn map only fits the size it was drawn for. With another `world_size` the log says so, and the game makes its own world.
 
-A map can also be a small resource of its own, made by you or by somebody else: [docs/MAKE_A_MAP.md](docs/MAKE_A_MAP.md) shows how, step by step.
+`heartland`, `greatlake` and `example` are also resources of their own: `d8-world-heartland`, `d8-world-greatlake` and `d8-world-example`. They are the starts in the World generator of the launcher, and on a server `ensure d8-world-greatlake` makes the same map as `d8-world.Preset greatlake`.
+
+A map can also be a small resource of your own, or of somebody else: [docs/MAKE_A_MAP.md](docs/MAKE_A_MAP.md) shows how, step by step, from a copy of `d8-world-example`.
 
 | | |
 |---|---|
@@ -176,12 +188,13 @@ Ask on the [Day8 forum](https://day8.steelhullstudio.nl/forum/), or open an [iss
 ## What is in here
 
 - `resources/d8-world`: the resource itself. This is all a server needs.
+- `resources/d8-world-heartland`, `resources/d8-world-greatlake`, `resources/d8-world-example`: three maps of it as resources of their own, the starts in the launcher. The example is the one to copy for a map of your own.
 - [docs/MAKE_A_MAP.md](docs/MAKE_A_MAP.md): make a map of your own.
 - [SETTINGS.md](SETTINGS.md): every setting. `luajit tools/settings.lua resources/d8-world` writes its list.
 - [CHANGELOG.md](CHANGELOG.md): what is new.
 - `tools/check_world.py`: reads a finished world and tells which buildings stand where, and which ones twice. For who makes a map.
 - `tools/sketch.py` and `tools/land.py`: how the land of `greatlake` was drawn. A map of your own does not need them.
-- `tests`: `luajit tests/<name>_test.lua resources/d8-world` runs one without a game (`wrecks_test.lua` also asks for the roads of a finished world).
+- `tests`: `luajit tests/<name>_test.lua resources/d8-world` runs one without a game (`wrecks_test.lua` also asks for the roads of a finished world). `python3 tests/release_zips_test.py` checks the download.
 - `tools/release_zips.py`: makes the download of a release from what is committed.
 
 Open source under the [MIT licence](LICENSE). Made by Steel Hull Studio.

@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Build the zips
-        run: python3 tools/release_zips.py . HEAD out "${GITHUB_REPOSITORY#*/}-$TAG"
+        run: python3 tools/release_zips.py . HEAD out "${GITHUB_REPOSITORY#*/}-${TAG#v}"   # tag v0.15.0: d8-world-0.15.0.zip
 
       - name: Upload them to the release
         env:

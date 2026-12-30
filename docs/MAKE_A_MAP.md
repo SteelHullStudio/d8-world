@@ -6,11 +6,10 @@ You need the resource `d8-world` and Day8Core 0.7.260 or newer: on a server ([ho
 
 ## 1. Copy the example
 
-Your map is a small resource of its own, so it stays yours when `d8-world` gets an update, and you can give it to others.
+Your map is a small resource of its own, so it stays yours when `d8-world` gets an update, and you can give it to others. The download has one to start from: the folder `d8-world-example`, the example map as a resource of its own.
 
-1. Make a folder `resources/my-map`. The name is yours to choose: small letters, digits and `-`.
-2. Copy `resources/d8-world/presets/example.lua` into it and call the copy `map.lua`. Change the name in the line `Presets['example'] = {` to that of your map: `Presets['my-map'] = {`.
-3. Make a file `resource.lua` beside it:
+1. Copy the folder `resources/d8-world-example` and call the copy `my-map`. The name is yours to choose: small letters, digits and `-`. Your map gets that name.
+2. `map.lua` in it is the map itself; how to change it is told below, from [How places are written](#3-how-places-are-written) on. In `resource.lua` beside it, put your own name, version and texts:
 
 ```lua
 name 'my-map'
@@ -18,10 +17,25 @@ version '1.0.0'
 author 'Your name'
 description 'A lake, five towns and a railway'
 
+dependency 'd8-world'
 world_map 'map.lua'
+
+world_generator {
+    kind = 'map',
+    title = 'My map',
+    about = 'A lake, five towns and a railway, drawn for a world of 6 km.',
+    presets = {
+        { id = 'my-map', name = 'My map (size 6144)',
+          about = 'Switch d8-world on as well, and choose 6 km (6144): the map is drawn for that size. In another size the game makes its own world, without d8-world.' },
+    },
+}
 ```
 
-4. In `day8.cfg`:
+   `world_map 'map.lua'` makes it a map. `world_generator` shows it in the World generator of the Day8 Launcher ([below](#in-singleplayer-with-the-day8-launcher)); on a server it changes nothing.
+
+On a server:
+
+3. In `day8.cfg`:
 
 ```
 world       RWG
@@ -32,7 +46,7 @@ day8_worldPictures  1
 d8-rails.World.Enabled  true
 ```
 
-5. In `resources/resources.cfg`, in this order:
+4. In `resources/resources.cfg`, in this order:
 
 ```
 ensure d8-rails
@@ -42,7 +56,7 @@ ensure my-map
 
    No `d8-rails`? Then leave out its two lines, the one in `day8.cfg` and the one here.
 
-6. Start the server. A world of this size takes one to three minutes.
+5. Start the server. A world of this size takes one to three minutes.
 
 That is all: `d8-world` sees that your resource brings a map and makes the world with it. There is nothing to set in its `config.lua`.
 
@@ -55,28 +69,16 @@ You now have a map with a lake, a river, a mountain with snow on top, five towns
 
 ### In singleplayer, with the Day8 Launcher
 
-The **World generator** of the [Day8 Launcher](https://day8.steelhullstudio.nl/launcher/) shows your map as a start of its own when its `resource.lua` signs it up. Put these lines below `world_map 'map.lua'`:
-
-```lua
-dependency 'd8-world'
-world_generator {
-    kind = 'map',
-    title = 'My map',
-    about = 'A lake, five towns and a railway, drawn for a world of 6 km.',
-    presets = {
-        { id = 'my-map', name = 'My map (size 6144)',
-          about = 'Switch d8-world on too, and choose 6 km (6144) as the size: the map is drawn for that. In another size the game makes its own world.' },
-    },
-}
-```
+With the `world_generator` block in its `resource.lua`, your map stands as a start of its own in the **World generator** of every player with the [Day8 Launcher](https://day8.steelhullstudio.nl/launcher/) 0.6.36 or newer. No server is needed for it.
 
 1. In the launcher, choose **World generator**, press **Open the resources folder** and put the folder `my-map` in it, beside `d8-world`. Press **Check again**.
 2. Choose the start **My map (size 6144)**, and switch **d8-world** on as well, on its card. Choose the size **6 km (6144)** and a seed, press **Make world**, and **Play** when it is ready.
 
 - The launcher switches on only the resource of the start you choose, and the map is made by `d8-world`: so that one has to be on too. Without `d8-world` in the folder the card of your map says *Needs d8-world first*: that is what `dependency 'd8-world'` is for. On a server it changes nothing.
 - `kind = 'map'`: of the resources with that kind one at a time is on, so two maps never stand in each other's way. Choosing a start switches its resource on, but Classic switches nothing off: for the game's own world, first switch your map off on its card.
-- The launcher does not know which size a map is drawn for, so say it in the name and in `about`. In another size the game makes its own world, and only the log says why.
+- The launcher does not know for which size a map is drawn, so say it in the name and in `about`. In another size the game makes its own world, without the deadly rim; the launcher only says that the world is made, and the log says why.
 - The launcher shows at most 40 letters of a name and 200 of its `about`; of `title` 60, and 300 of the `about` beside it, on the card of your resource.
+- A start has only `id`, `name`, `about` and `set`. Day8Core 0.7.260 does not start a resource with another field in it, and its log says which.
 
 ## 2. Look at it before you play
 
@@ -200,7 +202,7 @@ Zip the folder `my-map`: that is your map. Whoever puts it in `resources`, write
 
 - `size` in the map says which `world_size` it is drawn for. A server with another size says so in its log.
 - Players download nothing extra for it: the server makes the world and hands it out, as with every world.
-- A server can have more than one map resource. `Preset = 'my-map'` in the `config.lua` of `d8-world` then says which one is made; without that it is the first one that is started.
+- A server can have more than one map resource. `Preset = 'my-map'` in the `config.lua` of `d8-world` then says which one is made; without that it is the first one that is started, and the log says so in one line.
 - Does your map use pictures of its own for the land (`height`, `water`, `trees` in `drawing`)? Put them in your resource and write their place in it: `height = 'land/height.png'`.
 
 ## When something is wrong

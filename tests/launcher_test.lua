@@ -50,7 +50,8 @@ check(got == 'my-map' and P.rim.harm == 9, 'and what was changed under Advanced 
 P, got = fresh({ preset = 'vanilla' })
 check(got == 'vanilla' and P.drawing == nil and #said == 0, 'without a map that was started vanilla stays the game its own world, as Classic asks')
 P, got = fresh({ preset = 'green-island' }, nil, { { resource = 'my-map', file = 'map.lua', data = own() } })
-check(got == 'green-island' and #said == 0, 'a map of ours that the launcher names (Green island) still goes before a started one')
+check(got == 'green-island' and #said == 1 and said[1]:find("the map 'my-map' is started as well, but 'green-island' is made: the launcher chose it", 1, true),
+    'a map of ours that the launcher names (Green island) still goes before a started one, and one line says so' .. told())
 
 -- 3. Play: the launcher writes no Settings line, so the world note says which map it is
 local _, base = fresh(nil, false)
