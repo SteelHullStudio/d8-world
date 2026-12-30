@@ -72,9 +72,30 @@ AddWorldStep('ground', function(w)
             list[list.n] = i
         end
     end
+    -- what is wider than its street, by the same squares: see below
+    local more = {}
+    --- Most places have but one street near them: the only one in the square of 16 metres and the eight round it. 0: none
+    -- at all; false: more than one, or something wider than its street.
+    local alone = {}
+    local function Alone(x, z)
+        local k = floor(x / 16) * 65536 + floor(z / 16)
+        local st = alone[k]
+        if st == nil then
+            st = 0
+            for i = k - 65536, k + 65536, 65536 do for q = i - 1, i + 1 do
+                local c = ways[q]
+                for n = 1, c and c.n or 0, 2 do st = (st == 0 or st == c[n]) and c[n] end
+                if more[q] then st = false end
+            end end
+            alone[k] = st
+        end
+        return st
+    end
     --- Is a place on the lanes or the cycle path of a street, or right beside them? Not counting the street `own`.
     -- whole: or on its pavements, and the bricks at its end.
     local function OnWay(x, z, own, whole)
+        local only = Alone(x, z)
+        if only == 0 or only and only == own then return false end
         for cx = floor((x - 10) / 16), floor((x + 10) / 16) do for cz = floor((z - 10) / 16), floor((z + 10) / 16) do
             local c = ways[cx * 65536 + cz]
             if c then for n = 1, c.n, 2 do
@@ -154,9 +175,7 @@ AddWorldStep('ground', function(w)
         end
         return beds[k]
     end
-    -- and what is wider than its street, by squares of 16 metres: the bricks where one ends, and the round corners
-    -- where one comes out on another
-    local more = {}
+    -- and what is wider than its street: the bricks where one ends, and the round corners where one comes out on another
     for _, st in ipairs(all) do for _, e in ipairs{ st.first or false, st.last or false } do
         if e then
             local list = {}
@@ -199,49 +218,67 @@ AddWorldStep('ground', function(w)
     -- how far any street reaches to the side of its line, with a widening
     local REACH = 11
     for _, st in ipairs(all) do REACH = max(REACH, 2 - st.k.left, 2 + st.k.right) end
-    --- Metres from a place to the nearest lane, and to the nearest cycle path, pavement or place to park; most: further
-    -- away than that is all the same. own, at: a street it lies beside and the metre of its line there: what is near is
-    -- looked at first, so less of what is further away has to be. only: nothing but that street, for a quick no.
-    local function Room(x, z, most, own, at, only)
-        most = most + 0.2
-        local lane, path, far = most, most, most
-        local function Near(st, i)
-            local l, k = st.line, st.k
-            local dx, dz, cos, sin = x - l.x[i], z - l.z[i], l.c[i], l.d[i]
-            local past = abs(dx * sin + dz * cos) - 1.1
-            if past >= far then return end
-            local aside = dx * cos - dz * sin
-            if aside <= k.left - most or aside >= k.right + most then return end
-            local bed, wide = Beds(k), WiderAt(st, i, aside < 0 and -1 or 1)
-            for b = 1, #bed do
-                local p = bed[b]
-                local off, drive = p[1] - aside, p[3]
-                if off < aside - p[2] then off = aside - p[2] end
-                if drive then off = off - wide end
-                if off < 0 then off = 0 end
-                if past > 0 then off = sqrt(off * off + past * past) end
-                if drive then if off < lane then lane = off end elseif off < path then path = off end
-            end
-            far = lane > path and lane or path
+    -- the place that is asked about, how far away anything is all the same, and what was found: metres to the nearest
+    -- lane, to the nearest cycle path, pavement or place to park, and the longer of those two
+    local X, Z, most, toLane, toPath, far
+    --- What place i of the line of a street has near it.
+    local function Near(st, i)
+        local l, k = st.line, st.k
+        local dx, dz, cos, sin = X - l.x[i], Z - l.z[i], l.c[i], l.d[i]
+        local past = abs(dx * sin + dz * cos) - 1.1
+        if past >= far then return end
+        local aside = dx * cos - dz * sin
+        if aside <= k.left - most or aside >= k.right + most then return end
+        local bed, wide = Beds(k), WiderAt(st, i, aside < 0 and -1 or 1)
+        for b = 1, #bed do
+            local p = bed[b]
+            local off, drive = p[1] - aside, p[3]
+            if off < aside - p[2] then off = aside - p[2] end
+            if drive then off = off - wide end
+            if off < 0 then off = 0 end
+            if past > 0 then off = sqrt(off * off + past * past) end
+            if drive then if off < toLane then toLane = off end elseif off < toPath then toPath = off end
         end
-        if own then
-            local n = own.line.n
-            local i = max(1, min(n, floor(at / own.line.length * (n - 1) + 1.5)))
-            for q = max(1, i - 1), min(n, i + 1) do Near(own, q) end
-            if only then return lane, path end
+        far = toLane > toPath and toLane or toPath
+    end
+    --- How near its own street comes to a place `at` metres along it. reach: further away than that is all the same.
+    local function RoomBeside(x, z, reach, own, at)
+        X, Z, most = x, z, reach + 0.2
+        toLane, toPath, far = most, most, most
+        local n, m = own.line.n, own.line.s
+        local gap = own.line.length / max(1, n - 1)
+        local i = max(1, min(n, floor(at / gap + 1.5)))
+        while i > 1 and at + at < m[i] + m[i - 1] do i = i - 1 end          -- they do not all lie as far apart
+        while i < n and at + at > m[i] + m[i + 1] do i = i + 1 end
+        Near(own, i)
+        if i > 1 then Near(own, i - 1) end
+        if i < n then Near(own, i + 1) end
+        -- unless there is a sharp bend, what lies further along is further away
+        local c, d, a, b = own.line.c, own.line.d, max(1, i - 3), min(n, i + 3)
+        if c[a] * c[i] + d[a] * d[i] > 0.97 and c[b] * c[i] + d[b] * d[i] > 0.97 then return end
+        for q = 2, ceil((far * 1.5 + 3) / gap) do
+            if i > q then Near(own, i - q) end
+            if i + q <= n then Near(own, i + q) end
+        end
+    end
+    --- And how near all other streets come to it, after RoomBeside. Without that: how near any street comes.
+    local function Room(x, z, reach, own)
+        if not own then
+            X, Z, most = x, z, reach + 0.2
+            toLane, toPath, far = most, most, most
         end
         local r = far + REACH
+        if own and r <= 16 and Alone(x, z) == own then return end
         for cx = floor((x - r) / 16), floor((x + r) / 16) do for cz = floor((z - r) / 16), floor((z + r) / 16) do
             local c = ways[cx * 65536 + cz]
             for n = 1, c and c.n or 0, 2 do
                 local st, list = c[n], c[n + 1]
-                for q = 1, list.n do Near(st, list[q]) end
+                if st ~= own then for q = 1, list.n do Near(st, list[q]) end end
             end
         end end
         for cx = floor((x - most) / 16), floor((x + most) / 16) do for cz = floor((z - most) / 16), floor((z + most) / 16) do
-            for _, t in ipairs(more[cx * 65536 + cz] or {}) do lane = min(lane, Off(t, x, z)) end
+            for _, t in ipairs(more[cx * 65536 + cz] or {}) do toLane = min(toLane, Off(t, x, z)) end
         end end
-        return lane, path
     end
 
     local shares = {}       -- of each list: name, how often, name, how often, sum, and how far its widest tree reaches
@@ -265,8 +302,8 @@ AddWorldStep('ground', function(w)
         local share = Share(list)
         local sum, lane, path = share.sum, 99, 99
         if share.tree > 0 then
-            lane, path = Room(x, z, share.tree)
-            lane, path, sum = lane - 0.1, near or path, 0        -- a little to spare: a street is measured every two metres
+            Room(x, z, share.tree)
+            lane, path, sum = toLane - 0.1, near or toPath, 0        -- a little to spare: a street is measured every two metres
             for i = 1, share.n, 2 do if Sizes.Fits(share[i], lane, path) then sum = sum + share[i + 1] end end
         end
         local r = random() * sum
@@ -316,6 +353,30 @@ AddWorldStep('ground', function(w)
         counts[what], total = (counts[what] or 0) + 1, total + 1
         return true
     end
+    --- Which kinds of a list have room at all between a and b metres beside the line of such a street, and how many. The
+    -- others are not looked for there: a street is as wide all along, or wider.
+    local chances = {}
+    local function Chance(k, a, b, share)
+        local at = chances[share]
+        if not at then at = {} chances[share] = at end
+        at[k] = at[k] or {}
+        local key = a * 4096 + b
+        local can = at[k][key]
+        if not can then
+            can = { n = 0 }
+            at[k][key] = can
+            local bed, most = Beds(k), share.tree + 0.2
+            for q = 0, ceil((b - a) * 10) do
+                local aside, lane, path = min(b, a + q / 10), most, most
+                for _, p in ipairs(bed) do
+                    local off = max(0, p[1] - aside, aside - p[2])
+                    if p[3] then lane = min(lane, off) else path = min(path, off) end
+                end
+                for i = 1, share.n, 2 do if not can[i] and Sizes.Fits(share[i], lane, path + 0.1) then can[i], can.n = true, can.n + 1 end end
+            end
+        end
+        return can
+    end
     --- A tree or a shrub beside the line of a street, as Beside below. First the free metres there, each with its room; of
     -- all that fits in one of them one by how often it is to come; and then the first metre where it fits. So a tree that
     -- needs the whole of a strip comes as often as one that fits anywhere in it.
@@ -324,7 +385,8 @@ AddWorldStep('ground', function(w)
         local list = things[what].blocks
         if list[1] == nil then list = list[w:biome(x, z) or 'forest'] or list.forest or {} end
         local share, n, seen, sum, placed = Share(list), 0, {}, 0, {}         -- placed: the first metre where each of them fits
-        local open = share.n / 2        -- so many have no place yet
+        local can = Chance(st.k, a, b, share)
+        local open = can.n              -- so many have no place yet
         for k = 0, 2 * room do
             local at = s + (k % 2 == 0 and k / 2 or -(k + 1) / 2)
             if at > 0 and at < st.line.length and n < 6 and open > 0 then      -- once each has a place, more metres change nothing
@@ -339,13 +401,13 @@ AddWorldStep('ground', function(w)
                         if Free(bx, bz, r, apart) and not OnWay(bx, bz, st) then
                             n = n + 1
                             -- its own street alone leaves no room for any that has no place yet: then this metre is none
-                            local lane, path = Room(bx, bz, share.tree, st, at, true)
+                            RoomBeside(bx, bz, share.tree, st, at)
                             local some = false
-                            for i = 1, share.n, 2 do if not placed[i] and Sizes.Fits(share[i], lane - 0.1, path) then some = true break end end
+                            for i = 1, share.n, 2 do if can[i] and not placed[i] and Sizes.Fits(share[i], toLane - 0.1, toPath) then some = true break end end
                             if some then
-                                lane, path = Room(bx, bz, share.tree, st, at)
+                                Room(bx, bz, share.tree, st)
                                 local spot = { bx, bz, h }
-                                for i = 1, share.n, 2 do if not placed[i] and Sizes.Fits(share[i], lane - 0.1, path) then placed[i], open = spot, open - 1 end end
+                                for i = 1, share.n, 2 do if can[i] and not placed[i] and Sizes.Fits(share[i], toLane - 0.1, toPath) then placed[i], open = spot, open - 1 end end
                             end
                         end
                     end
