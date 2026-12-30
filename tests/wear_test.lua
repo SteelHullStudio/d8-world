@@ -129,7 +129,7 @@ for i, l in ipairs(lines) do
         for k = max(1, i - 3), min(#lines, i + 3) do if Same(lines[k][1], l[1]) then for _, b in ipairs(lines[k][2].build or {}) do all[#all + 1] = b end end end
         for _, b in ipairs(list) do Each(b, function(m1, m2)
             if m2 - m1 < 0.049 then short = short + 1 Note('short', l, b, m1) end
-            for _, m in ipairs{ m1 + 0.02, (m1 + m2) / 2, m2 - 0.02 } do for _, x in ipairs{ b.x - b.width / 2 + 0.01, b.x, b.x + b.width / 2 - 0.01 } do
+            for _, m in ipairs{ m1 + 0.02, (m1 + m2) / 2, m2 - 0.02 } do local mx = b.x + ((b.x2 or b.x) - b.x) * (b.every and 0 or (m - b.from) / max(1e-6, b.to - b.from)) for _, x in ipairs{ mx - b.width / 2 + 0.01, mx, mx + b.width / 2 - 0.01 } do
                 local under, near = nil, 9
                 for _, o in ipairs(all) do if o ~= b and (o.material ~= b.material or o.color ~= b.color) then
                     local a, c = o.from, o.to
@@ -159,13 +159,17 @@ check(flicker == 0, ('%d lie less than 1.5 mm over or under what looks different
 check(short == 0, ('%d shorter than 5 cm; first: %s'):format(short, first.short or '-'))
 
 -- what grows is narrow and keeps to the edges, its straight side against them, the green 1.5 mm over the bare dirt; two of one look never lie over each other, nor a mended place over another
-local broad, loose, whole, crossed, layers, strips, shares, metres = 0, 0, 0, 0, 0, 0, {}, 0
+local broad, loose, whole, crossed, layers, strips, shares, metres, clean, along = 0, 0, 0, 0, 0, 0, {}, 0, 0, 0
 for _, l in ipairs(lines) do
-    local list, at = {}, {}         -- at: every single one: { mended, left and right at its begin, left and right at its end, from, to, box }
+    local list, at = {}, {}         -- at: every single one: { mended, its left and right at a place, from, to, box }
     for _, b in ipairs(l[2].build or {}) do if Worn(b) and b.top < 0.0655 and not (b.top > 0.063) then list[#list + 1] = b end end
     for _, b in ipairs(list) do
         local mended = b.material == 'Asphalt'
-        if not mended then
+        if mended then
+            -- a clean edge, or one for long along the lines of the road, looks painted
+            if not b.grown or b.every then clean = clean + 1 Note('clean', l, b, b.from) end
+            if b.width > 0.1 and b.to - b.from > 5 or b.to - b.from > 45 then along = along + 1 Note('along', l, b, b.from) end
+        else
             strips, broad, metres = strips + 1, max(broad, b.width, b.width2 or 0), metres + b.to - b.from
             if not b.grown or b.every or not (b.grown[1] >= 0.05 and b.grown[1] <= 1) then whole = whole + 1 Note('whole', l, b, b.from) else shares[floor(b.grown[1] * 20 + 0.5)] = true end
             -- the side it grows against is straight
@@ -173,20 +177,27 @@ for _, l in ipairs(lines) do
             if q and abs((b.x + q * b.width / 2) - ((b.x2 or b.x) + q * (b.width2 or b.width) / 2)) > 0.0021 then loose = loose + 1 Note('loose', l, b, b.from) end
         end
         Each(b, function(m1, m2)
-            local function Sides(m) local t = b.to > b.from and max(0, min(1, (m - b.from) / (b.to - b.from))) or 0 local x, w = b.x + ((b.x2 or b.x) - b.x) * t, b.width + ((b.width2 or b.width) - b.width) * t return x - w / 2, x + w / 2 end
-            if b.every then m1, m2 = m1, m2 end
-            local a1, a2 = Sides(b.every and (m1 + m2) / 2 or m1)
-            local c1, c2 = Sides(b.every and (m1 + m2) / 2 or m2)
-            at[#at + 1] = { mended, min(a1, c1), max(a2, c2), m1, m2, b }
+            local function Sides(m)
+                if b.every then m = (m1 + m2) / 2 end
+                local t = b.to > b.from and max(0, min(1, (m - b.from) / (b.to - b.from))) or 0
+                local x, w = b.x + ((b.x2 or b.x) - b.x) * t, b.width + ((b.width2 or b.width) - b.width) * t
+                return x - w / 2, x + w / 2
+            end
+            at[#at + 1] = { mended, Sides, m1, m2, b }
         end)
     end
-    table.sort(at, function(p, q) return p[4] < q[4] end)
+    table.sort(at, function(p, q) return p[3] < q[3] end)
     for i, p in ipairs(at) do
         local k = i + 1
-        while at[k] and at[k][4] < p[5] - 0.001 do
-            local q = at[k]
-            if p[2] < q[3] - 0.0021 and p[3] > q[2] + 0.0021 then
-                if abs(p[6].top - q[6].top) > 0.00149 and not (p[1] or q[1]) then layers = layers + 1 else crossed = crossed + 1 Note('crossed', l, p[6], p[4]) end
+        while at[k] and at[k][3] < p[4] - 0.001 do
+            local q, meet = at[k], false
+            local a, c = q[3], min(p[4], q[4])
+            for t = 0, 1, 0.125 do                              -- each of them goes evenly from its begin to its end
+                local p1, p2 = p[2](a + (c - a) * t) local q1, q2 = q[2](a + (c - a) * t)
+                if p1 < q2 - 0.0021 and p2 > q1 + 0.0021 then meet = true break end
+            end
+            if meet then
+                if abs(p[5].top - q[5].top) > 0.00149 and not (p[1] or q[1]) then layers = layers + 1 else crossed = crossed + 1 Note('crossed', l, p[5], p[3]) end
             end
             k = k + 1
         end
@@ -196,6 +207,7 @@ local kinds = 0 for _ in pairs(shares) do kinds = kinds + 1 end
 check(broad > 0.05 and broad <= 0.25 and whole == 0 and kinds >= 5, ('%d strips of moss and dirt along %.1f km, none wider than %.0f cm, each of them grown and %d times as full as another; first that is not: %s'):format(strips, metres / 1000, broad * 100, kinds, first.whole or '-'))
 check(loose == 0 and layers > 0, ('%d of them not straight along their edge, %d places with green over bare dirt; first: %s'):format(loose, layers, first.loose or '-'))
 check(crossed == 0, ('%d lie across another one; first: %s'):format(crossed, first.crossed or '-'))
+check(clean == 0 and along == 0, ('%d mended places with a clean edge, %d spots or cracks that go on for too long; first: %s'):format(clean, along, first.clean or first.along or '-'))
 
 -- leaves and paper lie on the asphalt: over it, and not over a crossing cycle path (5.8 cm)
 local low, high, most, plants, deep = 9, 0, 0, 0, 0
