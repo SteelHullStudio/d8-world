@@ -179,14 +179,16 @@ if drawing and drawing.roads and RegisterRoadKind then
         -- over a railway: no pillars in the middle, where the track is
         RegisterBridgeKind('over_rails', { cover = true, clear = 6, thick = 2, span = 26, between = 13, walk = 3, odd = true })
     end
-    -- the first two are those of the core, said again here to give them their banks
+    -- the first two are those of the core, said again here to give them their banks. beside: metres from their edge
+    -- without trees, boulders and wrecks of the wild; no crown hangs in a lane (shared/streets.lua: wild)
+    local wild = Street.Rules().wild
     local kinds = {
         highway = { { { 'shoulder', 3 }, { 'lane', 4 }, { 'lane', 4 }, { 'verge', 4 }, { 'lane', 4 }, { 'lane', 4 },
-                { 'shoulder', 3 } }, { radius = 250, climb = 0.05, beside = 7 } },
+                { 'shoulder', 3 } }, { radius = 250, climb = 0.05, beside = math.max(7, wild - 3) } },
         provincial = { { { 'cycle', 4 }, { 'verge', 4 }, { 'lane', 3 }, { 'lane', 3 }, { 'verge', 3 } },
-            { radius = 120, climb = 0.06 } },
+            { radius = 120, climb = 0.06, beside = math.max(2, wild - 3) } },
         village = { { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 }, { 'pavement', 2 } },
-            { radius = 40, climb = 0.08 } },
+            { radius = 40, climb = 0.08, beside = math.max(2, wild - 2) } },
     }
     local banks = drawing.banks
     for _, name in ipairs({ 'highway', 'provincial', 'village' }) do
@@ -200,7 +202,7 @@ if drawing and drawing.roads and RegisterRoadKind then
             BankCover = done and banks.cover or nil                 -- for the slopes at the exits (world/roads.lua)
             if not done then banks = nil print('drawing.banks of the map is not used, the slopes beside its roads are straight: ' .. tostring(why)) end
         end
-        if not done and name == 'village' then RegisterRoadKind(name, profile, o) end
+        if not done then RegisterRoadKind(name, profile, o) end
     end
 end
 

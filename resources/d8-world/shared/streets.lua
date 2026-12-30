@@ -13,17 +13,18 @@ StreetRules = {
     -- of a higher street go on over the mouth. flat: no kerbs, everybody shares it. humps: metres from one to the next.
     -- along: what stands along it (things, below): { which, every = metres, at = where }, and turns = true for one side
     -- and then the other. at: kerb (on the pavement, near the lanes), back (behind the pavement), trees (in the strip
-    -- of grass), gutter, lane, or parking: there share says how many of the places are taken, 0 to 1; gaps: one on
-    -- every piece of pavement between two rows of places. bays: { metres of a place along the street, how many in a
+    -- of grass), gutter (beside the lanes, behind their kerb), aside (a wreck beside the lanes, whichever way it stands),
+    -- lane (in a lane itself: a truck may not get past it), or parking; gaps: one on every piece of pavement between
+    -- two rows of places. share: how many of the places are taken, 0 to 1. bays: { metres of a place along the street, how many in a
     -- row, metres of pavement after them }, { 5.5, 4, 2.5 } when left out; a place that is deeper than it is long is
     -- one that cars stand square in.
     kinds = {
-        main = { rank = 3, corner = 8, bands = { { 'pavement', 3 }, { 'cycle', 2 }, { 'trees', 2 }, { 'lane', 3 }, { 'lane', 3 },
-                { 'trees', 2 }, { 'cycle', 2 }, { 'pavement', 3 } },
-            along = { { 'tall', every = 30, at = 'trees', turns = true }, { 'tree', every = 13, at = 'trees' },
+        main = { rank = 3, corner = 8, bands = { { 'pavement', 2 }, { 'cycle', 2 }, { 'trees', 3 }, { 'lane', 3 }, { 'lane', 3 },
+                { 'trees', 3 }, { 'cycle', 2 }, { 'pavement', 2 } },
+            along = { { 'tall', every = 30, at = 'trees', turns = true }, { 'young', every = 12, at = 'trees', share = 0.9 },
                 { 'bench', every = 75, at = 'back' }, { 'bin', every = 70, at = 'kerb' }, { 'bicycle', every = 60, at = 'back' },
                 { 'hydrant', every = 160, at = 'kerb' }, { 'mail', every = 300, at = 'kerb' },
-                { 'news', every = 220, at = 'back' }, { 'box', every = 200, at = 'back' }, { 'wreck', every = 130, at = 'lane' },
+                { 'news', every = 220, at = 'back' }, { 'box', every = 200, at = 'back' }, { 'wreck', every = 130, at = 'aside' },
                 { 'litter', every = 45, at = 'gutter' } } },
         village = { rank = 2, corner = 8, bands = { { 'pavement', 2 }, { 'cycle', 2 }, { 'lane', 4 }, { 'cycle', 2 },
                 { 'pavement', 2 } },
@@ -31,7 +32,7 @@ StreetRules = {
                 { 'bench', every = 110, at = 'back' }, { 'bin', every = 110, at = 'kerb' },
                 { 'hydrant', every = 220, at = 'kerb' },
                 { 'mail', every = 400, at = 'kerb' }, { 'bicycle', every = 130, at = 'back' },
-                { 'wreck', every = 200, at = 'lane' }, { 'litter', every = 80, at = 'gutter' } } },
+                { 'wreck', every = 200, at = 'aside' }, { 'litter', every = 80, at = 'gutter' } } },
         residential = { rank = 1, corner = 5, humps = 55, bands = { { 'pavement', 2 }, { 'parking', 2 }, { 'brick', 5 },
                 { 'pavement', 2 } },
             along = { { 'lamp', every = 36, at = 'kerb', turns = true }, { 'car', at = 'parking', share = 0.18 },
@@ -97,7 +98,10 @@ StreetRules = {
     -- degrees the side of a kerb leans back from the lanes; 0: upright, and nearly black in its own shadow. Works at
     -- every start
     slant = 45,
-    -- squares without trees, boulders and wrecks of the wild between the houses
+    -- metres from the lanes without trees, boulders and wrecks of the wild: the widest of its trees reaches 8.3 as high as
+    -- a truck, and 9.8 when it stands a metre lower than the lanes
+    wild = 10,
+    -- squares without any of them between the houses
     bare = { downtown = true, commercial = true, industrial = true },
     -- What the roads outside are made of (world/land.lua and Day8Core), so a street goes on where they end
     outside = {
@@ -116,9 +120,28 @@ StreetRules = {
         lamp = { blocks = { 'streetLightClassic' }, lit = 0.5 },
         tall = { blocks = { { 'streetLight01', 9 }, { 'streetLightBroken', 2 } }, front = 270,
             pole = { 'corrugatedMetalShapes:pillar50', 9 }, lit = 0.5 },
-        tree = { blocks = { forest = { 'treeOakSml01', 'treeOakSml01', 'treeOakMed01' }, desert = { 'treeOakSml01' },
-                snow = { 'treeWinterEverGreen' }, burnt_forest = { 'treeDeadTree01' },
-                wasteland = { 'treeBurntMaple01', 'treeDeadTree01' } } },
+        -- trees: of these only one whose crown has room where it comes (shared/sizes.lua). young: the small ones in the
+        -- strip beside the lanes; tree: behind the pavement what is slim, on a green also the wide ones
+        young = { blocks = {
+                forest = { { 'treeJuniper4m', 7 }, { 'treeAzalea', 1 }, { 'plantShrub', 1 } },
+                desert = { { 'treeCactus03', 3 }, { 'treeCactus02', 3 }, { 'treeJuniper4m', 3 }, { 'treePlainsTree', 1 },
+                    { 'plantShrubDead', 1 } },
+                snow = { { 'treeJuniper4m', 7 }, { 'plantShrubSnow', 2 } },
+                burnt_forest = { { 'treeBurntMaple01', 7 }, { 'treeMountainPineDry21m', 1 }, { 'treeStump', 1 },
+                    { 'plantShrubDead', 1 } },
+                wasteland = { { 'treeBurntMaple01', 7 }, { 'treeMountainPineDry21m', 1 }, { 'treeStump', 1 },
+                    { 'plantShrubDead', 1 } } } },
+        tree = { blocks = {
+                forest = { { 'treeOakMed01', 9 }, { 'treeOakSml01', 9 }, { 'treePlainsTree2', 6 }, { 'treeJuniper4m', 5 },
+                    { 'treeMountainPine27m', 1 }, { 'treeAzalea', 1 }, { 'plantShrub', 1 } },
+                desert = { { 'treeOakSml01', 3 }, { 'treeCactus01', 3 }, { 'treeCactus02', 3 }, { 'treeCactus03', 2 },
+                    { 'treeJuniper4m', 2 }, { 'treePlainsTree', 1 }, { 'plantShrubDead', 1 } },
+                snow = { { 'treeWinterPine19m', 6 }, { 'treeWinterPine13m', 6 }, { 'treeWinterEverGreen', 6 },
+                    { 'treeJuniper4m', 3 }, { 'treeMountainPine27m', 1 }, { 'treeMountainPineDry21m', 0.5 }, { 'plantShrubSnow', 1 } },
+                burnt_forest = { { 'treeDeadTree02', 5 }, { 'treePineBurntLrg', 4 }, { 'treeDeadTree01', 4 },
+                    { 'treePineBurntMed', 3 }, { 'treeBurntMaple01', 4 }, { 'treeMountainPineDry21m', 1 }, { 'plantShrubDead', 1 } },
+                wasteland = { { 'treeBurntMaple02', 5 }, { 'treeDeadTree02', 3 }, { 'treeDeadTree01', 4 }, { 'treeBurntMaple01', 5 },
+                    { 'treeMountainPineDry21m', 1 }, { 'treeStump', 0.5 }, { 'plantShrubDead', 1 } } } },
         bench = { blocks = { 'parkBenchA', 'parkBenchB' }, front = 0, wide = 2 },
         bin = { blocks = { 'cntDomedTrashCanRandomLootHelper', { 'cntBruteStyleTrashCanRandomLootHelper', 2 } } },
         bollard = { blocks = { { 'decoMetalBollard', 9 }, { 'decoMetalBollardDestroyed01', 1 } } },
@@ -285,7 +308,7 @@ local HOW = {
     most = { ['kinds.*.rank'] = 9, ['kinds.*.corner'] = 20, ['kinds.*.bands'] = 12, ['kinds.*.bays'] = 12,
         ['kinds.*.radius'] = 24, ['towns.*.bend'] = 30, ['towns.*.radius'] = 60, ['towns.*.green'] = 80, ['towns.*.courts'] = 1,
         ['towns.*.shut'] = 1, ['towns.*.traders'] = 4, ['plots.*.sizes'] = 150, ['plots.*.back'] = 30, ['plots.*.apart'] = 60, gap = 60, askew = 45,
-        lower = 0.3, slant = 80, ['things.*.lit'] = 1, ['range.*'] = 1200,
+        lower = 0.3, slant = 80, wild = 40, ['things.*.lit'] = 1, ['range.*'] = 1200,
         ['ends.*.path'] = 150, ['ends.*.track'] = 150, ['ends.*.drive'] = 8, ['ends.*.circle'] = 20, ['ends.*.parking'] = 8 },
 }
 -- What a band of a street can be.
@@ -556,9 +579,10 @@ function Street.Ready(all, from)
             m.e, e.edge, e.trim, e.reach = e, a.inner, a.far, a.far
             for q = -1, 1, 2 do local _, t = Meet(A, m.side * a.far, B, e, q * B.k.side[q].far) e.reach = min(e.reach, t) end
             if m.over then
-                local sign, l, r = m.side * -e.way, B.k.side[-1].inner, B.k.side[1].inner
-                m.from, m.to = m.at - (sign > 0 and l or r), m.at + (sign > 0 and r or l)
-                e.start = a.far
+                -- the hole is as wide as the street at the kerb itself: in a bend that is not as many metres along the middle
+                local s1, s2 = Meet(A, m.side * a.low, B, e, -B.k.side[-1].inner), Meet(A, m.side * a.low, B, e, B.k.side[1].inner)
+                m.from, m.to = min(s1, s2), max(s1, s2)
+                e.start, e.mouth = a.far, m
             else
                 -- two lanes with grass beside them get wide in front of a roundabout, with an island between them
                 local grass = true

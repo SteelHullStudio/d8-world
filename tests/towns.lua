@@ -12,7 +12,7 @@ for _, p in ipairs{ 'greatlake', 'green-island', 'heartland', 'vanilla' } do dof
 Config = Config or {}
 Config.Preset = 'greatlake'
 for k, v in pairs(own or {}) do Config[k] = v end
-for _, f in ipairs{ 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/ends', 'world/streets', 'world/furniture', 'world/wall' } do dofile(root .. '/' .. f .. '.lua') end
+for _, f in ipairs{ 'shared/city', 'shared/sizes', 'shared/streets', 'shared/strips', 'world/city', 'world/ends', 'world/streets', 'world/furniture', 'world/wall' } do dofile(root .. '/' .. f .. '.lua') end
 local T = 150
 
 --- A town of columns by rows squares with a road from outside at each of its sides: { kind, side, column or row, begins there }.

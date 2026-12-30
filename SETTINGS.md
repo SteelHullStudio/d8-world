@@ -25,6 +25,7 @@ A mistake never breaks anything: the log names it in one line, says what the set
 | `Rounds` | what stands in the middle of a roundabout | new world |
 | `Wrecks` | wrecks and lorries along drawn roads | new world |
 | `Roadworks` | places where people were at work on the road | new world |
+| `Sizes` | how large trees, cars and blocks are, so that nothing hangs or stands in the way of a truck | new world |
 | `Buildings`, `Quarters` | which building belongs where, and which part of a town is what. Not there: the lists in `shared/buildings.lua`. Copy a list from there and change it | new world |
 | `Signs` | road signs | every start |
 | `Roads` | the models of drawn roads and streets | every start |

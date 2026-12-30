@@ -10,7 +10,7 @@ local function check(ok, what) if ok then print('ok   ' .. what) else fails = fa
 
 if streetfile == 'names' then
     Config = {} function WorldSettings() return { streets = 'own' } end function AddWorldStep() end
-    dofile(root .. '/shared/own.lua')
+    dofile(root .. '/shared/own.lua') dofile(root .. '/shared/sizes.lua')
     dofile(root .. '/world/roadworks.lua')
     local seen, list = {}, {}
     for _, p in pairs(Roadworks.Settings.Pieces) do for _, b in ipairs(p) do for _, n in ipairs(Roadworks.Settings.Words[b[1]] or { b[1] }) do if not seen[n] then seen[n] = true list[#list + 1] = n end end end end
@@ -32,7 +32,7 @@ local function Load(names, config)
     Street, StreetRules, Roadworks = nil, nil, nil
     for _, f in ipairs(names) do dofile(root .. '/' .. f .. '.lua') end
 end
-local SCRIPTS = { 'shared/city', 'shared/streets', 'shared/strips', 'world/city', 'world/furniture', 'world/roadworks', 'world/wrecks' }
+local SCRIPTS = { 'shared/city', 'shared/sizes', 'shared/streets', 'shared/strips', 'world/city', 'world/furniture', 'world/roadworks', 'world/wrecks' }
 
 local streets, roads, rails
 if streetfile then
@@ -105,10 +105,12 @@ local function One(o, At, edge, lanes, long, what)
     local mine, others = {}, {}
     -- the blocks of this place: those of the piece at their metres
     local wants = {}
+    -- on a narrow road it lies further over the kerb, so a truck gets past
+    local over = max(0, (piece.wide or 3) + Sizes.Free + 0.3 - (lanes[2] - lanes[1]))
     for _, b in ipairs(piece) do
         local px, pz, ph = At(o.at + o.way * b[3])
-        local side = edge - o.way * b[2]
-        wants[#wants + 1] = { b, floor(px + cos(ph) * side), floor(pz - sin(ph) * side), ph }
+        local side = edge - o.way * (b[2] > 0 and b[2] - over or b[2])
+        wants[#wants + 1] = { b, floor(px + cos(ph) * side), floor(pz - sin(ph) * side), ph, px, pz }
     end
     for _, b in ipairs(Near(x, z, 90)) do
         local hit
@@ -135,9 +137,14 @@ local function One(o, At, edge, lanes, long, what)
     -- a free lane beside it, at every half metre
     local free = {}
     for _, t in ipairs(mine) do
-        local a0, a1, m0, m1 = Aside(t[1])
-        local mid = (a0 + a1) / 2
-        if t[1].name == 'coneConstruction' then a0, a1 = mid - 0.2, mid + 0.2 elseif t[1].name:find('barrier') or t[1].name:find('road') then a0, a1 = a0 + 0.1, a1 - 0.1 end
+        local _, _, m0, m1 = Aside(t[1])
+        -- as wide as its model is (shared/sizes.lua), from the middle of its own metre
+        -- and across the road as it runs there
+        local ph = t[2][4]
+        local dx, dz = t[1].x + 0.5 - t[2][5], t[1].z + 0.5 - t[2][6]
+        local a0, a1 = Sizes.Across(t[1].name, t[1].yaw, ph)
+        local mid = dx * cos(ph) - dz * sin(ph)
+        a0, a1 = mid + a0, mid + a1
         for m = floor(m0 * 2), floor(m1 * 2) do
             local v = o.way > 0 and a0 - lanes[1] or lanes[2] - a1              -- from the far side of the lanes to the first thing
             if t[2][1][2] > 0 then free[m] = min(free[m] or 99, v) end
@@ -150,7 +157,7 @@ local function One(o, At, edge, lanes, long, what)
         local want = (math.deg(t[2][4]) + (o.way > 0 and 180 or 0) + (t[2][1][4] or 0)) % 360
         if abs((t[1].yaw - want + 180) % 360 - 180) > 9 then wrongway = wrongway + 1 first.wrongway = first.wrongway or ('%s: %s at %d, %d: %d and not %d'):format(o.piece, t[1].name, t[1].x, t[1].z, t[1].yaw, want) end
     end
-    for m, v in pairs(free) do least = min(least, v) if v < 2.4 then narrow = narrow + 1 first.narrow = first.narrow or ('%s at %d, %d: %.2f m'):format(o.piece, x, z, v) end end
+    for m, v in pairs(free) do least = min(least, v) if v < Sizes.Free - 0.02 then narrow = narrow + 1 first.narrow = first.narrow or ('%s at %d, %d: %.2f m'):format(o.piece, x, z, v) end end
     -- nothing else of the street between its first and last block, on what is shut
     for _, b in ipairs(others) do
         local dx, dz = b.x + 0.5 - x, b.z + 0.5 - z

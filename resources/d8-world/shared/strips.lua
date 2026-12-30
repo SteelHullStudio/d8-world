@@ -223,7 +223,10 @@ local function Own(st)
             Yard(e, k, function(...) End(e, ...) end)
         elseif e.over then
             lanes[i], reds[i] = e.reach, e.trim
-            Both(kerbs, e.trim - 0.03) Both(walks, e.reach)
+            Both(walks, e.reach)
+            -- each kerb from where it comes out from under the pavement of the other street
+            local a = all[e.on].k.side[e.side]
+            for q = -1, 1, 2 do local _, t = Street.Meet(all[e.on], e.side * a.far, st, e, q * (k.side[q].inner + 0.1)) kerbs[q][i] = t - 0.03 end
         elseif e.corner then
             local A = all[e.on]
             local a, t0 = A.k.side[e.side], min(e.corner[-1].t0, e.corner[1].t0)
@@ -411,8 +414,12 @@ local function Own(st)
             Without(s1, s2, holes, round, function(m1, m2)
                 PutSide(EDGE, q, d.inner, d.inner + 0.2, KERB, m1, m2)
                 edges[#edges + 1] = { q, d.inner, m1 - begin, m2 - begin }
-                if d.inner < d.low then PutSide(PAVE, q, d.inner + 0.2, d.low + 0.2, WALK - under - 0.001, m1, m2) end
             end)
+            -- where nobody parks the pavement comes up to the lanes; it begins and ends under that of the other street
+            if d.inner < d.low then
+                local w1, w2 = min(s1, walks[q][1]), max(s2, long - walks[q][2])
+                Without(w1, w2, holes, round, function(m1, m2) PutSide(PAVE, q, d.inner + 0.2, d.low + 0.2, WALK - under - 0.001, m1, m2) end)
+            end
         end
         if d.pavement then
             local p1, p2, w1, w2 = d.pavement[1], d.pavement[2], walks[q][1], long - walks[q][2]
@@ -655,28 +662,53 @@ local function Corners(st, e)
     end
 end
 
+--- A slab between two edges, each { x, z, x, z }: one at height y1, the other at y2.
+local function Slab(what, p, q, y1, y2)
+    local places, half = {}, {}
+    local mx, mz = (q[1] + q[3] - p[1] - p[3]) / 2, (q[2] + q[4] - p[2] - p[4]) / 2          -- from the one to the other
+    for i, e in ipairs{ p, q } do
+        local dx, dz = e[3] - e[1], e[4] - e[2]
+        if mx * -dz + mz * dx < 0 then dx, dz = -dx, -dz end        -- its right as seen on the way there
+        local n = #places
+        places[n + 1], places[n + 2], places[n + 3], places[n + 4] = (e[1] + e[3]) / 2, i == 1 and y1 or y2, (e[2] + e[4]) / 2, (atan2(-dz, dx) * 180 / pi) % 360
+        half[i] = sqrt(dx * dx + dz * dz) / 2
+    end
+    local b = {}
+    Band(b, what, -half[1], half[1], 0, 0, sqrt(mx * mx + mz * mz), -half[2], half[2])
+    Lay(places, b, 'small')
+end
+
 --- Where a street comes up to the pavement of a higher one, and where its lanes go down from there to those of that
--- one. Each begins and ends most of a centimetre
---- over or under what lies there: at the same height the two would flicker.
+-- one. Each begins and ends most of a centimetre over or under what lies there: at the same height the two would
+-- flicker. Both lie along the edge of the higher street, however that bends or slants.
 local function Ramps(st, e)
     local on, k = all[e.on], st.k
-    local a = on.k.side[e.side]
-    -- h: away from the other street
-    local function At(t) local x, z, h = Street.At(st.line, Street.Along(st, e, t)) if e.way < 0 then h = h + pi end return x, z, h end
-    local x1, x2 = -k.side[-1].inner * e.way, k.side[1].inner * e.way
-    if x1 > x2 then x1, x2 = x2, x1 end
+    local a, m = on.k.side[e.side], e.mouth
+    local function On(s, x) local ax, az, ah = Street.At(on.line, on.closed and s % on.line.length or s) return ax + cos(ah) * x, az - sin(ah) * x end
+    --- The edge of the higher street x metres from its middle, from s1 to s2 metres along it; out: moved so far that no
+    -- bend of it sticks out, away from the lanes (1) or towards them (-1), and `over` metres more.
+    local function Edge(s1, s2, x, out, over)
+        local x1, z1 = On(s1, e.side * x) local x2, z2 = On(s2, e.side * x)
+        local mx, mz = On((s1 + s2) / 2, e.side * x)
+        local ux, uz = On((s1 + s2) / 2, e.side * (x + 1))
+        ux, uz = (ux - mx) * out, (uz - mz) * out
+        local d = max(0, (mx - (x1 + x2) / 2) * ux + (mz - (z1 + z2) / 2) * uz) + over
+        return { x1 + ux * d, z1 + uz * d, x2 + ux * d, z2 + uz * d }
+    end
     if k.low then
-        local x, z, h = At(e.trim - 0.02)
-        local b = {}
-        Band(b, HUMP, x1, x2, 0, 0, 1.2)
-        Short(x, z, h, 1.2, on.y + (on.k.flat and FLAT or WALK - lower) - 0.012, st.y - lower + UP + 0.006, b)
+        -- from the pavement down to the lanes of this street
+        local s1, s2 = Street.Meet(on, e.side * a.far, st, e, -k.side[-1].inner), Street.Meet(on, e.side * a.far, st, e, k.side[1].inner)
+        local x, z, h = Street.At(st.line, Street.Along(st, e, e.trim + 1.2))
+        local l, r = -k.side[-1].inner, k.side[1].inner
+        Slab(HUMP, Edge(s1, s2, a.far, -1, 0.02), { x + cos(h) * l, z - sin(h) * l, x + cos(h) * r, z - sin(h) * r },
+            on.y + (on.k.flat and FLAT or WALK - lower) - 0.012, st.y - lower + UP + 0.006)
     end
     if on.k.low then
         local wide = a.trees and a.trees[1] >= a.low - 0.01 and a.trees.wide or 0.6
-        local x, z, h = At(a.low)
-        local b, more = {}, Slope(a)
-        Band(b, wide > 1 and Lanes(k) or HUMP, x1 - more, x2 + more, 0, 0, wide, x1, x2)
-        Short(x, z, h, wide, on.y - lower + UP + 0.006, on.y - lower + WALK - 0.012, b)
+        local s1, s2 = Street.Meet(on, e.side * (a.low + wide), st, e, -k.side[-1].inner), Street.Meet(on, e.side * (a.low + wide), st, e, k.side[1].inner)
+        local more = Slope(a)
+        Slab(wide > 1 and Lanes(k) or HUMP, Edge(m.from - more, m.to + more, a.low, -1, 0.02), Edge(s1, s2, a.low + wide, 1, 0.02),
+            on.y - lower + UP + 0.006, on.y - lower + WALK - 0.012)
     end
 end
 

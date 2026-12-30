@@ -194,7 +194,7 @@ local function Look(name, out, squares, said)
     end
     for _, s in ipairs(wall.sides) do all.long = all.long + s.long end
 
-    -- a car through every gate: from 38 metres before it to 40 behind it, along the street, with everything that stands there in the way
+    -- the 4x4 truck of the game, 3.3 metres wide, through every gate: from 38 metres before it to 40 behind it, along the street, with everything that stands there in the way
     for _, o in ipairs(ways) do if o.m.what == 'gate' then
         local s, g = o.s, o.m.i
         -- along the street that goes through it, 42 metres in and out, or as far as that street goes
@@ -213,7 +213,7 @@ local function Look(name, out, squares, said)
         end
         for a = -3, from[1] and -4 or 3 do from[#from + 1] = { Wall.At(s, g + a, -42) } end         -- where it is the edge of the town the road comes from there
         local ax, az, bx, bz = mx - 52, mz - 52, mx + 52, mz + 52
-        local map = Map(ax, az, bx, bz, 1.15)
+        local map = Map(ax, az, bx, bz, 1.65)
         for _, b in ipairs(out.blocks) do if b.x > ax - 8 and b.x < bx + 8 and b.z > az - 8 and b.z < bz + 8 then
             local up = b.y and b.y - y or b.up or 0
             if up < 3 and not b.turn then Metres(b, function(x, z) map.Box(x + 0.1, z + 0.1, x + 0.9, z + 0.9) end) end
@@ -224,7 +224,7 @@ local function Look(name, out, squares, said)
         if reach == 0 then
             local far = -44
             for k = -44, 45 do for a = -9, 9 do local x, z = Wall.At(s, g + a, k) if there(x, z) then far = k end end end
-            Bad(('%s: no car gets through the gate looking %d at %d, %d: it stops at %d m'):format(name, s.d, s.x, s.z, far))
+            Bad(('%s: no truck gets through the gate looking %d at %d, %d: it stops at %d m'):format(name, s.d, s.x, s.z, far))
         end
     end end
 

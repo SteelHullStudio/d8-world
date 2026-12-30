@@ -8,7 +8,7 @@ local KNOWN = {
     Preset = 'text', Names = 'table', Change = 'table', Settings = 'text', Buildings = 'table', Quarters = 'table',
     Streets = 'table', City = 'part', Rounds = 'part', Wrecks = 'part',
     Roadworks = 'part', Signs = 'part', Roads = 'yes', Bridges = 'part', Lamps = 'part', Wear = 'part', Roadside = 'part',
-    Beach = 'part', Texts = 'table', Details = 'yes',
+    Beach = 'part', Sizes = 'table', Texts = 'table', Details = 'yes',
 }
 local WORDS = { number = 'a number', string = 'a text', boolean = 'true or false', table = 'a table' }
 

@@ -814,13 +814,18 @@ function Wall.Build(w, all, Set, Free, Take)
         local LOOSE, LIT = { loose = 0.3 }, { loose = 0.3, lit = true }
         local function Gate(s, m)
             local g, on = m.i, Road(s, m)
-            -- who drives has to go left and right before it, but four metres stay free all the way, and behind it as
-            -- well: a truck gets through, and nobody was at work on the road there
-            for q, k in ipairs{ -10, -20, -30 } do Put('concrete', s, q % 2 == 1 and m.a or m.b - 3, k, 0, 0, LOOSE) end
-            for deep = -42, 46, 0.5 do for aside = -1.6, 1.6, 0.8 do
+            -- who drives has to go left and right before it, round concrete that covers one side of the street, wherever
+            -- that runs there. Four metres stay free all the way, and behind it as well: a truck gets through, for
+            -- nobody was at work on the road there or parked beside it
+            for q, k in ipairs{ -10, -20, -30 } do
+                local x, z = on(k, 0)
+                local i = floor((x - s.x) * s.uz - (z - s.z) * s.ux + 0.5)
+                Put('concrete', s, q % 2 == 1 and i - 4 or i + 1, floor((x - s.x) * s.ux + (z - s.z) * s.uz + 0.5), 0, 0, LOOSE)
+            end
+            for deep = -42, 46, 0.5 do for aside = -4, 4, 0.8 do
                 local x, z = on(deep, aside)
                 x, z = floor(x), floor(z)
-                lanes[x * 65536 + z] = true
+                if abs(aside) < 2.1 then lanes[x * 65536 + z] = true end
                 Took(x, z)
             end end
             if m.b - m.a <= 11 then        -- a container across it, with lights on it

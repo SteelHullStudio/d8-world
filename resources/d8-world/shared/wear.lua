@@ -1,5 +1,5 @@
--- Wear of the streets and the drawn roads: mended places, closed trenches and cracks in the asphalt where many cars
--- came, dirt and moss along the kerb, old leaves and paper in the gutter. A main street was mended again and again; in
+-- Wear of the streets and the drawn roads: cracks and worn or mended spots in the asphalt where many cars came, dirt
+-- and moss along the kerb, old leaves and paper in the gutter. A main street was mended again and again; in
 -- an alley the moss grows thickest. All of it follows from where a street lies: the same for everybody, at every start.
 -- Settings: Config.Wear. And what was dug up where people were at work on the road; the blocks of the game that stand
 -- there: world/roadworks.lua.
@@ -103,60 +103,81 @@ end
 -- round numbers, and the same ones often, take less to send
 local function Round(v, of) return floor(v * of + 0.5) / of end
 
---- Asphalt between x1 and x2 from m1 to m2 that was mended: { one of two ways }, by chance: a trench for cables along
--- the street, in a town with a short one from it to a house now and
---- then, or cracks that were filled, along and across. And beside that two sizes of patches. None of it lies over
--- another: together they would be shapes that nobody makes.
+--- Asphalt between x1 and x2 from m1 to m2 that was mended: cracks that were filled, and spots where its top is newer
+-- or gone. Nothing of it is straight or has a clean edge: a player's game gives all of it ragged edges and ends that
+-- run to a point. A crack wanders along the middle for a while, others come to it from a kerb at a slant; a wide spot
+-- is two halves, so its edges are not each other's mirror image. wild: a road through the land, with half as much.
+-- None of it lies over another: together they would be shapes that nobody makes.
 local function Asphalt(b, r, with, x1, x2, top, m1, m2, wild)
     local long, wide, middle = m2 - m1, x2 - x1, (x1 + x2) / 2
     if long < 14 then return end
-    local lanes = wide > 5 and 2 or 1
-    local lane, look, used = wide / lanes, C.Mended, {}                  -- used: what lies there already, by every 16 m
-    local function Used(u, v, a, c) for k = floor(a / 16), floor(c / 16) do used[k] = used[k] or {} used[k][#used[k] + 1] = { u,
-                v, a, c } end end
-    if r() < (wild and 0.3 or 0.55) then
-        local w, side = Round(r(0.45, 0.8), 50), r() < 0.5 and -1 or 1
-        local x, from = Round(middle + side * (wide / 2 - w / 2 - r(0.35, 0.9)), 100), m1 + r(0, 0.35) * long
-        local to = min(m2, from + r(0.4, 0.8) * long)
-        Add(b, look, with, x, w, top + MENDED, from, to)
-        Used(x - w / 2, x + w / 2, from, to)
-        local m = from + r(4, 30)
-        while not wild and m < to - 4 do
-            -- to the kerb beside it, or under the whole street to the other one
-            local out = r() < 0.6 and side or -side
-            local u, v = x + out * w / 2, middle + out * (wide / 2 - RIM)
-            if u > v then u, v = v, u end
-            Add(b, look, with, (u + v) / 2, v - u, top + MENDED, m, m + w)
-            Used(u, v, m, m + w)
-            m = m + r(37, 71)
-        end
-    else
-        local x, side = middle + (lanes == 1 and 0 or r() < 0.5 and -0.2 or 0.2), r() < 0.5 and -1 or 1
-        Row(b, r, look, with, x, 0.05, top + MENDED, m1, m2, r(16, 21), r(8, 13))
-        Row(b, r, look, with, x - side * 0.09, 0.05, top + MENDED, m1, m2, r(17, 23), r(6, 11))
-        Used(x - 0.12, x + 0.12, m1, m2)
-        local u, v = x + side * 0.03, middle + side * (wide / 2 - RIM)
-        local row = Row(b, r, look, with, (u + v) / 2, abs(v - u), top + MENDED, m1, m2, r(11, 24), 0.06)
-        for m = row and row.from or 1, row and row.to + 0.01 or 0, row and row.every or 1 do Used(min(u, v), max(u, v), m - 0.03, m + 0.03) end
+    local lanes, few = wide > 5 and 2 or 1, wild and 2 or 1
+    local lane, used = wide / lanes, {}                  -- used: what lies there already, by every 16 m
+    local function Used(u, v, a, c) for k = floor(a / 16), floor(c / 16) do used[k] = used[k] or {} used[k][#used[k] + 1] = { u, v, a, c } end end
+    local function Free(u, v, a, c)
+        if a < m1 or c > m2 then return false end
+        for k = floor((a - 0.6) / 16), floor((c + 0.6) / 16) do for _, o in ipairs(used[k] or {}) do
+            if u < o[2] + 0.15 and v > o[1] - 0.15 and a < o[4] + 0.6 and c > o[3] - 0.6 then return false end
+        end end
+        return true
     end
-    --- Patches of about that share of a lane wide and so many metres long, one every so many metres, each where there is room.
-    local function Patches(s1, s2, l1, l2, every)
-        local m = m1 + r() * every
-        while m < m2 do
+    --- From x at a to x3 at c, w wide; against: the side of it that is straight.
+    local function Rough(x, x3, w, a, c, against)
+        local box = Add(b, C.Mended, with, Round(x, 50), w, top + MENDED, Round(a, 10), Round(c, 10), nil, nil, Round(x3, 50), w)
+        if box then box.grown = { 0.95, against } end
+    end
+    -- along the middle: from one place to another, and further from there or not
+    local reach, parts = min(0.7, lane / 2 - RIM), {}
+    local m, x = m1 + r(0, 25), middle + r(-reach, reach)
+    while m < m2 - 10 do
+        local c, x3 = min(m2, m + r(17, 41)), middle + r(-reach, reach)
+        if r() < 0.55 / few then
+            Rough(x, x3, 0.07, m, c)
+            Used(min(x, x3) - 0.05, max(x, x3) + 0.05, m, c)
+            parts[#parts + 1] = { m, c, x, x3 }
+        end
+        m, x = c, x3
+    end
+    -- from a kerb to it
+    m = m1 + r(0, 60) * few
+    while m < m2 - 4 do
+        local q, c = r() < 0.5 and -1 or 1, m + r(1.6, 4.5)
+        local from, to = middle + q * (wide / 2 - RIM - 0.04), middle + q * r(0, 0.5)
+        for _, p in ipairs(parts) do if p[1] < c and p[2] > m then
+            local function At(s) return p[3] + (p[4] - p[3]) * max(0, min(1, (s - p[1]) / (p[2] - p[1]))) end
+            to = q < 0 and min(to, At(m) - 0.1, At(c) - 0.1) or max(to, At(m) + 0.1, At(c) + 0.1)
+        end end
+        if c < m2 and (from - to) * q > 0.6 then
+            if r() < 0.5 then from, to = to, from end
+            Rough(from, to, 0.06, m, c)
+            Used(min(from, to), max(from, to), m, c)
+        end
+        m = m + r(61, 113) * few
+    end
+    --- Spots of about that share of a lane wide and so many metres long, one every so many metres, each where there is room.
+    local function Spots(s1, s2, l1, l2, every)
+        local at = m1 + r() * every
+        while at < m2 do
             for try = 0, 5 do
-                local at, w, l = m + r(-0.25, 0.25) * every, min(lane - 2 * RIM, lane * r(s1, s2) * (1 - try * 0.08)), r(l1, l2)
-                local u = x1 + (lanes == 2 and r() < 0.5 and lane or 0) + RIM + r() * (lane - 2 * RIM - w)
-                local free = at > m1 and at + l < m2
-                for k = floor((at - 0.6) / 16), floor((at + l + 0.6) / 16) do for _, o in ipairs(used[k] or {}) do
-                    if u < o[2] + 0.15 and u + w > o[1] - 0.15 and at < o[4] + 0.6 and at + l > o[3] - 0.6 then free = false end
-                end end
-                if free then Add(b, look, with, Round(u + w / 2, 50), Round(w, 20), top + MENDED, Round(at, 10), Round(at + l, 10)) Used(u, u + w, at, at + l) break end
+                local w, l = min(lane - 2 * RIM, lane * r(s1, s2) * (1 - try * 0.08)), r(l1, l2)
+                local a, u = at + r(-0.25, 0.25) * every, x1 + (lanes == 2 and r() < 0.5 and lane or 0) + RIM + r() * (lane - 2 * RIM - w)
+                if Free(u, u + w, a, a + l) then
+                    if w < 0.8 then
+                        Rough(u + w * 0.45, u + w * 0.55, Round(w * 0.9, 20), a, a + l)
+                    else
+                        local h, x, x3 = Round(w * 0.42, 25), Round(u + w * r(0.42, 0.58), 50), Round(u + w * r(0.42, 0.58), 50)
+                        Rough(x - h / 2, x3 - h / 2, h, a, a + l, 'right')
+                        Rough(x + h / 2, x3 + h / 2, h, a, a + l, 'left')
+                    end
+                    Used(u, u + w, a, a + l)
+                    break
+                end
             end
-            m = m + every * r(0.75, 1.25)
+            at = at + every * r(0.75, 1.25)
         end
     end
-    Patches(0.45, 0.93, 2.4, 7, r(43, 79))
-    Patches(0.3, 0.6, 0.9, 2.4, r(31, 57))
+    Spots(0.35, 0.7, 2, 4.5, r(97, 173) * few)
+    Spots(0.15, 0.27, 0.9, 2, r(83, 149) * few)
 end
 
 --- What grows and lies along an edge at x from m1 to m2, at the side `way` of it (-1 left, 1 right): the strips of

@@ -8,7 +8,7 @@ local function check(ok, what) if ok then print('ok   ' .. what) else fails = fa
 
 local steps = {}
 function AddWorldStep(name, f) steps[name] = f end
-local function Load(config, streets) Config, Street, steps = config, streets, {} dofile(root .. '/shared/own.lua') dofile(root .. '/world/traffic_islands.lua') return RoundRules() end
+local function Load(config, streets) Config, Street, steps = config, streets, {} dofile(root .. '/shared/own.lua') dofile(root .. '/shared/sizes.lua') dofile(root .. '/world/traffic_islands.lua') return RoundRules() end
 local C = Load({})
 
 local function Names(word) -- all the blocks a word can become
@@ -82,7 +82,7 @@ for i = 1, 10 do
     streets[i] = { k = { ring = true, left = -4.25 }, y = 80, line = line }
 end
 local made, shapes, clears
-local function World(seed, config)
+local function World(seed, config, biome)
     Load(config or {}, { Plan = function() return streets end })
     made, shapes, clears = {}, {}, {}
     local w = { seed = seed }
@@ -90,7 +90,7 @@ local function World(seed, config)
     function w:block(o) made[#made + 1] = o return 1 end
     function w:shape(o) shapes[#shapes + 1] = o return {} end
     function w:clear(o) clears[#clears + 1] = o return true end
-    function w:biome() return 'forest' end
+    function w:biome() return biome or 'forest' end
     local said, tell = '', print
     print = function(s) said = said .. tostring(s) .. '\n' end
     steps.ground(w)
@@ -115,6 +115,24 @@ local whole = true
 for _, s in ipairs(shapes) do whole = whole and s.line[2] == floor(s.line[2]) and s.bed / 2 + s.reach < 12 and s.side >= 1 end
 check(#made > 100 and #clears == 14 and #shapes >= 8, ('a world: %d blocks, %d of them get a mound or level ground'):format(#made, #shapes))
 check(whole, 'every mound is level at a whole metre, and ends before the road')
+-- no crown over the road round it, in any biome
+local trees, over = 0, nil
+for seed = 1, 40 do for _, biome in ipairs{ 'forest', 'desert', 'snow', 'burnt_forest', 'wasteland' } do
+    World(seed, nil, biome)
+    for _, b in ipairs(made) do
+        local reach, near = Sizes.Tree(b.name), nil
+        if reach then
+            for _, p in ipairs(RoundPlaces(file, streets)) do
+                local d = sqrt((b.x + 0.5 - p.x) ^ 2 + (b.z + 0.5 - p.z) ^ 2)
+                if not near or d < near[1] then near = { d, p.room } end
+            end
+            trees = trees + 1
+            if near[1] + reach > near[2] + 0.01 then over = ('%s %.1f m from the middle, the road begins at %.1f'):format(b.name, near[1], near[2]) end
+        end
+    end
+end end
+check(trees > 500 and not over, ('%d trees on roundabouts, none hangs over the road%s'):format(trees, over and ', but: ' .. over or ''))
+World(7)
 local first = {} for i, b in ipairs(made) do first[i] = b.name .. b.x .. ' ' .. b.z .. ' ' .. b.yaw end
 World(7)
 local same = #first == #made for i, b in ipairs(made) do same = same and first[i] == b.name .. b.x .. ' ' .. b.z .. ' ' .. b.yaw end
