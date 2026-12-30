@@ -1,5 +1,6 @@
 {
   "$schema": "https://day8.steelhullstudio.nl/schemas/day8-resource.schema.json",
+  "page": 38,
   "name": "d8-world (Worlds and maps)",
   "summary": "Better worlds: mountains, lakes, rivers and a deadly rim, and drawn maps with towns, highways, bridges and a railway that you can make yourself in one Lua file.",
   "category": "world",
