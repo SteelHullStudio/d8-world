@@ -42,5 +42,5 @@ add('setup', function(w)
     if not P.size or P.size == w.size then return end
     off = true
     print(("the map '%s' is for a world of %d m and this one is %d m: the game makes its own world. "
-        .. 'Put  world_size %d  in day8.cfg and make the world again'):format(name, P.size, w.size, P.size))
+        .. 'Put  world_size %d  in day8.cfg, or choose that size in the launcher, and make the world again'):format(name, P.size, w.size, P.size))
 end)

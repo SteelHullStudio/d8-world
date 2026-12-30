@@ -11,4 +11,4 @@ The first public version.
 - A strip of wasteland all round the world, with a deadly outer half.
 - Settings for all of it in one file: [SETTINGS.md](SETTINGS.md). A mistake in it is told in one line and never costs a world.
 
-It needs Day8Core 0.7.260 or newer and 7 Days to Die 3.5.
+It needs Day8Core 0.7.260 or newer. Tested with 7 Days to Die 3.5.

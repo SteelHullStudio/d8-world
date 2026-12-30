@@ -16,7 +16,7 @@ The server makes the world once, and hands it out to who joins, as with every wo
 
 ## What you need
 
-- 7 Days to Die 3.5.
+- 7 Days to Die. Tested with version 3.5.
 - On a server: Day8Core **0.7.260** or newer. With an older one the log says so in one line, and the game makes its own world.
 - For singleplayer: the [Day8 Launcher](https://day8.steelhullstudio.nl/launcher/) 0.6.36 or newer.
 - For the railway on a drawn map: the newest [d8-rails](https://github.com/SteelHullStudio/d8-rails). Without it there is simply no railway.
@@ -93,11 +93,11 @@ A map can also be a small resource of your own, or of somebody else: [docs/MAKE_
 
 | | |
 |---|---|
-| ![The capital after dark](docs/images/city.jpg) | ![A road block on the highway](docs/images/highway.jpg) |
-| ![A village street with cycle lanes and pavements](docs/images/village.jpg) | ![A church at the edge of a town](docs/images/church.jpg) |
-| ![A camp at the great lake, with the highway bridge](docs/images/lake.jpg) | ![On that bridge](docs/images/bridge.jpg) |
+| ![The capital after dark](docs/images/city.jpg) | ![In the headlights on the highway](docs/images/highway.jpg) |
+| ![A village street with cycle lanes and pavements](docs/images/village.jpg) | ![The large church of the capital](docs/images/church.jpg) |
+| ![A camp at the water, with the highway bridge](docs/images/lake.jpg) | ![On that bridge](docs/images/bridge.jpg) |
 
-All of it was photographed in the game, on the map `greatlake`.
+All of it was photographed in the game, on the maps `greatlake` and `example`.
 
 ## How long it takes
 

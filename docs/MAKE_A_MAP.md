@@ -60,12 +60,13 @@ ensure my-map
 
 That is all: `d8-world` sees that your resource brings a map and makes the world with it. There is nothing to set in its `config.lua`.
 
-You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it. Its streets, roads and bridges are of the same kinds as on our big map, `greatlake`, where these pictures were taken in the game:
+You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it. This is what the example looks like in the game:
 
 | | |
 |---|---|
-| ![A camp at the lake, with a highway bridge](images/lake.jpg) | ![A street in the city](images/city.jpg) |
-| ![A road block on the highway](images/highway.jpg) | ![A village street with cycle lanes and pavements](images/village.jpg) |
+| ![A fire on the beach of the lake, below the warehouse](images/example-lake.jpg) | ![The tower in Lakewood, the city](images/example-city.jpg) |
+| ![A street in Millbrook, a town](images/example-town.jpg) | ![The church of a village after dark](images/example-village.jpg) |
+| ![In the headlights on the highway between two towns](images/example-road.jpg) | |
 
 ### In singleplayer, with the Day8 Launcher
 

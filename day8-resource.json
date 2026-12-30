@@ -20,14 +20,14 @@
   "pictures": [
     "docs/images/gate.jpg",
     "docs/images/city.jpg",
-    "docs/images/highway.jpg",
-    "docs/images/lake.jpg",
     "docs/images/village.jpg",
+    "docs/images/lake.jpg",
+    "docs/images/highway.jpg",
     "docs/images/church.jpg",
-    "docs/images/bridge.jpg",
+    "docs/images/example-town.jpg",
+    "docs/images/example-lake.jpg",
     "docs/images/map-greatlake.jpg",
-    "docs/images/map-heartland.jpg",
-    "docs/images/map-green-island.jpg"
+    "docs/images/map-heartland.jpg"
   ],
   "links": {
     "nexus": "https://www.nexusmods.com/7daystodie/mods/3123",
