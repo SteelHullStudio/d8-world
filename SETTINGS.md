@@ -20,7 +20,7 @@ A mistake never breaks anything: the log names it in one line, says what the set
 | `Preset` | which map: `'heartland'`, `'green-island'`, `'greatlake'`, `'example'`, `'vanilla'`, or one of your own | new world |
 | `Change` | settings of that map: the lists below | new world; `rim` at every start |
 | `Names` | your own names for the towns of a drawn map | every start |
-| `Streets` | our own streets in the towns of a drawn map: how wide, what stands along them, how they end | new world; `look`, `range` and `slant` at every start |
+| `Streets` | our own streets in the towns of a drawn map: how wide, what stands along them, how they end | new world; `look`, `range`, `slant` and `strewn` at every start |
 | `City` | the largest buildings, the wall of the capital, how dangerous it is behind it | new world; `danger` and `wall.sight` at every start |
 | `Rounds` | what stands in the middle of a roundabout | new world |
 | `Wrecks` | wrecks and lorries along drawn roads | new world |

@@ -38,7 +38,8 @@ Config = {
     --   Streets = { ends = { circle = false, track = false, posts = { often = 12 } } },
     -- And this one gives every town two traders and the villages none:
     --   Streets = { towns = { default = { traders = 2 }, countrytown = { traders = 0 }, forest_countrytown = { traders = 0 } } },
-    -- look, range and slant (what streets are made of, how far they are seen) count at every start.
+    -- look, range, slant (what streets are made of, how far they are seen) and strewn count at every start.
+    --   Streets = { strewn = true },      the game strews its loose stones, bricks and cars over the streets again
     Streets = {},
 
     -- For towns with our own streets: the largest buildings of the game, each once in the world with what belongs

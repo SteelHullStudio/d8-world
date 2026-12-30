@@ -119,6 +119,7 @@ This is laid again at every start of the server, so you can change it at any tim
 
 - the names of the towns (`Names`) and the road signs (`Signs`);
 - the models of the roads and streets (`Roads`, and `look`, `range` and `slant` in `Streets`), the bridges (`Bridges`), lamps (`Lamps`), wear (`Wear`) and litter (`Roadside`);
+- whether the game strews loose stones, bricks and cars over the streets (`strewn` in `Streets`), where no player has been before;
 - the deadly rim: `rim` in `Change`, and what players read there (`Texts`);
 - how dangerous it is behind the wall of the capital (`danger` in `City`);
 - the colour of the beaches (`Beach`).

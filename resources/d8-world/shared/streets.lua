@@ -3,8 +3,8 @@
 -- world/streets.lua plans them (step 'towns') and lets them into the ground (step 'ground'), shared/strips.lua says
 -- what they are made of, server/streets.lua lays that as models.
 -- For another country, or your own taste: Config.Streets in config.lua, in the same form. It is laid over this field by
--- field; a list (bands, sizes) is replaced as a whole. Only counts when the server makes a new world, but for look:
--- that one works at every start.
+-- field; a list (bands, sizes) is replaced as a whole. Only counts when the server makes a new world, but for look,
+-- range, slant and strewn: those work at every start.
 StreetRules = {
     -- What a street is made of, from left to right in metres: pavement, cycle, trees (a strip of grass), lane, brick (a
     -- lane of bricks), parking.
@@ -253,6 +253,9 @@ StreetRules = {
     -- shared/signs.lua)
     sign = true,
     middle = { 'part_well_01', 'part_sculpture_01', 'part_street_clock' },      -- one of these stands on the green
+    -- Loose stones, bricks, tires, rubbish and cars that the game itself strews over the streets, also in the lanes.
+    -- false: none, so only what is named above stands there. Works at every start, where no player has been before.
+    strewn = false,
     -- What the models are made of: a surface of the game (GetGameSurfaces), and one of Day8's own for when that is not
     -- there. Works at every start.
     look = {
