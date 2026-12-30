@@ -1,8 +1,8 @@
 -- A small map to start your own from: a lake with a river, a mountain, five towns, roads and a railway. How it works,
 -- step by step: docs/MAKE_A_MAP.md in the download.
 --
--- Copy this file to a resource of your own as map.lua, with one line in its resource.lua: world_map 'map.lua'. Give the
--- map its own name below. Places are in metres from the middle of the world: { x, z }, x to the east, z to the north.
+-- To make your own, copy the resource d8-world-example: the same map in a folder of its own (tests/maps_test.lua keeps
+-- the two the same). Places are in metres from the middle of the world: { x, z }, x to the east, z to the north.
 -- This map is made for world_size 6144: x and z go from -3072 to 3072. The outer 460 m are wasteland, and the outer half
 -- of that is deadly.
 Presets = Presets or {}

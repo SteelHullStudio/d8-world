@@ -246,6 +246,21 @@ local function whole(name, say, seen)
     return LayOver(under, own, "preset '" .. name .. "': ", say)
 end
 
+-- Names from before 0.15.0, as launcher 0.6.36 still sends them: the time and the harm in the deadly chunks are rim.*
+-- now. They count under their new name without a word; edge.swim is gone (the rim is the outer chunks, not the coast).
+local MOVED = { harm = true, recover = true, seconds = true, warn = true, swim = false }
+local function moved(t)
+    if type(t) ~= 'table' or type(t.edge) ~= 'table' or (t.rim ~= nil and type(t.rim) ~= 'table') then return t end
+    local out, edge, rim = {}, {}, {}
+    for k, v in pairs(t) do out[k] = v end
+    for k, v in pairs(t.rim or {}) do rim[k] = v end
+    for k, v in pairs(t.edge) do
+        if MOVED[k] == nil then edge[k] = v elseif MOVED[k] and rim[k] == nil then rim[k] = v end
+    end
+    out.edge, out.rim = edge, (t.rim or next(rim)) and rim or nil
+    return out
+end
+
 -- The settings that count: the preset, then Config.Change, then the line from day8.cfg.
 function WorldSettings(say)
     local name, over, chosen = Config.Preset, nil, false
@@ -261,23 +276,45 @@ function WorldSettings(say)
             for _, k in ipairs(sorted(got)) do if k ~= 'preset' and k ~= 'change' then
                     say(from .. ': there is no ' .. tostring(k) .. ' (only preset and change): left out') end end
             if got.preset ~= nil then
-                if type(got.preset) == 'string' and Presets[got.preset] then name, chosen = got.preset, true else
-                    say(from .. ': there is no preset ' .. show(got.preset) .. ': ' .. show(name) .. ' is used') end
+                -- Launcher 0.6.36 says vanilla for every start that is not one of its own, also for that of a map
+                -- resource: a map that was started goes before it.
+                if type(got.preset) == 'string' and Presets[got.preset] then
+                    if got.preset ~= 'vanilla' or not own[1] then name, chosen = got.preset, true end
+                else say(from .. ': there is no preset ' .. show(got.preset) .. ': ' .. show(name) .. ' is used') end
             end
             over = got.change
         end
     end
+    -- A world that is there keeps the map it was made with, whatever Preset or the launcher says now: Preset is for a new
+    -- world, and the launcher writes no Settings line when it plays a world. So its rim goes by that map.
+    local ok, made = pcall(function() return type(GetWorldFile) == 'function' and MadeHere() end)
+    local there = ok and made ~= false           -- a script of the server: the world is there already
+    if ok and type(made) == 'table' and type(made.preset) == 'string' then
+        if Presets[made.preset] then name, chosen = made.preset, true
+        else say('this world was made with the map ' .. show(made.preset) .. ', which is not there now (is its resource started?): '
+                .. 'its rim goes by the map a new world would get') end
+    end
     -- Who starts the resource of a map wants that map. With more than one of them Preset says which, else it is the first.
-    for _, n in ipairs(own) do if n == name then chosen = true end end
+    -- While a world is made, one line says which map is made when another one could have been. Not at Play: then launcher
+    -- 0.6.36 starts every resource in its folder, and the world note says which map it is.
+    local mine = false
+    for _, n in ipairs(own) do if n == name then chosen, mine = true, true end end
+    local started = {}
+    for i, n in ipairs(own) do started[i] = show(n) end
+    started = table.concat(started, ', ')
     if own[1] and not chosen then
         name = own[1]
-        if own[2] then say('there are ' .. #own .. ' maps (' .. table.concat(own, ', ') .. ') and Preset names none of them: ' .. show(name) .. ' is used') end
+        if own[2] and not there then say(#own .. ' maps are started (' .. started .. '): ' .. show(name) .. ' is used, the one that started first. '
+                .. 'For another one switch the others off (in the launcher: their cards), or name it in day8.cfg: d8-world.Preset') end
+    elseif own[1] and not mine and not there then
+        say((own[2] and 'the maps ' .. started .. ' are' or 'the map ' .. started .. ' is') .. ' started as well, but '
+            .. show(name) .. ' is made: the launcher chose it')
     end
     if not Presets[name] then say('config.lua: there is no Preset ' .. show(name) .. ": 'heartland' is used. There are: "
             .. table.concat(sorted(Presets), ', ')); name = 'heartland' end
     local preset = whole(name, say)
-    local settings = LayOver(preset, Config.Change or {}, 'config.lua: ', say, 'Change.')
-    if over ~= nil then settings = LayOver(settings, over, 'day8.cfg, d8-world.Settings: ', say) end
+    local settings = LayOver(preset, moved(Config.Change or {}), 'config.lua: ', say, 'Change.')
+    if over ~= nil then settings = LayOver(settings, moved(over), 'day8.cfg, d8-world.Settings: ', say) end
     for _, group in ipairs{ 'biomes', 'land' } do
         local any, all = false, settings[group]
         for _, o in ipairs(Options) do
