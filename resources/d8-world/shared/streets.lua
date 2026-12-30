@@ -579,9 +579,10 @@ function Street.Ready(all, from)
             m.e, e.edge, e.trim, e.reach = e, a.inner, a.far, a.far
             for q = -1, 1, 2 do local _, t = Meet(A, m.side * a.far, B, e, q * B.k.side[q].far) e.reach = min(e.reach, t) end
             if m.over then
-                local sign, l, r = m.side * -e.way, B.k.side[-1].inner, B.k.side[1].inner
-                m.from, m.to = m.at - (sign > 0 and l or r), m.at + (sign > 0 and r or l)
-                e.start = a.far
+                -- the hole is as wide as the street at the kerb itself: in a bend that is not as many metres along the middle
+                local s1, s2 = Meet(A, m.side * a.low, B, e, -B.k.side[-1].inner), Meet(A, m.side * a.low, B, e, B.k.side[1].inner)
+                m.from, m.to = min(s1, s2), max(s1, s2)
+                e.start, e.mouth = a.far, m
             else
                 -- two lanes with grass beside them get wide in front of a roundabout, with an island between them
                 local grass = true
