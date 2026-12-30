@@ -60,12 +60,12 @@ ensure my-map
 
 That is all: `d8-world` sees that your resource brings a map and makes the world with it. There is nothing to set in its `config.lua`.
 
-You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it. This is what the example looks like in the game:
+You now have a map with a lake, a river, a mountain with snow on top, five towns, roads and a railway. From here on you change it. Its streets, roads and bridges are of the same kinds as on our big map, `greatlake`, where these pictures were taken in the game:
 
 | | |
 |---|---|
-| ![The lake with its island and the harbour building on the beach](images/example-lake.jpg) | ![Lakewood, the city](images/example-city.jpg) |
-| ![The highway between two towns, with old wrecks](images/example-highway.jpg) | ![A village street with cycle lanes and pavements](images/example-village.jpg) |
+| ![A camp at the lake, with a highway bridge](images/lake.jpg) | ![A street in the city](images/city.jpg) |
+| ![A road block on the highway](images/highway.jpg) | ![A village street with cycle lanes and pavements](images/village.jpg) |
 
 ### In singleplayer, with the Day8 Launcher
 
@@ -147,8 +147,6 @@ towns = {
 | `city` | 11 to 16 | 400 |
 | `town` | 6 to 9 | 260 |
 | `countrytown`, `forest_countrytown` | 4 to 6: a village | 260 |
-
-![Millbrook, a town, from the air](images/example-town.jpg)
 
 - Keep a town 300 m from water, and two towns at least the sum of their radius apart.
 - Set `towns = { count = { ... } }` at the bottom of the file to as many of each kind as you drew.

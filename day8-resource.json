@@ -18,11 +18,13 @@
   "day8_version": "0.7.260",
   "description": "README.md",
   "pictures": [
-    "docs/images/example-lake.jpg",
-    "docs/images/example-city.jpg",
-    "docs/images/example-highway.jpg",
-    "docs/images/example-village.jpg",
-    "docs/images/example-town.jpg",
+    "docs/images/gate.jpg",
+    "docs/images/city.jpg",
+    "docs/images/highway.jpg",
+    "docs/images/lake.jpg",
+    "docs/images/village.jpg",
+    "docs/images/church.jpg",
+    "docs/images/bridge.jpg",
     "docs/images/map-greatlake.jpg",
     "docs/images/map-heartland.jpg",
     "docs/images/map-green-island.jpg"

@@ -2,7 +2,7 @@
 
 Better worlds for 7 Days to Die: real mountains, lakes with beaches, rivers that reach the sea, a deadly wasteland all round, and maps you draw yourself in one text file, with towns, highways, bridges and a railway. For [Day8](https://day8.steelhullstudio.nl/) servers and for your own singleplayer game. Everything is Lua, and every number can be changed.
 
-![The great lake of the example map, with the harbour building on the beach](docs/images/example-lake.jpg)
+![A gate in the wall of the capital at night, in the rain](docs/images/gate.jpg)
 
 ## What it does
 
@@ -93,8 +93,11 @@ A map can also be a small resource of your own, or of somebody else: [docs/MAKE_
 
 | | |
 |---|---|
-| ![Lakewood, the city of the example map](docs/images/example-city.jpg) | ![A highway between two towns, with old wrecks](docs/images/example-highway.jpg) |
-| ![A village street with cycle lanes and pavements](docs/images/example-village.jpg) | ![Millbrook, a town, from the air](docs/images/example-town.jpg) |
+| ![The capital after dark](docs/images/city.jpg) | ![A road block on the highway](docs/images/highway.jpg) |
+| ![A village street with cycle lanes and pavements](docs/images/village.jpg) | ![A church at the edge of a town](docs/images/church.jpg) |
+| ![A camp at the great lake, with the highway bridge](docs/images/lake.jpg) | ![On that bridge](docs/images/bridge.jpg) |
+
+All of it was photographed in the game, on the map `greatlake`.
 
 ## How long it takes
 
